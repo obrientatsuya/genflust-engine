@@ -5,3 +5,7 @@ edition.workspace = true
 rust-version.workspace = true
 
 [dependencies]
+
+[dev-dependencies]
+
+contract-suite = { workspace = true }

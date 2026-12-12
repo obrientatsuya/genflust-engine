@@ -131,6 +131,10 @@ fn script_syntax_error_is_effective_error() {
     assert_eq!(out.status.code(), Some(1));
     let err = String::from_utf8_lossy(&out.stderr);
     assert!(err.contains("E050"), "erro de script apontado: {err}");
+    assert!(
+        err.contains("main.luau,1,"),
+        "erro precisa apontar arquivo e linha, não line=0: {err}"
+    );
     std::fs::remove_dir_all(&dir).ok();
 }
 
@@ -153,6 +157,10 @@ fn script_runtime_error_fails_run() {
     assert_eq!(out.status.code(), Some(1), "run deve falhar, não silenciar");
     let err = String::from_utf8_lossy(&out.stderr);
     assert!(err.contains("E050"), "erro de runtime apontado: {err}");
+    assert!(
+        err.contains("main.luau,1,"),
+        "erro precisa apontar arquivo e linha, não line=0: {err}"
+    );
     std::fs::remove_dir_all(&dir).ok();
 }
 

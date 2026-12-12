@@ -7,3 +7,7 @@ rust-version.workspace = true
 [dependencies]
 api = { workspace = true }
 png = { workspace = true }
+
+[dev-dependencies]
+
+contract-suite = { workspace = true }

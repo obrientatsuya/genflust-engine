@@ -6,6 +6,7 @@ members = [
   "crates/core",
   "crates/gfx",
   "crates/assets",
+  "crates/contract-suite",
   "crates/script",
   "crates/fmt-toon",
   "crates/fmt-json",
@@ -25,6 +26,7 @@ ecs = { path = "crates/ecs" }
 core = { path = "crates/core" }
 gfx = { path = "crates/gfx" }
 assets = { path = "crates/assets" }
+contract-suite = { path = "crates/contract-suite" }
 script = { path = "crates/script" }
 fmt-toon = { path = "crates/fmt-toon" }
 fmt-json = { path = "crates/fmt-json" }

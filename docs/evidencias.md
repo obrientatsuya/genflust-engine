@@ -2,13 +2,15 @@
 
 Onde está a prova de cada item da fase 1. Rode `cargo test --workspace`; fixtures golden regeneram com `GEN_FIXTURE=1`.
 
-Verificado em 2026-12-12: 73/73 testes verdes, incluindo a fixture golden; `cargo fmt --check`, `clippy -D warnings`, `arch-check` e `token-budget` verdes localmente (Windows) e no CI (Ubuntu + Windows).
+Verificado em 2026-12-12: 86/86 testes verdes no working tree (73/73 no `main`), incluindo a fixture golden; `cargo fmt --check`, `clippy -D warnings`, `arch-check` e `token-budget` verdes localmente (Windows). CI (Ubuntu + Windows) pendente para esta sessão.
 
 | Item | Evidência |
 |---|---|
 | ENG-01-03 workspace/CI | `.github/workflows/ci.yml` (fmt/clippy/test/arch-check/token-budget, ubuntu+windows) — verde no main |
 | ENG-01-04-S01 tipos/erros | `crates/api/src/error.rs` + uso em todos os crates; `cargo build -p api` isolado |
-| ENG-01-04-S02 traits | `crates/api/src/contracts.rs` (4 traits, ≤5 métodos), `crates/api/tests/contracts.rs` (fakes), `crates/gfx/tests/renderer_contract.rs` (software real), `crates/assets/tests/loader_contract.rs` (`Registry` real) |
+| ENG-01-04-S02 traits | `crates/api/src/contracts.rs` (4 traits, ≤5 métodos); fakes em `crates/api/tests/contracts.rs`; suíte compartilhada em `crates/contract-suite/src/lib.rs` |
+| ENG-01-04-S04 substituição/falhas | `crates/api/tests/contracts.rs` (fakes + fakes que violam o contrato e são reprovados), `crates/gfx/tests/renderer_contract.rs` (`SoftwareRenderer` real), `crates/assets/tests/loader_contract.rs` (`Registry` real) — mesma suíte, mesmo contrato |
+| ENG-01-04 composition root | `crates/core/tests/tick_fakes.rs` (tick com passos falsos, ordem e propagação de erro); `core` não importa backend/ferramenta |
 | ENG-01-05-S01/S04 config/diagnóstico | `crates/cli/src/config.rs` (E020–E022 com `file`+`fix`); `crates/app/tests/cli.rs::missing_project_is_structured_error` |
 | ENG-01-05-S02 caminhos | `crates/cli/src/project.rs::project_path` (rejeita `..`/absoluto, E023); `evidence.rs::path_escape_is_rejected` |
 | ENG-01-05-S03 capacidades | `crates/cli/src/config.rs` (E024/E025 com `fix`); `evidence.rs::unavailable_capability_is_structured_error`, `unknown_capability_is_rejected` |
@@ -20,12 +22,14 @@ Verificado em 2026-12-12: 73/73 testes verdes, incluindo a fixture golden; `carg
 | ENG-01-09 cena | `crates/core/src/scene.rs` (validate prévio, loader com local, mounts); `evidence.rs` (hello com cena) |
 | ENG-01-10-S02 RNG | `crates/core/src/rng.rs` (mesma seed; `state_restore_resumes_sequence`) |
 | ENG-01-10-S01/S04 trace/relógio | `evidence.rs::tick_trace_shows_fixed_phase_order` (`barrier,update,draw,raster,hash`); `crates/core/src/clock.rs` |
-| ENG-01-11 VM Luau | `evidence.rs` (budget adversarial, require bloqueado, falha contida); `crates/script/src/lib.rs` |
+| ENG-01-11 VM Luau | `evidence.rs` (budget adversarial, require bloqueado, falha contida); `crates/script/src/lib.rs`; `crates/script/tests/errors.rs` (sintaxe, runtime e tipo de binding com `file`/`line` reais) |
+| ENG-01-17-S04 latência | `docs/medicoes.md` (30 amostras release: mediana 8,60 ms, máquina/build/seed declarados) |
 | ENG-01-12-S01/S02/S04 bindings | `evidence.rs::pending_kill_cancels_spawn_from_script`, `draw_cannot_mutate_world` (E016), `ent_pos_and_set_vel_roundtrip`, `pos_without_transform_is_error`, `set_vel_without_transform_is_error` |
 | ENG-01-13 assets | `crates/assets/tests/registry.rs` (PNG real→paleta, corrompido=E100, placeholder estável/reusado) |
 | ENG-01-14 raster | `crates/gfx/tests/golden.rs` (clear exato; retângulos clipping; fixture `fixtures/fase1.txt`) |
 | ENG-01-15 sprites/fonte | `golden.rs` (flip/blit/fora da tela/sobreposição/empate estável; PNG vs LUT); `font.rs` (fallback de glifo desconhecido); `evidence.rs::camera_does_not_change_world_or_hash` |
 | ENG-01-16 CLI/formatter | `crates/app/tests/cli.rs` (exit codes, stderr estruturado, artefatos); `formats.rs` (roundtrip TOON↔JSON) |
+| ENG-01-10-S03 matemática | `crates/core/src/math.rs` (Q16.16, saturação, sqrt, CORDIC) + `crates/core/tests/fixed.rs` (faixa, overflow, trig, golden hash); ADR 0005 revisado |
 | ENG-01-17-S02/S03 check | `cli.rs::check_ok_on_example`, `corrupt_asset_is_effective_error_not_silence`, `script_syntax_error_is_effective_error` |
 | ENG-01-18 headless/screenshot | `evidence.rs::screenshot_png_dimensions_and_hash_fixture` (+ `fixtures/hello_f60_seed42.txt`); `cli.rs::screenshot_writes_artifacts_where_told` |
 
@@ -34,4 +38,7 @@ Verificado em 2026-12-12: 73/73 testes verdes, incluindo a fixture golden; `carg
 - **#53 (ambiente strict):** `require`/imports **não existem** na fase 1 (sandbox bloqueia; proposta). A rejeição é provada; suporte a módulos entra com os kits (fase 3+).
 - **#60 (resolução de nomes):** placeholders são resolvidos uma vez e reusados (sem criação por frame); benchmark formal fica com o `engine profile` (fase 2).
 - **#58:** cobre pendentes e ausência de Transform; consulta de posição (`ent.pos`) ainda não existe (#59).
-- **#20 (troca de backend):** bloqueado até as traits de fronteira existirem (ENG-01-04-S02, com o Taylor).
+- **#20 (troca de backend):** as traits de fronteira existem e a suíte roda nos dois lados; `Project` ainda instancia `SoftwareRenderer`/`Registry` concretos, então a injeção no composition root continua pendente (#17).
+- **#21 (suíte de contrato):** `InputSource`/`AudioSink` só têm fakes porque as capacidades de input/áudio ainda não existem; a suíte roda apenas nos fakes até a fase 2.
+- **#50 (Fixed):** o tipo Q16.16 e a medição existem, mas `Transform`/`Velocity`/cena ainda usam f32 e o snapshot não foi versionado; a migração entra com a física (fase 3). `atan2` também fica para lá.
+- **#83 (typecheck):** sintaxe/runtime/tipo de binding já apontam `file`/`line`; análise estática strict exige `luau-analyze`, que não está no ambiente.
