@@ -47,14 +47,25 @@ fn check(root: &Path, fmt: &dyn Formatter) -> Result<i32, EngineError> {
     errors.extend(asset_errors(root));
 
     // 2) Config, cena e script usam o mesmo carregador/validador do runtime (R15).
+    let mut script_failed = false;
     match Project::build(root, DEFAULT_SEED) {
         Ok(project) => {
             errors.extend(validate_world(&project.world.lock().expect("poisoned")));
             missing = missing_assets(&project);
         }
         // E100 já foi agregado acima (todos, não só o primeiro) — evita duplicar.
+        Err(e) if e.code == "E050" => {
+            script_failed = true;
+            errors.push(e);
+        }
         Err(e) if e.code != "E100" => errors.push(e),
         Err(_) => {}
+    }
+
+    // 3) Typecheck estático só quando a sintaxe/compilação já passou; evita
+    //    duplicar o mesmo erro de sintaxe em E050 + E052 (#83).
+    if !script_failed {
+        errors.extend(crate::analyze::type_errors(root));
     }
 
     if !errors.is_empty() {

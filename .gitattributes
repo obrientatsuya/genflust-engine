@@ -4,3 +4,5 @@
 # Binários: nunca normalizar
 *.png binary
 *.pak binary
+*.exe binary
+tools/luau-analyze/** binary

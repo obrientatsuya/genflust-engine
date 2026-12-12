@@ -2,7 +2,7 @@
 
 Onde está a prova de cada item da fase 1. Rode `cargo test --workspace`; fixtures golden regeneram com `GEN_FIXTURE=1`.
 
-Verificado em 2026-12-12: 87/87 testes verdes no working tree (73/73 no `main`), incluindo a fixture golden; `cargo fmt --check`, `clippy -D warnings`, `arch-check` e `token-budget` verdes localmente (Windows) e na PR #96 (Ubuntu + Windows + Fedora).
+Verificado em 2026-12-12: 91/91 testes verdes no working tree (73/73 no `main`), incluindo a fixture golden; `cargo fmt --check`, `clippy -D warnings`, `arch-check` e `token-budget` verdes localmente (Windows) e na PR #96 (Ubuntu + Windows + Fedora).
 
 | Item | Evidência |
 |---|---|
@@ -30,6 +30,7 @@ Verificado em 2026-12-12: 87/87 testes verdes no working tree (73/73 no `main`),
 | ENG-01-15 sprites/fonte | `golden.rs` (flip/blit/fora da tela/sobreposição/empate estável; PNG vs LUT); `font.rs` (fallback de glifo desconhecido); `crates/app/tests/evidence.rs::camera_does_not_change_world_or_hash` |
 | ENG-01-16 CLI/formatter | `crates/app/tests/cli.rs` (exit codes, stderr estruturado, artefatos); `crates/cli/tests/formats.rs` (roundtrip TOON↔JSON) |
 | ENG-01-10-S03 matemática | `crates/core/src/math.rs` (Q16.16, saturação, sqrt, CORDIC) + `crates/core/tests/fixed.rs` (faixa, overflow, trig, golden hash); ADR 0005 revisado |
+| ENG-01-17-S01 typecheck | `crates/app/src/analyze.rs` (sidecar `luau-analyze` 0.750 vendorizado, `.luaurc` com globais, E052 com arquivo/linha); `crates/app/tests/cli.rs::script_type_error_is_detected_by_check`, `missing_analyzer_is_structured_error`; `tools/luau-analyze/` (VERSION/SHA256/LICENSE) |
 | ENG-01-17-S02/S03 check | `crates/app/tests/cli.rs::check_ok_on_example`, `corrupt_asset_is_effective_error_not_silence`, `script_syntax_error_is_effective_error` |
 | ENG-01-18 headless/screenshot | `crates/app/tests/evidence.rs::screenshot_png_dimensions_and_hash_fixture` (+ `crates/app/tests/fixtures/hello_f60_seed42.txt`); `crates/app/tests/cli.rs::screenshot_writes_artifacts_where_told` |
 
@@ -41,4 +42,4 @@ Verificado em 2026-12-12: 87/87 testes verdes no working tree (73/73 no `main`),
 - **#20 (troca de backend):** as traits de fronteira existem e a suíte roda nos dois lados; `Project` está em `app`, então trocar backend é mudar a composição do `app`, sem tocar `core`/`cli`.
 - **#21 (suíte de contrato):** `InputSource`/`AudioSink` só têm fakes porque as capacidades de input/áudio ainda não existem; a suíte roda apenas nos fakes até a fase 2.
 - **#50 (Fixed):** o tipo Q16.16 e a medição existem, mas `Transform`/`Velocity`/cena ainda usam f32 e o snapshot não foi versionado; a migração entra com a física (fase 3). `atan2` também fica para lá.
-- **#83 (typecheck):** sintaxe/runtime/tipo de binding já apontam `file`/`line`; análise estática strict exige `luau-analyze`, que não está no ambiente.
+- **#83 (typecheck):** sintaxe/runtime/tipo de binding apontam `file`/`line`; `check` roda o `luau-analyze` 0.750 vendorizado e reporta `TypeError`/`SyntaxError` como E052. Lints (variável não usada etc.) ainda não falham o check. `LUAU_ANALYZE` sobrescreve o binário; plataformas não vendorizadas precisam dele.

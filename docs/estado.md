@@ -5,7 +5,7 @@ Atualizado: 2026-12-12. Leia antes de começar e atualize no fim da sessão.
 ## Onde estamos
 
 - Fase 1 (núcleo executável) implementada e verificada no `main`: 73/73 testes, CI Ubuntu + Windows + Fedora verde.
-- Sessão 2026-12-12 (pós-#95): #21 coberto por suíte compartilhada (`crates/contract-suite`) rodando contra fakes e `SoftwareRenderer`/`Registry`; #50 com `core::Fixed` Q16.16 implementado/medido; #86 medido em `docs/medicoes.md`; erros de script agora saem com `file`/`line` reais; composition root em `app`. Working tree com 87/87 testes; PR #96 com CI verde (Ubuntu/Windows/Fedora).
+- Sessão 2026-12-12 (pós-#95): #21 coberto por suíte compartilhada (`crates/contract-suite`) rodando contra fakes e `SoftwareRenderer`/`Registry`; #50 com `core::Fixed` Q16.16 implementado/medido; #86 medido em `docs/medicoes.md`; erros de script com `file`/`line` reais; composition root em `app`; #83 com `luau-analyze` 0.750 vendorizado. Working tree com 91/91 testes; PR #96 com CI verde (Ubuntu/Windows/Fedora).
 - Docs reconciliados no PR #93. `ENGINE_BACKLOG.toon` é o snapshot de planejamento de 2026-10-16, **não** o board.
 - Board real: GitHub issues/Projects. Abertas: #7, #8, #11, #47, #50, #82, #83, #92. Fechadas nesta sessão: #17, #21, #86.
 - #9/#10 fechadas com evidência. #8/#47/#82/#92 têm comentário de status e seguem abertas pelos critérios/roll-up.
@@ -18,11 +18,12 @@ Atualizado: 2026-12-12. Leia antes de começar e atualize no fim da sessão.
 - **Matemática:** ponto fixo **Q16.16** (i32) para a simulação (ADR 0005 revisado). `core::Fixed` implementado/medido; migração de `Transform`/`Velocity`/cena e `atan2` ficam para a física (#50/#47).
 - **Arquitetura:** `api` só contratos; `app` é a composition root; núcleo não importa backend/ferramenta (R3/R4).
 - **Board:** GitHub é a fonte; `ENGINE_BACKLOG.toon` é histórico de planejamento.
+- **Ferramentas:** `luau-analyze` 0.750 é vendorizado em `tools/luau-analyze/` (sidecar; VERSION + SHA256 + LICENSE). `LUAU_ANALYZE` sobrescreve; plataforma sem binário = E026 com correção.
 
 ## Próxima task
 
-**Fase 1:** sem P0 acionável além dos roll-ups. #50 (migração de componentes/`atan2`) depende da física (fase 3); #83 exige `luau-analyze`; #11 é ponte de buffers (fase 6); #7/#47/#82/#92 são roll-ups.
-Próxima decisão: revisar/mergear a PR #96 e iniciar a fase 2 (input/janela/eventos) ou trazer `luau-analyze` para fechar #83/#82/#92.
+**Fase 1:** #83/#82 fechados com o typecheck vendorizado; #8 fecha (embedding + typecheck com linha). Restam #50 (migração de componentes/`atan2`, fase 3), #11 (ponte de buffers, fase 6) e roll-ups #7/#47/#92.
+Próxima decisão: revisar/mergear a PR #96 e iniciar a fase 2 (input/janela/eventos).
 
 ## Gaps conhecidos
 
@@ -30,8 +31,8 @@ Próxima decisão: revisar/mergear a PR #96 e iniciar a fase 2 (input/janela/eve
 - `InputSource` e `AudioSink` só têm fakes; as capacidades de input/áudio ainda não existem.
 - Snapshot cobre entidades persistentes; faltam controladores, filas, cena, tick e RNG para rollback.
 - Sem record/replay; sem janela/input/áudio/física; `engine run` é headless.
-- Script: sintaxe/runtime/erro de tipo de binding já apontam `file`/`line` reais (`crates/script/tests/errors.rs`); análise estática strict ainda não existe (#83) e depende de `luau-analyze`.
-- Medição de latência inicial registrada (#86, `docs/medicoes.md`); ponte de dados pendente (#11).
+- Script: `check` roda typecheck strict via `luau-analyze` 0.750 vendorizado (E052 com `file`/`line`); lints (variável não usada etc.) ainda não falham o check. Runtime/binding também apontam linha (`crates/script/tests/errors.rs`).
+- Medição do `check` com typecheck registrada (#86/#83, `docs/medicoes.md`: mediana 24,47 ms); ponte de dados pendente (#11).
 - `core::Fixed` Q16.16 existe e tem golden hash cross-OS; `Transform`/`Velocity`/cena ainda usam f32 e o snapshot ainda não foi versionado para Fixed (#50/#47).
 
 ## Verificar

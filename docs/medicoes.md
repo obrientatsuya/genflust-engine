@@ -40,6 +40,18 @@ cd examples/hello
 automático de `check` até `engine bench`/`profile` (fase 2). Medir também em
 hardware fraco antes de congelar orçamento.
 
+## Check com typecheck (#83)
+
+- **Data/máquina/build:** a mesma da medição acima.
+- **Método:** 30 amostras de `engine check` em `examples/hello` com o
+  `luau-analyze` 0.750 vendorizado (processo separado, incluindo startup).
+- **Resultado:** mediana **24,47 ms**, média 25,97 ms, mínimo 22,83 ms, máximo
+  73,48 ms (outlier de agendamento).
+- **Delta:** ~16 ms sobre o check sem typecheck (8,60 ms), dominado pelo
+  startup do analisador. Ainda muito abaixo dos 100 ms de boot.
+- **Reproduzir:** o mesmo laço acima com `target/release/engine.exe check`.
+
+
 ## Fixed Q16.16 (#50)
 
 - **Data/máquina/build:** a mesma da medição acima.

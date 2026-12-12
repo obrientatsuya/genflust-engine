@@ -165,6 +165,52 @@ fn script_runtime_error_fails_run() {
 }
 
 #[test]
+fn script_type_error_is_detected_by_check() {
+    let dir = scratch("typeerr");
+    std::fs::write(dir.join("engine.toml"), "name = \"typeerr\"\n").unwrap();
+    std::fs::write(
+        dir.join("main.luau"),
+        "--!strict\nlocal x: string = 1\nfunction update(dt) end\n",
+    )
+    .unwrap();
+
+    let out = Command::new(engine())
+        .args(["check"])
+        .current_dir(&dir)
+        .output()
+        .unwrap();
+    assert_eq!(out.status.code(), Some(1), "check deve falhar no typecheck");
+    let err = String::from_utf8_lossy(&out.stderr);
+    assert!(err.contains("E052"), "erro de tipo apontado: {err}");
+    assert!(
+        err.contains("main.luau,2,"),
+        "erro de tipo precisa de arquivo e linha: {err}"
+    );
+    std::fs::remove_dir_all(&dir).ok();
+}
+
+#[test]
+fn missing_analyzer_is_structured_error() {
+    let dir = scratch("noanalyzer");
+    std::fs::write(dir.join("engine.toml"), "name = \"noanalyzer\"\n").unwrap();
+    std::fs::write(dir.join("main.luau"), "function update(dt) end\n").unwrap();
+
+    let out = Command::new(engine())
+        .env("LUAU_ANALYZE", dir.join("missing"))
+        .args(["check"])
+        .current_dir(&dir)
+        .output()
+        .unwrap();
+    assert_eq!(out.status.code(), Some(1));
+    let err = String::from_utf8_lossy(&out.stderr);
+    assert!(
+        err.contains("E026"),
+        "falta do analyzer é erro explícito: {err}"
+    );
+    std::fs::remove_dir_all(&dir).ok();
+}
+
+#[test]
 fn screenshot_writes_artifacts_where_told() {
     let out_path = std::env::temp_dir()
         .join(format!("genflust-art-{}", std::process::id()))

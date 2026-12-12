@@ -52,6 +52,14 @@ cargo xtask arch-check
 cargo xtask token-budget
 ```
 
+## Typecheck vendorizado (#83)
+
+`engine check` usa `tools/luau-analyze/<plataforma>/luau-analyze` (0.750;
+`VERSION`, `SHA256SUMS` e `LICENSE.txt` na mesma pasta). Windows x64 e Linux
+x64 já vêm no repositório; não há passo de instalação. Em outra plataforma ou
+com o `engine` instalado fora do repo, defina `LUAU_ANALYZE` para o binário
+oficial do Luau. Se faltar, o `check` falha com `E026` e a correção.
+
 ## Por quê (curto)
 
 - **LF em tudo** (`* text=auto eol=lf`): CRLF muda os bytes do arquivo → quebra o hash dos goldens e o diff dos TOML.
