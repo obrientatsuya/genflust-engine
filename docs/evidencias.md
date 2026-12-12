@@ -2,7 +2,7 @@
 
 Onde está a prova de cada item da fase 1. Rode `cargo test --workspace`; fixtures golden regeneram com `GEN_FIXTURE=1`.
 
-Verificado em 2026-12-12: 86/86 testes verdes no working tree (73/73 no `main`), incluindo a fixture golden; `cargo fmt --check`, `clippy -D warnings`, `arch-check` e `token-budget` verdes localmente (Windows). CI (Ubuntu + Windows) pendente para esta sessão.
+Verificado em 2026-12-12: 87/87 testes verdes no working tree (73/73 no `main`), incluindo a fixture golden; `cargo fmt --check`, `clippy -D warnings`, `arch-check` e `token-budget` verdes localmente (Windows). CI (Ubuntu + Windows) pendente para esta sessão.
 
 | Item | Evidência |
 |---|---|
@@ -10,7 +10,7 @@ Verificado em 2026-12-12: 86/86 testes verdes no working tree (73/73 no `main`),
 | ENG-01-04-S01 tipos/erros | `crates/api/src/error.rs` + uso em todos os crates; `cargo build -p api` isolado |
 | ENG-01-04-S02 traits | `crates/api/src/contracts.rs` (4 traits, ≤5 métodos); fakes em `crates/api/tests/contracts.rs`; suíte compartilhada em `crates/contract-suite/src/lib.rs` |
 | ENG-01-04-S04 substituição/falhas | `crates/api/tests/contracts.rs` (fakes + fakes que violam o contrato e são reprovados), `crates/gfx/tests/renderer_contract.rs` (`SoftwareRenderer` real), `crates/assets/tests/loader_contract.rs` (`Registry` real) — mesma suíte, mesmo contrato |
-| ENG-01-04 composition root | `crates/app/src/lib.rs`/`project.rs`/`commands.rs` (único lugar com impls concretas); `crates/core/tests/tick_fakes.rs` (tick com passos falsos); `cargo tree -p cli`/`-p core` sem `gfx`/`assets`/`script` |
+| ENG-01-04 composition root | `crates/app/src/lib.rs`/`project.rs`/`commands.rs` (único lugar com impls concretas); `crates/core/tests/tick_fakes.rs` (tick com passos falsos); `cargo xtask arch-check` agora valida a direção de dependência (R4), além de `cargo tree -p cli`/`-p core` |
 | ENG-01-05-S01/S04 config/diagnóstico | `crates/cli/src/config.rs` (E020–E022 com `file`+`fix`); `crates/app/tests/cli.rs::missing_project_is_structured_error` |
 | ENG-01-05-S02 caminhos | `crates/app/src/project.rs::project_path` (rejeita `..`/absoluto, E023); `crates/app/tests/evidence.rs::path_escape_is_rejected` |
 | ENG-01-05-S03 capacidades | `crates/cli/src/config.rs` (E024/E025 com `fix`); `crates/app/tests/evidence.rs::unavailable_capability_is_structured_error`, `unknown_capability_is_rejected` |

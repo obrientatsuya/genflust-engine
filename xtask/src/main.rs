@@ -55,20 +55,92 @@ fn arch_check() -> ExitCode {
 
     let root = root();
     walk_crates(&root, &root, &mut violations, &mut warnings, &mut checked);
+    let dep_violations = dependency_violations(&root);
 
     for (file, lines) in &warnings {
         println!("aviso: {file}: {lines} linhas (alvo {TARGET_LINES})");
     }
-    if violations.is_empty() {
+    if violations.is_empty() && dep_violations.is_empty() {
         println!("arch-check: ok ({checked} arquivos Rust verificados)");
         ExitCode::SUCCESS
     } else {
         for (file, lines) in &violations {
             eprintln!("R1 violada: {file}: {lines} linhas (máx {MAX_LINES})");
         }
+        for line in &dep_violations {
+            eprintln!("{line}");
+        }
         eprintln!("arch-check: falhou ({checked} arquivos verificados)");
         ExitCode::from(1)
     }
+}
+
+/// R4: direção de dependência permitida entre crates do workspace. Só o
+/// `[dependencies]` de runtime conta; dev-dependencies podem formar ciclo de
+/// teste (ex.: `api` → `contract-suite`).
+const ALLOWED_DEPS: &[(&str, &[&str])] = &[
+    ("api", &[]),
+    ("ecs", &["api"]),
+    ("core", &["api", "ecs"]),
+    ("gfx", &["api"]),
+    ("assets", &["api", "gfx"]),
+    ("script", &["api", "ecs", "core", "gfx", "assets"]),
+    ("fmt-toon", &["api"]),
+    ("fmt-json", &["api"]),
+    ("contract-suite", &["api"]),
+    ("cli", &["api", "fmt-toon", "fmt-json"]),
+    (
+        "app",
+        &["api", "cli", "core", "ecs", "gfx", "assets", "script"],
+    ),
+];
+
+fn dependency_violations(root: &Path) -> Vec<String> {
+    let names: Vec<&str> = ALLOWED_DEPS.iter().map(|(name, _)| *name).collect();
+    let mut violations = Vec::new();
+    for (name, allowed) in ALLOWED_DEPS {
+        let path = root.join("crates").join(name).join("Cargo.toml");
+        let Ok(text) = fs::read_to_string(&path) else {
+            continue;
+        };
+        for dep in declared_deps(&text, &names) {
+            if dep != *name && !allowed.contains(&dep.as_str()) {
+                violations.push(format!(
+                    "R4 violada: {name} importa {dep} (permitido: {})",
+                    if allowed.is_empty() {
+                        "nada".to_string()
+                    } else {
+                        allowed.join(", ")
+                    }
+                ));
+            }
+        }
+    }
+    violations
+}
+
+/// Nomes de dependências de runtime declarados no `[dependencies]`.
+fn declared_deps(text: &str, workspace_names: &[&str]) -> Vec<String> {
+    let mut in_deps = false;
+    let mut deps = Vec::new();
+    for raw in text.lines() {
+        let line = raw.trim();
+        if line.starts_with('[') {
+            in_deps = line == "[dependencies]";
+            continue;
+        }
+        if !in_deps || line.is_empty() || line.starts_with('#') {
+            continue;
+        }
+        let Some((key, _)) = line.split_once('=') else {
+            continue;
+        };
+        let key = key.trim();
+        if workspace_names.contains(&key) {
+            deps.push(key.to_string());
+        }
+    }
+    deps
 }
 
 /// Varre a árvore procurando crates (dir com Cargo.toml) e checa src/**/*.rs.
@@ -200,4 +272,15 @@ fn baseline_fps(machine: &str) -> Option<u64> {
         }
     }
     None
+}
+
+#[cfg(test)]
+mod tests {
+    use super::declared_deps;
+
+    #[test]
+    fn declared_deps_ignores_dev_and_external() {
+        let text = "[package]\nname = \"x\"\n\n[dependencies]\napi = { workspace = true }\nserde = \"1\"\n\n[dev-dependencies]\ngfx = { workspace = true }\n";
+        assert_eq!(declared_deps(text, &["api", "gfx"]), vec!["api"]);
+    }
 }

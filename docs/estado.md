@@ -5,12 +5,12 @@ Atualizado: 2026-12-12. Leia antes de começar e atualize no fim da sessão.
 ## Onde estamos
 
 - Fase 1 (núcleo executável) implementada e verificada no `main`: 73/73 testes, CI Ubuntu + Windows + Fedora verde.
-- Sessão 2026-12-12 (pós-#95): #21 coberto por suíte compartilhada (`crates/contract-suite`) rodando contra fakes e `SoftwareRenderer`/`Registry`; #50 com `core::Fixed` Q16.16 implementado/medido; #86 medido em `docs/medicoes.md`; erros de script agora saem com `file`/`line` reais. Working tree com 86/86 testes locais (CI pendente).
+- Sessão 2026-12-12 (pós-#95): #21 coberto por suíte compartilhada (`crates/contract-suite`) rodando contra fakes e `SoftwareRenderer`/`Registry`; #50 com `core::Fixed` Q16.16 implementado/medido; #86 medido em `docs/medicoes.md`; erros de script agora saem com `file`/`line` reais; composition root em `app`. Working tree com 87/87 testes locais (CI pendente).
 - Docs reconciliados no PR #93. `ENGINE_BACKLOG.toon` é o snapshot de planejamento de 2026-10-16, **não** o board.
 - Board real: GitHub issues/Projects. Abertas: #7, #8, #11, #17, #21, #47, #50, #82, #83, #86, #92.
 - #9/#10 fechadas com evidência. #8/#47/#82/#92 têm comentário de status e seguem abertas pelos critérios/roll-up.
 - #19 implementado: traits de fronteira + fakes + `SoftwareRenderer`/`Registry` reais; #21 fecha o S04 com a mesma suíte nos dois lados.
-- #17 fechado: `Project`/execução saíram de `cli` para `app` (composition root); `cli` só tem modelo de comando, config e formatação. `cargo tree` confirma que `cli` e `core` não importam `gfx`/`assets`/`script`.
+- #17 fechado: `Project`/execução saíram de `cli` para `app` (composition root); `cli` só tem modelo de comando, config e formatação. `cargo xtask arch-check` agora falha se a direção de dependência (R4) for violada.
 
 ## Decisões vigentes
 
