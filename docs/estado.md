@@ -10,7 +10,7 @@ Atualizado: 2026-12-12. Leia antes de começar e atualize no fim da sessão.
 - Board real: GitHub issues/Projects. Abertas: #7, #8, #11, #17, #21, #47, #50, #82, #83, #86, #92.
 - #9/#10 fechadas com evidência. #8/#47/#82/#92 têm comentário de status e seguem abertas pelos critérios/roll-up.
 - #19 implementado: traits de fronteira + fakes + `SoftwareRenderer`/`Registry` reais; #21 fecha o S04 com a mesma suíte nos dois lados.
-- #17 tem evidência de núcleo com passos falsos (`crates/core/tests/tick_fakes.rs`); a dívida de `Project` ainda usar tipos concretos segue registrada abaixo.
+- #17 fechado: `Project`/execução saíram de `cli` para `app` (composition root); `cli` só tem modelo de comando, config e formatação. `cargo tree` confirma que `cli` e `core` não importam `gfx`/`assets`/`script`.
 
 ## Decisões vigentes
 
@@ -21,12 +21,12 @@ Atualizado: 2026-12-12. Leia antes de começar e atualize no fim da sessão.
 
 ## Próxima task
 
-**#17** — dívida do composition root: mover a montagem de `Project`/impls concretas de `cli` para `app` (ou injetar `dyn Renderer`/`dyn AssetLoader`), preservando os testes de `check`/`run`/`screenshot`.
-Bloqueadas: #50 (migração de componentes/`atan2` depende da física, fase 3), #83 (exige `luau-analyze`), #11 (ponte de buffers, fase 6); #7/#47/#82/#92 são roll-ups.
+**Fase 1:** sem P0 acionável além dos roll-ups. #50 (migração de componentes/`atan2`) depende da física (fase 3); #83 exige `luau-analyze`; #11 é ponte de buffers (fase 6); #7/#47/#82/#92 são roll-ups.
+Próxima decisão: iniciar a fase 2 (input/janela/eventos) ou trazer `luau-analyze` para fechar #83/#82/#92.
 
 ## Gaps conhecidos
 
-- Traits existem, mas `Project` (em `cli`) ainda usa `Raster`/`Framebuffer`/`Registry` concretos; a composição ainda não passa por `dyn Renderer`/`dyn AssetLoader` (#17).
+- `Project` agora vive em `app` e é o único lugar que instancia `SoftwareRenderer`/`Registry`/`ScriptHost`; `cli` não importa backends.
 - `InputSource` e `AudioSink` só têm fakes; as capacidades de input/áudio ainda não existem.
 - Snapshot cobre entidades persistentes; faltam controladores, filas, cena, tick e RNG para rollback.
 - Sem record/replay; sem janela/input/áudio/física; `engine run` é headless.

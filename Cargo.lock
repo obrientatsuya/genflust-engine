@@ -19,8 +19,14 @@ dependencies = [
 name = "app"
 version = "0.1.0"
 dependencies = [
+ "api",
+ "assets",
  "cli",
  "core",
+ "ecs",
+ "gfx",
+ "png",
+ "script",
 ]
 
 [[package]]
@@ -78,14 +84,8 @@ name = "cli"
 version = "0.1.0"
 dependencies = [
  "api",
- "assets",
- "core",
- "ecs",
  "fmt-json",
  "fmt-toon",
- "gfx",
- "png",
- "script",
  "serde",
  "serde_json",
  "toml",
