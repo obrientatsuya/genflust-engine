@@ -2,7 +2,7 @@
 
 > Rust core + Luau scripting. Pixel art/2D. Open source, full modular, CLI-first, extremely agent friendly (FIRST).
 
-> **Status:** visão de produto e arquitetura em planejamento. Revisão integrada em 16/10/2026. APIs e exemplos novos são propostas a validar, não funcionalidades já implementadas.
+> **Status:** fase 1 (núcleo executável) implementada e verificada no `main` — ver [docs/evidencias.md](docs/evidencias.md). Fases 2+ em planejamento; itens marcados *(proposta)* ainda não são contrato. Revisão integrada em 16/10/2026.
 
 ---
 
