@@ -7,7 +7,8 @@ Fonte de verdade: [ENGINE_VISION2.md](../../ENGINE_VISION2.md) (`§N` = seção)
 | [0001](0001-contratos-deterministicos.md) | Tick, mutação/observação e condições de replay | Aceito ([§3.2](../../ENGINE_VISION2.md#32-fluxo-de-um-frame), [§4.3](../../ENGINE_VISION2.md#43-verificação-provar-que-funciona)) |
 | [0002](0002-superficie-publica.md) | Superfície pública inicial (~60 funções) | Aceito ([§2.2](../../ENGINE_VISION2.md#22-minimalismo), [§5](../../ENGINE_VISION2.md#5-referência-rápida-de-comandos-cli), [R16](../../AGENTS.md#1-regras-duras-violou--rejeitar-a-mudança)) |
 | [0003](0003-escopo-jogo-referencia.md) | Escopo do primeiro jogo (fase 3) | Aceito ([§9](../../ENGINE_VISION2.md#9-roadmap), [§10](../../ENGINE_VISION2.md#10-backlog-e-organização-gratuito-minimalista)) |
-| [0004](0004-decisoes-pendentes.md) | Hipóteses com experimento e critério | Em aberto |
+| [0004](0004-decisoes-pendentes.md) | Hipóteses com experimento e critério | Em aberto (H2 decidido) |
+| [0005](0005-matematica-ponto-fixo.md) | Matemática determinística: ponto fixo I32F32 | Aceito (implementação pendente) |
 
 ## Matriz de escopo
 
@@ -23,7 +24,7 @@ Fonte de verdade: [ENGINE_VISION2.md](../../ENGINE_VISION2.md) (`§N` = seção)
 | Jogo de referência na fase 3, antes de plugins/editores amplos | [§9](../../ENGINE_VISION2.md#9-roadmap), [§10](../../ENGINE_VISION2.md#10-backlog-e-organização-gratuito-minimalista) | **Contratado** |
 | `scene.load`/`msg.send`/`evt.emit`/`attach`/`detach` (assinaturas finais após validar) | [§5 `[p]`](../../ENGINE_VISION2.md#5-referência-rápida-de-comandos-cli) | **Hipótese** |
 | Ponte Rust↔Luau por buffers SoA | [§3.6-A](../../ENGINE_VISION2.md#36-performance-extremamente-veloz) | **Contratado (fase 6); alternativa a provar → ADR 0004** |
-| Matemática: `libm` vs ponto fixo | [§3.6-C](../../ENGINE_VISION2.md#36-performance-extremamente-veloz) | **Hipótese → ADR 0004** |
+| Matemática: ponto fixo I32F32 (decisão; implementação/medição pendente) | [ADR 0005](0005-matematica-ponto-fixo.md) | **Aceito (implementação pendente)** |
 | `luau-jit`/`@native` por função quente | [§3.6-B](../../ENGINE_VISION2.md#36-performance-extremamente-veloz) | **Hipótese → ADR 0004** |
 | UI do editor: egui vs dogfooding em Luau | [§6.4](../../ENGINE_VISION2.md#64-implementação) *(decisão em aberto)* | **Hipótese → ADR 0004** |
 | Múltiplos controladores; empilhamento de cenas; ossos; plugins nativos dinâmicos; networking; GPU raster; editor de cenas; tilemaps/diálogos no editor | [Fora do MVP — AGENTS §10](../../AGENTS.md#10-escopo-e-fases-9-11-13) | **Adiado** |
