@@ -3,12 +3,16 @@
 //! Zero implementação de capacidade: só traits e tipos compartilhados.
 
 mod command;
+mod contracts;
 mod error;
 mod formatter;
+mod sprite;
 
 pub use command::Command;
+pub use contracts::{AssetLoader, AudioSink, InputSource, Renderer};
 pub use error::EngineError;
 pub use formatter::{Formatter, Value};
+pub use sprite::Sprite;
 
 /// Resolução interna fixa (ENGINE_VISION2 §2.2): 320×180, paleta de 32 cores.
 pub const WIDTH: usize = 320;
