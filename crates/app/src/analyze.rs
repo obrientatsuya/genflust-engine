@@ -123,7 +123,7 @@ fn run_check(root: &Path, analyzer: &Path) -> Result<Vec<EngineError>, EngineErr
 
         let output = Command::new(analyzer)
             .current_dir(&dir)
-            .args(["--formatter=plain", "--mode=strict", "main.luau"])
+            .args(["-j1", "--formatter=plain", "--mode=strict", "main.luau"])
             .output()
             .map_err(|e| {
                 EngineError::new(
