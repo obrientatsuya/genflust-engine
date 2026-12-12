@@ -4,6 +4,8 @@ Rust core + Luau, pixel art 2D, CLI-first, agent-first. Regras para quem contrib
 
 **Status:** fase 1 implementada e verificada (`main`); fase 2 em planejamento. Itens *(proposta)* não são contrato: validar no jogo de referência (fase 3) antes de congelar. Não inventar API, flag, comando ou formato fora do doc; na dúvida, registrar a pergunta na task em vez de decidir sozinho.
 
+**Handoff:** leia [docs/estado.md](docs/estado.md) antes de começar e atualize no fim da sessão; protocolo em [docs/agentes.md](docs/agentes.md).
+
 **Teste de toda feature (§1):** o agente consegue usar, verificar e consertar isso só com texto e poucos tokens? Se não, não entra.
 
 ---
