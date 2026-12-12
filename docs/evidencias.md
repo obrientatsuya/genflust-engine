@@ -2,12 +2,13 @@
 
 Onde está a prova de cada item da fase 1. Rode `cargo test --workspace`; fixtures golden regeneram com `GEN_FIXTURE=1`.
 
-Verificado em 2026-12-12: 66/66 testes verdes, incluindo a fixture golden; `cargo fmt --check`, `clippy -D warnings`, `arch-check` e `token-budget` verdes localmente (Windows) e no CI (Ubuntu + Windows).
+Verificado em 2026-12-12: 73/73 testes verdes, incluindo a fixture golden; `cargo fmt --check`, `clippy -D warnings`, `arch-check` e `token-budget` verdes localmente (Windows) e no CI (Ubuntu + Windows).
 
 | Item | Evidência |
 |---|---|
 | ENG-01-03 workspace/CI | `.github/workflows/ci.yml` (fmt/clippy/test/arch-check/token-budget, ubuntu+windows) — verde no main |
 | ENG-01-04-S01 tipos/erros | `crates/api/src/error.rs` + uso em todos os crates; `cargo build -p api` isolado |
+| ENG-01-04-S02 traits | `crates/api/src/contracts.rs` (4 traits, ≤5 métodos), `crates/api/tests/contracts.rs` (fakes), `crates/gfx/tests/renderer_contract.rs` (software real), `crates/assets/tests/loader_contract.rs` (`Registry` real) |
 | ENG-01-05-S01/S04 config/diagnóstico | `crates/cli/src/config.rs` (E020–E022 com `file`+`fix`); `crates/app/tests/cli.rs::missing_project_is_structured_error` |
 | ENG-01-05-S02 caminhos | `crates/cli/src/project.rs::project_path` (rejeita `..`/absoluto, E023); `evidence.rs::path_escape_is_rejected` |
 | ENG-01-05-S03 capacidades | `crates/cli/src/config.rs` (E024/E025 com `fix`); `evidence.rs::unavailable_capability_is_structured_error`, `unknown_capability_is_rejected` |

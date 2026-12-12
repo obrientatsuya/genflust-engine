@@ -4,10 +4,11 @@ Atualizado: 2026-12-12. Leia antes de começar e atualize no fim da sessão.
 
 ## Onde estamos
 
-- Fase 1 (núcleo executável) implementada e verificada no `main`: 66/66 testes, CI Ubuntu + Windows + Fedora verde.
+- Fase 1 (núcleo executável) implementada e verificada no `main`: 73/73 testes, CI Ubuntu + Windows + Fedora verde.
 - Docs reconciliados no PR #93. `ENGINE_BACKLOG.toon` é o snapshot de planejamento de 2026-10-16, **não** o board.
-- Board real: GitHub issues/Projects. Abertas: #7, #8, #11, #17, #19, #21, #47, #50, #82, #83, #86, #92.
+- Board real: GitHub issues/Projects. Abertas: #7, #8, #11, #17, #21, #47, #50, #82, #83, #86, #92.
 - #9/#10 fechadas com evidência. #8/#47/#82/#92 têm comentário de status e seguem abertas pelos critérios/roll-up.
+- #19 implementado: traits de fronteira + fakes + `SoftwareRenderer`/`Registry` reais; falta ligar o composition root (#17/#21).
 
 ## Decisões vigentes
 
@@ -18,12 +19,13 @@ Atualizado: 2026-12-12. Leia antes de começar e atualize no fim da sessão.
 
 ## Próxima task
 
-**#19** — traits de fronteira (`Renderer`, `InputSource`, `AssetLoader`, `AudioSink`), fakes e suíte de contrato.
-Depois: #21, #17. Em paralelo: #50 (implementar `Fixed` + medir) e #83 (typecheck/linha de script).
+**#21** — rodar a mesma suíte de contrato contra as implementações de referência e os fakes; depois #17 (composition root).
+Em paralelo: #50 (implementar `Fixed` + medir) e #83 (typecheck/linha de script).
 
 ## Gaps conhecidos
 
-- `api` só tem `Command`, `EngineError` e `Formatter`; faltam traits e o composition root completo (#19/#21).
+- Traits existem, mas `Project` ainda usa `Raster`/`Framebuffer` concretos; falta ligar o composition root (#17/#21).
+- `InputSource` e `AudioSink` só têm fakes; as capacidades de input/áudio ainda não existem.
 - Snapshot cobre entidades persistentes; faltam controladores, filas, cena, tick e RNG para rollback.
 - Sem record/replay; sem janela/input/áudio/física; `engine run` é headless.
 - Script: sem typecheck strict; erros estruturados saem com `line = 0` (#83/#8).
