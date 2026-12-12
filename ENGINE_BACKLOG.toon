@@ -7,7 +7,7 @@ project:
   source_file: "C:\\Users\\hl-se\\Desktop\\ENGINE_VISION.md"
   source_sha256: 0d9c61b531d6463db140120d521b15f586b97e9275a8c4701dfc2b3dd339b3f3
   planning_basis: ENGINE_VISION revisado incluindo análise de integração da seção 13.
-  implementation_audit: "Não realizado: todos os itens são planejamento e nenhum foi declarado implementado."
+  implementation_audit: "Auditado em 2026-12-12: fase 1 implementada e verificada; evidências em docs/evidencias.md. Este arquivo é o snapshot de planejamento de 2026-10-16; o estado atual está nas issues do GitHub."
   schedule: Sem datas ou duração prometida. IDs e dependências definem sequência técnica; não há estimativa de calendário.
   delivery_scope: Fases 1 a 10 são o plano v1; fase 11 contém apenas pesquisas futuras e exclusões explícitas.
   early_mvp: Gate ENG-G03 comprova primeiro jogo; editores e framework amplo não são pré-requisitos desse gate.

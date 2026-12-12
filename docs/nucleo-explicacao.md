@@ -42,7 +42,7 @@ barreira (aplica criações/remoções pendentes)
 
 ## Como o determinismo funciona
 
-Timestep fixo (1/60), RNG semeado (`--seed`), sem relógio de parede, ordem de iteração estável. O teste compara hashes: mesma seed → mesmos bytes; seeds diferentes → bytes diferentes — em qualquer SO.
+Timestep fixo (1/60), RNG semeado (`--seed`), sem relógio de parede, ordem de iteração estável. O teste compara hashes: mesma seed → mesmos bytes; seeds diferentes → bytes diferentes — em qualquer SO. A fixture golden roda nos dois SOs no CI; divergência de hash falha o build.
 
 ## Limites desta fase (ainda não existe)
 
@@ -50,6 +50,6 @@ Timestep fixo (1/60), RNG semeado (`--seed`), sem relógio de parede, ordem de i
 |---|---|
 | Janela, input, `state`/`log`/`filmstrip`, replay | 2 |
 | Controladores por entidade, `cycle`, `test --expect`, attach/detach, troca de cena | 3 |
-| `why`, snapshots, golden hashes nos 2 SOs, plugin host | 4 |
+| `why`, snapshots (save/restore), plugin host | 4 |
 | Docs geradas, `--budget`, MCP, Live View | 5 |
 | `juice`, áudio, kits, ponte por buffers, `perf-budget` com baseline | 6 |

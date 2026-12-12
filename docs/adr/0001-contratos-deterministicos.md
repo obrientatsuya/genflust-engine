@@ -28,8 +28,8 @@ fronteira entre mutação e observação precisam ser parte do contrato.
 
 - Alterar a ordem do tick é quebra de contrato (versionar, [R20](../../AGENTS.md#1-regras-duras-violou--rejeitar-a-mudança)).
 - Qualquer consulta de observação deve ser read-only por construção.
-- Golden hashes Linux+Windows são o teste do determinismo (fase 4; hoje a
-  garantia local é `crates/cli/tests/determinism.rs`).
+- Golden hashes Linux+Windows são o teste do determinismo; a fixture versionada
+  roda nos dois SOs no CI, além de `crates/cli/tests/determinism.rs` local.
 
 ## Em aberto
 
