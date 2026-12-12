@@ -101,10 +101,3 @@ impl Raster {
         }
     }
 }
-
-impl IndexedSprite {
-    /// Placeholder 8×8 padrão para sprite ausente.
-    pub fn placeholder8(name: &str) -> Self {
-        Self::placeholder(name, 8, 8)
-    }
-}

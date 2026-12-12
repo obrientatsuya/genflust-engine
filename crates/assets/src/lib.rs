@@ -100,6 +100,24 @@ impl Registry {
     }
 }
 
+impl api::AssetLoader for Registry {
+    fn resolve(&self, name: &str) -> Option<u32> {
+        Registry::resolve(self, name)
+    }
+
+    fn sprite(&self, index: u32) -> Option<&api::Sprite> {
+        Registry::sprite(self, index)
+    }
+
+    fn sprites(&self) -> &[api::Sprite] {
+        Registry::sprites(self)
+    }
+
+    fn resolve_or_placeholder(&mut self, name: &str) -> (u32, Option<String>) {
+        Registry::resolve_or_placeholder(self, name)
+    }
+}
+
 /// PNG RGBA → sprite indexado pela paleta (aproximação por cor mais próxima).
 /// Erros sempre apontam o arquivo (R13).
 pub fn load_png(path: &Path, palette: &Palette) -> Result<IndexedSprite, EngineError> {
