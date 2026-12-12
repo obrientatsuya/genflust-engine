@@ -2,7 +2,7 @@
 
 Onde está a prova de cada item da fase 1. Rode `cargo test --workspace`; fixtures golden regeneram com `GEN_FIXTURE=1`.
 
-Verificado em 2026-12-12: 87/87 testes verdes no working tree (73/73 no `main`), incluindo a fixture golden; `cargo fmt --check`, `clippy -D warnings`, `arch-check` e `token-budget` verdes localmente (Windows). CI (Ubuntu + Windows) pendente para esta sessão.
+Verificado em 2026-12-12: 87/87 testes verdes no working tree (73/73 no `main`), incluindo a fixture golden; `cargo fmt --check`, `clippy -D warnings`, `arch-check` e `token-budget` verdes localmente (Windows) e na PR #96 (Ubuntu + Windows + Fedora).
 
 | Item | Evidência |
 |---|---|
