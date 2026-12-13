@@ -4,7 +4,7 @@
 //! O backend (janela/replay) enfileira eventos; a fronteira do tick aplica a
 //! fila e limpa as transições do frame anterior. Consultas são puras (R9).
 
-use std::collections::BTreeSet;
+use std::collections::{BTreeMap, BTreeSet};
 
 use api::InputSource;
 
@@ -13,6 +13,8 @@ pub struct InputState {
     down: BTreeSet<String>,
     pressed: BTreeSet<String>,
     released: BTreeSet<String>,
+    /// Ação → teclas físicas; ação tem precedência sobre tecla de mesmo nome.
+    bindings: BTreeMap<String, Vec<String>>,
     /// Eventos coletados pelo backend para a próxima fronteira.
     pending: Vec<(String, bool)>,
 }
@@ -20,6 +22,14 @@ pub struct InputState {
 impl InputState {
     pub fn new() -> Self {
         Self::default()
+    }
+
+    /// Estado com ações configuradas (ex.: `jump = ["space", "z"]`).
+    pub fn with_bindings(bindings: BTreeMap<String, Vec<String>>) -> Self {
+        Self {
+            bindings,
+            ..Self::default()
+        }
     }
 
     /// Fecha o frame anterior e aplica os eventos pendentes.
@@ -62,16 +72,28 @@ impl InputState {
 }
 
 impl InputSource for InputState {
-    fn down(&self, key: &str) -> bool {
-        self.down.contains(key)
+    fn down(&self, name: &str) -> bool {
+        if let Some(keys) = self.bindings.get(name) {
+            keys.iter().any(|key| self.down.contains(key))
+        } else {
+            self.down.contains(name)
+        }
     }
 
-    fn pressed(&self, key: &str) -> bool {
-        self.pressed.contains(key)
+    fn pressed(&self, name: &str) -> bool {
+        if let Some(keys) = self.bindings.get(name) {
+            keys.iter().any(|key| self.pressed.contains(key))
+        } else {
+            self.pressed.contains(name)
+        }
     }
 
-    fn released(&self, key: &str) -> bool {
-        self.released.contains(key)
+    fn released(&self, name: &str) -> bool {
+        if let Some(keys) = self.bindings.get(name) {
+            keys.iter().any(|key| self.released.contains(key))
+        } else {
+            self.released.contains(name)
+        }
     }
 
     fn axis(&self, neg: &str, pos: &str) -> f32 {
@@ -128,5 +150,36 @@ mod tests {
         input.queue("right", true);
         input.begin_frame();
         assert_eq!(input.axis("left", "right"), 0.0);
+    }
+
+    #[test]
+    fn actions_resolve_to_any_bound_key() {
+        use std::collections::BTreeMap;
+
+        let mut bindings = BTreeMap::new();
+        bindings.insert(
+            "jump".to_string(),
+            vec!["space".to_string(), "z".to_string()],
+        );
+        bindings.insert("left".to_string(), vec!["a".to_string()]);
+        bindings.insert("right".to_string(), vec!["d".to_string()]);
+
+        let mut input = InputState::with_bindings(bindings);
+        input.begin_frame();
+        input.queue("space", true);
+        input.queue("a", true);
+        input.begin_frame();
+
+        assert!(input.down("jump"), "ação resolve qualquer tecla");
+        assert!(input.pressed("jump"));
+        assert!(input.down("left"));
+        assert!(!input.down("right"));
+        assert_eq!(input.axis("left", "right"), -1.0);
+
+        input.queue("space", false);
+        input.begin_frame();
+        assert!(!input.down("jump"));
+        assert!(input.released("jump"));
+        assert!(input.down("left"), "outra tecla da ação continua válida");
     }
 }

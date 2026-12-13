@@ -1,6 +1,7 @@
 //! `engine.toml` (ENGINE_VISION2 §2.2: projeto mínimo). Fase 1: nome,
 //! paleta e cena opcionais.
 
+use std::collections::BTreeMap;
 use std::path::Path;
 
 use api::EngineError;
@@ -17,6 +18,10 @@ pub struct EngineConfig {
     /// build; indisponível = erro com correção, nunca silêncio (R18).
     #[serde(default)]
     pub features: Vec<String>,
+    /// Ações de input: nome (`lower_snake_case`) → teclas físicas.
+    /// `input.down("jump")` resolve a ação; teclas cruas continuam válidas.
+    #[serde(default)]
+    pub input: BTreeMap<String, Vec<String>>,
 }
 
 /// Capacidades previstas pelo doc (§3.3); nomes fora disso são erro.
@@ -84,6 +89,62 @@ impl EngineConfig {
                 "adicione name = \"nome-do-projeto\"",
             ));
         }
+        validate_input(&cfg.input)?;
         Ok(cfg)
+    }
+}
+
+/// Ações de input: nome `lower_snake_case` e ao menos uma tecla não vazia.
+fn validate_input(input: &BTreeMap<String, Vec<String>>) -> Result<(), EngineError> {
+    for (action, keys) in input {
+        if !is_action_name(action) {
+            return Err(EngineError::new(
+                "E028",
+                format!("ação de input inválida: {action}"),
+                "use lower_snake_case (a-z, 0-9, _) começando com letra",
+            )
+            .at("engine.toml", 0));
+        }
+        if keys.is_empty() {
+            return Err(EngineError::new(
+                "E028",
+                format!("ação de input sem teclas: {action}"),
+                "declare ao menos uma tecla, ex.: jump = [\"space\"]",
+            )
+            .at("engine.toml", 0));
+        }
+        if keys.iter().any(|key| key.trim().is_empty()) {
+            return Err(EngineError::new(
+                "E028",
+                format!("tecla vazia na ação {action}"),
+                "remova a string vazia da lista de teclas",
+            )
+            .at("engine.toml", 0));
+        }
+    }
+    Ok(())
+}
+
+fn is_action_name(name: &str) -> bool {
+    let mut chars = name.chars();
+    let Some(first) = chars.next() else {
+        return false;
+    };
+    first.is_ascii_lowercase()
+        && chars.all(|c| c.is_ascii_lowercase() || c.is_ascii_digit() || c == '_')
+}
+
+#[cfg(test)]
+mod tests {
+    use super::is_action_name;
+
+    #[test]
+    fn action_names_are_lower_snake_case() {
+        assert!(is_action_name("jump"));
+        assert!(is_action_name("move_left2"));
+        assert!(!is_action_name("Jump"));
+        assert!(!is_action_name("1jump"));
+        assert!(!is_action_name(""));
+        assert!(!is_action_name("jump-now"));
     }
 }

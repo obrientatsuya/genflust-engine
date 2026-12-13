@@ -6,7 +6,7 @@ Atualizado: 2026-12-13. Leia antes de começar e atualize no fim da sessão.
 
 - Fase 1 (núcleo executável) mergeada em `main` (`70f50c2`, 91/91 testes; CI Ubuntu + Windows + Fedora verde).
 - Sessão 2026-12-12/13 (pós-#95): #21 coberto por suíte compartilhada (`crates/contract-suite`) rodando contra fakes e `SoftwareRenderer`/`Registry`; #50 com `core::Fixed` Q16.16 implementado/medido; #86 medido em `docs/medicoes.md`; erros de script com `file`/`line` reais; composition root em `app`; #83 com `luau-analyze` 0.750 vendorizado. 91/91 testes; PR #96 mergeada em `main` (`70f50c2`) com CI verde (Ubuntu/Windows/Fedora).
-- Fase 2 iniciada em `eng/fase-2-input`: crate `input` com `InputState` (down/pressed/released/axis por tick), bindings Luau `input.*`, fase `input` no tick e no trace; 97/97 testes; PR #104 ready com CI verde.
+- Fase 2 iniciada em `eng/fase-2-input`: crate `input` com `InputState` (down/pressed/released/axis por tick), ações `[input]` no `engine.toml`, bindings Luau `input.*`, fase `input` no tick e no trace; 100/100 testes; PR #104 ready com CI verde.
 - Docs reconciliados no PR #93. `ENGINE_BACKLOG.toon` é o snapshot de planejamento de 2026-10-16, **não** o board.
 - Board real: GitHub issues/Projects. Fase 1 aberta: #7, #11, #47, #50, #92. Fase 2: #97 (epic), #98 (input), #99-#102 (subtasks), #103 (milestone). Fechadas nesta sessão: #8, #17, #21, #82, #83, #86.
 - #9/#10 fechadas com evidência. #47/#92 seguem abertas por roll-up; #7/#11/#50 idem.
@@ -21,10 +21,11 @@ Atualizado: 2026-12-13. Leia antes de começar e atualize no fim da sessão.
 - **Arquitetura:** `api` só contratos; `app` é a composition root; núcleo não importa backend/ferramenta (R3/R4).
 - **Board:** GitHub é a fonte; `ENGINE_BACKLOG.toon` é histórico de planejamento.
 - **Ferramentas:** `luau-analyze` 0.750 é vendorizado em `tools/luau-analyze/` (sidecar; VERSION + SHA256 + LICENSE). `LUAU_ANALYZE` sobrescreve; plataforma sem binário = E026 com correção.
+- **Input:** ações em `engine.toml [input]` (nome `lower_snake_case` → teclas); `input.down/pressed/released/axis` resolve ação primeiro e cai na tecla crua; ação tem precedência. Eixos opostos = 0.
 
 ## Próxima task
 
-**Fase 2:** #98 iniciada; S01 (#99) e a parte de teclas de S02 (#100) estão na branch. Próximo: fechar #99/#100, depois janela (#ENG-02-02) para S03/S04 (mouse/foco).
+**Fase 2:** #99/#100 concluídas; S02 fechou ações → teclas (`[input]` no `engine.toml`) e eixos. Próximo: janela (ENG-02-02) para S03/S04 (mouse/foco), depois events/state/log/replay.
 **Fase 1:** restam #50 (migração de componentes/`atan2`, fase 3), #11 (ponte de buffers, fase 6) e roll-ups #7/#47/#92.
 
 ## Gaps conhecidos

@@ -72,7 +72,7 @@ impl Project {
         let rng = Arc::new(Mutex::new(Rng::new(seed)));
         let commands: Arc<Mutex<Vec<Command>>> = Arc::new(Mutex::new(Vec::new()));
         let registry = Arc::new(Mutex::new(registry));
-        let input = Arc::new(Mutex::new(InputState::new()));
+        let input = Arc::new(Mutex::new(InputState::with_bindings(config.input.clone())));
         let in_draw = Arc::new(std::sync::atomic::AtomicBool::new(false));
 
         let host = Rc::new(ScriptHost::new(
