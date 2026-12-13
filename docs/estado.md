@@ -6,7 +6,7 @@ Atualizado: 2026-12-13. Leia antes de começar e atualize no fim da sessão.
 
 - Fase 1 (núcleo executável) mergeada em `main` (`70f50c2`, 91/91 testes; CI Ubuntu + Windows + Fedora verde).
 - Sessão 2026-12-12/13 (pós-#95): #21 coberto por suíte compartilhada (`crates/contract-suite`) rodando contra fakes e `SoftwareRenderer`/`Registry`; #50 com `core::Fixed` Q16.16 implementado/medido; #86 medido em `docs/medicoes.md`; erros de script com `file`/`line` reais; composition root em `app`; #83 com `luau-analyze` 0.750 vendorizado. 91/91 testes; PR #96 mergeada em `main` (`70f50c2`) com CI verde (Ubuntu/Windows/Fedora).
-- Fase 2 iniciada em `eng/fase-2-input`: crate `input` com `InputState` (down/pressed/released/axis por tick), bindings Luau `input.*`, fase `input` no tick e no trace; 97/97 testes locais.
+- Fase 2 iniciada em `eng/fase-2-input`: crate `input` com `InputState` (down/pressed/released/axis por tick), bindings Luau `input.*`, fase `input` no tick e no trace; 97/97 testes; PR #104 ready com CI verde.
 - Docs reconciliados no PR #93. `ENGINE_BACKLOG.toon` é o snapshot de planejamento de 2026-10-16, **não** o board.
 - Board real: GitHub issues/Projects. Fase 1 aberta: #7, #11, #47, #50, #92. Fase 2: #97 (epic), #98 (input), #99-#102 (subtasks), #103 (milestone). Fechadas nesta sessão: #8, #17, #21, #82, #83, #86.
 - #9/#10 fechadas com evidência. #47/#92 seguem abertas por roll-up; #7/#11/#50 idem.
