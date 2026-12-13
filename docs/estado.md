@@ -1,11 +1,11 @@
 # Estado atual (handoff)
 
-Atualizado: 2026-12-12. Leia antes de começar e atualize no fim da sessão.
+Atualizado: 2026-12-13. Leia antes de começar e atualize no fim da sessão.
 
 ## Onde estamos
 
 - Fase 1 (núcleo executável) implementada e verificada no `main`: 73/73 testes, CI Ubuntu + Windows + Fedora verde.
-- Sessão 2026-12-12 (pós-#95): #21 coberto por suíte compartilhada (`crates/contract-suite`) rodando contra fakes e `SoftwareRenderer`/`Registry`; #50 com `core::Fixed` Q16.16 implementado/medido; #86 medido em `docs/medicoes.md`; erros de script com `file`/`line` reais; composition root em `app`; #83 com `luau-analyze` 0.750 vendorizado. Working tree com 91/91 testes; PR #96 com CI verde (Ubuntu/Windows/Fedora).
+- Sessão 2026-12-12/13 (pós-#95): #21 coberto por suíte compartilhada (`crates/contract-suite`) rodando contra fakes e `SoftwareRenderer`/`Registry`; #50 com `core::Fixed` Q16.16 implementado/medido; #86 medido em `docs/medicoes.md`; erros de script com `file`/`line` reais; composition root em `app`; #83 com `luau-analyze` 0.750 vendorizado. 91/91 testes; PR #96 mergeada em `main` (`70f50c2`) com CI verde (Ubuntu/Windows/Fedora).
 - Docs reconciliados no PR #93. `ENGINE_BACKLOG.toon` é o snapshot de planejamento de 2026-10-16, **não** o board.
 - Board real: GitHub issues/Projects. Abertas: #7, #11, #47, #50, #92. Fechadas nesta sessão: #8, #17, #21, #82, #83, #86.
 - #9/#10 fechadas com evidência. #47/#92 seguem abertas por roll-up; #7/#11/#50 idem.
@@ -24,7 +24,7 @@ Atualizado: 2026-12-12. Leia antes de começar e atualize no fim da sessão.
 ## Próxima task
 
 **Fase 1:** #83/#82 fechados com o typecheck vendorizado; #8 fechado (embedding + typecheck com linha). Restam #50 (migração de componentes/`atan2`, fase 3), #11 (ponte de buffers, fase 6) e roll-ups #7/#47/#92.
-Próxima decisão: revisar/mergear a PR #96 e iniciar a fase 2 (input/janela/eventos).
+Próxima decisão: iniciar a fase 2 (input/janela/eventos) em branch nova; #96 já está em `main`.
 
 ## Gaps conhecidos
 
