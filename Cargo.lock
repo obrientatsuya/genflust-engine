@@ -11,13 +11,22 @@ checksum = "320119579fcad9c21884f5c4861d16174d0e06250625266f50fe6898340abefa"
 [[package]]
 name = "api"
 version = "0.1.0"
+dependencies = [
+ "contract-suite",
+]
 
 [[package]]
 name = "app"
 version = "0.1.0"
 dependencies = [
+ "api",
+ "assets",
  "cli",
  "core",
+ "ecs",
+ "gfx",
+ "png",
+ "script",
 ]
 
 [[package]]
@@ -25,6 +34,7 @@ name = "assets"
 version = "0.1.0"
 dependencies = [
  "api",
+ "contract-suite",
  "gfx",
  "png",
 ]
@@ -74,17 +84,18 @@ name = "cli"
 version = "0.1.0"
 dependencies = [
  "api",
- "assets",
- "core",
- "ecs",
  "fmt-json",
  "fmt-toon",
- "gfx",
- "png",
- "script",
  "serde",
  "serde_json",
  "toml",
+]
+
+[[package]]
+name = "contract-suite"
+version = "0.1.0"
+dependencies = [
+ "api",
 ]
 
 [[package]]
@@ -195,6 +206,7 @@ name = "gfx"
 version = "0.1.0"
 dependencies = [
  "api",
+ "contract-suite",
  "png",
 ]
 

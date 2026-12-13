@@ -9,5 +9,13 @@ name = "engine"
 path = "src/main.rs"
 
 [dependencies]
+api = { workspace = true }
 cli = { workspace = true }
 core = { workspace = true }
+ecs = { workspace = true }
+gfx = { workspace = true }
+assets = { workspace = true }
+script = { workspace = true }
+
+[dev-dependencies]
+png = { workspace = true }

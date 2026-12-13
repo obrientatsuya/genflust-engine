@@ -17,7 +17,7 @@ o resultado. Não congelar antes de medir ([R19](../../AGENTS.md#1-regras-duras-
 
 ## H2. Matemática determinística: `libm` vs ponto fixo
 
-> **Decidido em 2026-12-12:** ponto fixo I32F32 (ADR 0005). A hipótese `libm` fica como histórico; a medição de precisão/limites acompanha a implementação.
+> **Decidido em 2026-12-12:** ponto fixo Q16.16 (ADR 0005). A hipótese `libm` fica como histórico; o núcleo de `Fixed` está implementado e medido, com migração de componentes pendente.
 
 - **Hipótese:** `libm` (Rust puro) dá hashes idênticos Linux/Windows com custo
   aceitável; ponto fixo é o plano B ([§3.6-C](../../ENGINE_VISION2.md#36-performance-extremamente-veloz)).

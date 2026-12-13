@@ -79,5 +79,5 @@ fn main() -> ExitCode {
         out,
         command,
     };
-    ExitCode::from(cli::execute(cli, root) as u8)
+    ExitCode::from(app::execute(cli, root) as u8)
 }

@@ -2,15 +2,15 @@
 //! entidades da cena montadas antes do primeiro tick; handle obsoleto nunca
 //! aceito (R10).
 
-use cli::Project;
+use app::Project;
 
 fn hello() -> std::path::PathBuf {
-    // crates/cli → raiz do workspace → examples/hello
+    // crates/app → raiz do workspace → examples/hello
     let manifest = std::path::Path::new(env!("CARGO_MANIFEST_DIR"));
     manifest
         .parent()
         .and_then(|p| p.parent())
-        .expect("cli deve viver em crates/cli")
+        .expect("app deve viver em crates/app")
         .join("examples")
         .join("hello")
 }

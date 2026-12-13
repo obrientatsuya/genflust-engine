@@ -1,6 +1,6 @@
-//! Contratos de fronteira (#19): os fakes provam as garantias observáveis
-//! antes de existir backend real. A suíte roda a mesma assinatura contra as
-//! implementações de referência em #21.
+//! Contratos de fronteira (#19/#21): os mesmos casos da suíte rodam contra
+//! fakes e contra as implementações de referência (gfx/assets). O fake abaixo
+//! precisa cumprir o contrato público, não apenas "não falhar".
 
 use std::path::Path;
 
@@ -17,6 +17,55 @@ impl Renderer for FakeRenderer {
     fn draw(&mut self, commands: &[Command], sprites: &[Sprite]) -> Result<(), EngineError> {
         self.commands = commands.to_vec();
         self.sprites = sprites.to_vec();
+        self.hash = fake_hash(commands, sprites);
+        Ok(())
+    }
+
+    fn frame_hash(&self) -> u64 {
+        self.hash
+    }
+
+    fn save_png(&self, out: &Path) -> Result<(), EngineError> {
+        if let Some(parent) = out.parent()
+            && !parent.as_os_str().is_empty()
+            && !parent.exists()
+        {
+            std::fs::create_dir_all(parent).map_err(|e| {
+                EngineError::new(
+                    "E103",
+                    format!("não consegui criar {}: {e}", parent.display()),
+                    "verifique permissões de escrita",
+                )
+            })?;
+        }
+        std::fs::write(out, b"fake-png").map_err(|e| {
+            EngineError::new(
+                "E103",
+                format!("não consegui gravar PNG: {e}"),
+                "escolha outro caminho",
+            )
+        })
+    }
+}
+
+/// Hash de teste sensível ao conteúdo e à ordem dos comandos.
+fn fake_hash(commands: &[Command], sprites: &[Sprite]) -> u64 {
+    let mut h: u64 = 0xcbf29ce484222325;
+    for byte in format!("{commands:?}{sprites:?}").bytes() {
+        h ^= u64::from(byte);
+        h = h.wrapping_mul(0x100000001b3);
+    }
+    h
+}
+
+/// Renderer que ignora o conteúdo: a suíte precisa reprovar.
+#[derive(Default)]
+struct BrokenRenderer {
+    hash: u64,
+}
+
+impl Renderer for BrokenRenderer {
+    fn draw(&mut self, commands: &[Command], _sprites: &[Sprite]) -> Result<(), EngineError> {
         self.hash = commands.len() as u64;
         Ok(())
     }
@@ -31,25 +80,14 @@ impl Renderer for FakeRenderer {
 }
 
 #[test]
-fn renderer_contract_preserves_command_order_and_sprite_table() {
-    let mut renderer = FakeRenderer::default();
-    let sprites = vec![Sprite::solid(2, 2, 3)];
-    let commands = vec![
-        Command::Clear { color: 1 },
-        Command::Spr {
-            index: 0,
-            x: 4,
-            y: 5,
-            flipx: false,
-            flipy: false,
-            label: None,
-        },
-    ];
+fn renderer_contract_holds_for_fake() {
+    contract_suite::renderer_contract(FakeRenderer::default);
+}
 
-    renderer.draw(&commands, &sprites).expect("software fake");
-    assert_eq!(renderer.commands, commands);
-    assert_eq!(renderer.sprites, sprites);
-    assert_eq!(renderer.frame_hash(), 2);
+#[test]
+#[should_panic(expected = "ordem dos comandos deve ser observável")]
+fn renderer_suite_rejects_backend_that_ignores_commands() {
+    contract_suite::renderer_contract(BrokenRenderer::default);
 }
 
 #[derive(Default)]
@@ -90,17 +128,40 @@ impl AssetLoader for FakeAssets {
 }
 
 #[test]
-fn asset_loader_contract_is_stable_for_missing_names() {
-    let mut assets = FakeAssets::default();
-    let (first, label) = assets.resolve_or_placeholder("hero");
-    assert_eq!(label.as_deref(), Some("hero"));
-    assert!(assets.sprite(first).is_some());
-    assert_eq!(assets.resolve("hero"), None);
+fn asset_loader_contract_holds_for_fake() {
+    contract_suite::asset_loader_contract(FakeAssets::default);
+}
 
-    let (again, label) = assets.resolve_or_placeholder("hero");
-    assert_eq!(first, again);
-    assert_eq!(label.as_deref(), Some("hero"));
-    assert_eq!(assets.sprites().len(), 1);
+/// Loader que cria placeholder novo a cada chamada: a suíte precisa reprovar.
+#[derive(Default)]
+struct BrokenAssets {
+    sprites: Vec<Sprite>,
+}
+
+impl AssetLoader for BrokenAssets {
+    fn resolve(&self, _name: &str) -> Option<u32> {
+        None
+    }
+
+    fn sprite(&self, index: u32) -> Option<&Sprite> {
+        self.sprites.get(index as usize)
+    }
+
+    fn sprites(&self) -> &[Sprite] {
+        &self.sprites
+    }
+
+    fn resolve_or_placeholder(&mut self, name: &str) -> (u32, Option<String>) {
+        let index = self.sprites.len() as u32;
+        self.sprites.push(Sprite::placeholder8(name));
+        (index, Some(name.to_string()))
+    }
+}
+
+#[test]
+#[should_panic(expected = "placeholder tem índice estável")]
+fn asset_suite_rejects_placeholder_recreated_every_call() {
+    contract_suite::asset_loader_contract(BrokenAssets::default);
 }
 
 struct FakeInput {
@@ -132,13 +193,9 @@ impl InputSource for FakeInput {
 }
 
 #[test]
-fn input_contract_reports_held_pressed_and_axis() {
+fn input_contract_holds_for_fake() {
     let input = FakeInput::new(&["right"], &["jump"]);
-    assert!(input.down("right"));
-    assert!(!input.down("left"));
-    assert!(input.pressed("jump"));
-    assert_eq!(input.axis("left", "right"), 1.0);
-    assert_eq!(input.axis("right", "left"), -1.0);
+    contract_suite::input_contract(&input, "right", "jump");
 }
 
 #[derive(Default)]
@@ -159,10 +216,9 @@ impl AudioSink for FakeAudio {
 }
 
 #[test]
-fn audio_contract_records_play_and_stop() {
+fn audio_contract_holds_for_fake() {
     let mut audio = FakeAudio::default();
-    audio.play("coin", 0.5).expect("fake sink");
-    audio.stop_all();
+    contract_suite::audio_contract(&mut audio);
     assert_eq!(audio.played, vec![("coin".to_string(), 0.5)]);
-    assert_eq!(audio.stopped, 1);
+    assert_eq!(audio.stopped, 2);
 }

@@ -3,7 +3,7 @@
 
 use std::path::{Path, PathBuf};
 
-use cli::Project;
+use app::Project;
 
 fn scratch(name: &str) -> PathBuf {
     let dir = std::env::temp_dir().join(format!(
@@ -28,7 +28,7 @@ fn hello() -> PathBuf {
     manifest
         .parent()
         .and_then(|p| p.parent())
-        .expect("cli em crates/cli")
+        .expect("app em crates/app")
         .join("examples")
         .join("hello")
 }

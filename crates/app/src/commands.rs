@@ -1,34 +1,24 @@
-//! Comandos da fase 1 (ENGINE_VISION2 §5): `run`, `screenshot`, `check`.
-//! Silêncio no sucesso (R13); erro = tabela TOON com `code/file/line/msg/fix`.
+//! Execução dos comandos da fase 1 (ENGINE_VISION2 §5): `run`, `screenshot`,
+//! `check`. Silêncio no sucesso (R13); erro = tabela TOON com
+//! `code/file/line/msg/fix`. A composição concreta fica aqui no `app`.
 
 use std::path::{Path, PathBuf};
 
 use api::{EngineError, Formatter, Value};
+use cli::{Cli, Command, EngineConfig, errors_value, formatter, report_error};
 use core::DEFAULT_SEED;
 
-use crate::{Project, project::validate_world};
-
-pub struct Cli {
-    pub format: String,
-    pub seed: u64,
-    pub frames: u64,
-    pub out: PathBuf,
-    pub command: Command,
-}
-
-#[derive(Debug, Clone, Copy)]
-pub enum Command {
-    Run,
-    Screenshot,
-    Check,
-}
+use crate::{
+    Project,
+    project::{project_path, validate_world},
+};
 
 /// Executa o comando parseado; devolve o exit code (0 ok, 1 erro, 2 uso).
 pub fn execute(cli: Cli, root: PathBuf) -> i32 {
-    let fmt = crate::formatter(&cli.format);
+    let fmt = formatter(&cli.format);
     match run(cli, &root, fmt.as_ref()) {
         Ok(code) => code,
-        Err(e) => crate::report_error(&e, fmt.as_ref()),
+        Err(e) => report_error(&e, fmt.as_ref()),
     }
 }
 
@@ -57,14 +47,25 @@ fn check(root: &Path, fmt: &dyn Formatter) -> Result<i32, EngineError> {
     errors.extend(asset_errors(root));
 
     // 2) Config, cena e script usam o mesmo carregador/validador do runtime (R15).
+    let mut script_failed = false;
     match Project::build(root, DEFAULT_SEED) {
         Ok(project) => {
             errors.extend(validate_world(&project.world.lock().expect("poisoned")));
             missing = missing_assets(&project);
         }
         // E100 já foi agregado acima (todos, não só o primeiro) — evita duplicar.
+        Err(e) if e.code == "E050" => {
+            script_failed = true;
+            errors.push(e);
+        }
         Err(e) if e.code != "E100" => errors.push(e),
         Err(_) => {}
+    }
+
+    // 3) Typecheck estático só quando a sintaxe/compilação já passou; evita
+    //    duplicar o mesmo erro de sintaxe em E050 + E052 (#83).
+    if !script_failed {
+        errors.extend(crate::analyze::type_errors(root));
     }
 
     if !errors.is_empty() {
@@ -81,7 +82,7 @@ fn check(root: &Path, fmt: &dyn Formatter) -> Result<i32, EngineError> {
             })
             .collect();
         // Erros vão para stderr (R13); avisos e "ok" ficam no stdout.
-        eprint!("{}", fmt.format("errors", &crate::errors_value(rows)));
+        eprint!("{}", fmt.format("errors", &errors_value(rows)));
         return Ok(1);
     }
 
@@ -105,10 +106,10 @@ fn asset_errors(root: &Path) -> Vec<EngineError> {
     if !assets_dir.is_dir() {
         return Vec::new();
     }
-    let palette = crate::EngineConfig::load(root)
+    let palette = EngineConfig::load(root)
         .ok()
         .and_then(|c| c.palette)
-        .and_then(|p| crate::project::project_path(root, &p).ok())
+        .and_then(|p| project_path(root, &p).ok())
         .and_then(|p| gfx::Palette::load(&p).ok())
         .unwrap_or_default();
     let mut registry = assets::Registry::new();

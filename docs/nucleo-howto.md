@@ -49,8 +49,11 @@ O CI roda exatamente isso em ubuntu-latest + windows-latest, mais `fmt --check` 
 |---|---|---|
 | `E020` | rodou fora da pasta do projeto (sem `engine.toml`) | `cd` para a pasta do jogo |
 | `E050` | erro no `main.luau` (sintaxe ou runtime) | a mensagem aponta a linha; corrija e rode de novo |
+| `E052` | typecheck strict (`luau-analyze`) encontrou erro de tipo | corrija a linha apontada; lints não falham o check |
+| `E026` | `luau-analyze` vendorizado não encontrado | rode do repositório ou defina `LUAU_ANALYZE` para o binário 0.750 |
+| `E027` | `luau-analyze` não executou/terminou | confira o binário em `tools/luau-analyze/` e as permissões |
 | `E010` | handle obsoleto (`ent.kill`/consulta após remoção) | use o handle do ciclo de vida atual |
 | `E016` | `ent.new`/`ent.kill` chamado em `draw()` | mova para `update()`/`load()` ([R9](../AGENTS.md#1-regras-duras-violou--rejeitar-a-mudança)) |
 | `E103` | não conseguiu gravar o PNG | verifique permissões do diretório de `--out` |
 
-Onde ficam os testes: `crates/ecs/tests/world.rs` (contratos do mundo) e `crates/cli/tests/determinism.rs` (mesma seed → mesmo hash).
+Onde ficam os testes: `crates/ecs/tests/world.rs` (contratos do mundo) e `crates/app/tests/determinism.rs` (mesma seed → mesmo hash).

@@ -12,7 +12,7 @@ use ecs::World;
 use gfx::{Framebuffer, Palette, Raster};
 use script::ScriptHost;
 
-use crate::EngineConfig;
+use cli::EngineConfig;
 
 /// Erro de montagem do projeto é o próprio `EngineError` (R13) — sem wrapper.
 pub type BuildResult = Result<Project, EngineError>;

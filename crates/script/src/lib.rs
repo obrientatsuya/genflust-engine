@@ -156,8 +156,12 @@ impl ScriptHost {
     /// Converte erro de VM em EngineError; erro de binding mantém o código
     /// estruturado emitido (R13).
     fn take_error(&self, file: &str, e: mlua::Error) -> EngineError {
-        if let Some(err) = self.last_error.lock().expect("poisoned").take() {
-            return err.at(file, 0);
+        if let Some(mut err) = self.last_error.lock().expect("poisoned").take() {
+            if err.line == 0 {
+                err.line = source_line(&format!("{e}"));
+            }
+            let line = err.line;
+            return err.at(file, line);
         }
         let msg = format!("{e}");
         let first = msg.lines().next().unwrap_or(&msg);
@@ -166,7 +170,7 @@ impl ScriptHost {
             format!("erro de script: {first}"),
             "corrija o erro apontado no main.luau e rode engine run de novo",
         )
-        .at(file, 0)
+        .at(file, source_line(&msg))
     }
 }
 
@@ -176,5 +180,48 @@ fn script_error(code: &'static str, file: &str, e: &mlua::Error) -> EngineError 
         format!("{e}"),
         "corrija o erro apontado e rode engine check",
     )
-    .at(file, 0)
+    .at(file, source_line(&format!("{e}")))
+}
+
+/// Linha do código-fonte a partir da mensagem do mlua (`...main.luau:3: ...`).
+///
+/// O host injeta `--!strict` antes do script, então a linha reportada pela VM
+/// é uma acima da linha real; descontar mantém `file:line` útil (R13).
+fn source_line(msg: &str) -> usize {
+    let bytes = msg.as_bytes();
+    let mut i = 0;
+    while i < bytes.len() {
+        if bytes[i] == b':' {
+            let start = i + 1;
+            let mut end = start;
+            while end < bytes.len() && bytes[end].is_ascii_digit() {
+                end += 1;
+            }
+            if end > start
+                && bytes.get(end) == Some(&b':')
+                && let Ok(line) = msg[start..end].parse::<usize>()
+            {
+                return line.saturating_sub(1);
+            }
+        }
+        i += 1;
+    }
+    0
+}
+
+#[cfg(test)]
+mod tests {
+    use super::source_line;
+
+    #[test]
+    fn source_line_skips_injected_strict_prefix() {
+        assert_eq!(source_line("[string \"main.luau\"]:3: boom"), 2);
+        assert_eq!(source_line("main.luau:2: boom"), 1);
+    }
+
+    #[test]
+    fn source_line_without_position_is_zero() {
+        assert_eq!(source_line("erro sem linha"), 0);
+        assert_eq!(source_line("main.luau:1: --!strict"), 0);
+    }
 }

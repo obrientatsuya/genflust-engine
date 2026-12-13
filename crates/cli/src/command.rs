@@ -1,0 +1,19 @@
+//! Modelo do comando parseado (ENGINE_VISION2 §5). A execução e a composição
+//! ficam no `app`; este crate só descreve a entrada e a saída.
+
+use std::path::PathBuf;
+
+pub struct Cli {
+    pub format: String,
+    pub seed: u64,
+    pub frames: u64,
+    pub out: PathBuf,
+    pub command: Command,
+}
+
+#[derive(Debug, Clone, Copy)]
+pub enum Command {
+    Run,
+    Screenshot,
+    Check,
+}

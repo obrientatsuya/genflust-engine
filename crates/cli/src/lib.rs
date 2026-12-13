@@ -1,13 +1,11 @@
-//! CLI (ENGINE_VISION2 §2.4/§4.5): comandos, saída via Formatter, exit
-//! codes significativos e erros estruturados.
+//! CLI (ENGINE_VISION2 §2.4/§4.5): modelo do comando, formatação de saída e
+//! erros estruturados. A execução fica no `app` (composition root).
 
-mod commands;
+mod command;
 mod config;
-mod project;
 
-pub use commands::{Cli, Command, execute};
+pub use command::{Cli, Command};
 pub use config::EngineConfig;
-pub use project::Project;
 
 use api::{EngineError, Formatter, Value};
 
@@ -20,7 +18,7 @@ pub fn formatter(format: &str) -> Box<dyn Formatter> {
 }
 
 /// Tabela `errors[N]{code,file,line,msg,fix}` — formato único de erro (R12/R13).
-pub(crate) fn errors_value(rows: Vec<Vec<Value>>) -> Value {
+pub fn errors_value(rows: Vec<Vec<Value>>) -> Value {
     let fields = ["code", "file", "line", "msg", "fix"]
         .map(str::to_string)
         .to_vec();

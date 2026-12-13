@@ -1,0 +1,71 @@
+# Medições (fase 1)
+
+Registro de medições manuais com máquina, build, seed e amostragem declarados
+(ENGINE_VISION2 §3.6; R19: medir antes de otimizar). Números de máquina local
+não são baseline de CI.
+
+## Check inicial (#86)
+
+- **Data:** 2026-12-12.
+- **Máquina:** AMD Ryzen 5 5600GT, Windows 11 Pro 10.0.26200.
+- **Build:** release (`lto = "fat"`, `codegen-units = 1`, `panic = "abort"`,
+  `strip = true`), rustc 1.99.1; comparação com debug.
+- **Fixture:** `examples/hello` (seed padrão 42; `check` não aceita `--seed`).
+- **Método:** relógio de parede de `engine check` a partir da pasta do
+  projeto, incluindo startup do processo. 30 amostras no release e 15 no
+  debug; mediana, média, mínimo e máximo.
+
+| Build | n | mediana | média | mínimo | máximo |
+|---|---:|---:|---:|---:|---:|
+| release | 30 | 8,60 ms | 10,04 ms | 8,10 ms | 49,36 ms |
+| debug | 15 | 9,61 ms | 10,18 ms | 8,84 ms | 15,91 ms |
+
+O máximo do release é um outlier de agendamento do SO; a mediana é a leitura
+útil. O custo é dominado pelo startup do processo nesta fixture pequena.
+
+**Reproduzir (PowerShell):**
+
+```powershell
+cargo build -p app --release
+cd examples/hello
+1..30 | ForEach-Object {
+  $sw = [Diagnostics.Stopwatch]::StartNew()
+  ../../target/release/engine.exe check
+  $sw.Stop()
+  $sw.Elapsed.TotalMilliseconds
+}
+```
+
+**Limites:** meta de boot <100 ms atendida com folga; sem baseline
+automático de `check` até `engine bench`/`profile` (fase 2). Medir também em
+hardware fraco antes de congelar orçamento.
+
+## Check com typecheck (#83)
+
+- **Data/máquina/build:** a mesma da medição acima.
+- **Método:** 30 amostras de `engine check` em `examples/hello` com o
+  `luau-analyze` 0.750 vendorizado (processo separado, incluindo startup).
+- **Resultado:** mediana **24,47 ms**, média 25,97 ms, mínimo 22,83 ms, máximo
+  73,48 ms (outlier de agendamento).
+- **Delta:** ~16 ms sobre o check sem typecheck (8,60 ms), dominado pelo
+  startup do analisador. Ainda muito abaixo dos 100 ms de boot.
+- **Reproduzir:** o mesmo laço acima com `target/release/engine.exe check`.
+
+
+## Fixed Q16.16 (#50)
+
+- **Data/máquina/build:** a mesma da medição acima.
+- **Método:** `core/tests/fixed.rs::bench_fixed_ops`, 1.000.000 de operações por
+  caso, `black_box`, release e debug.
+- **Reproduzir:** `cargo test -p core --test fixed --release -- --ignored --nocapture`.
+
+| Build | mul | sqrt | sin |
+|---|---:|---:|---:|
+| release | 2,59 ns/op | 28,50 ns/op | 26,61 ns/op |
+| debug | 45,88 ns/op | 65,98 ns/op | 286,26 ns/op |
+
+**Contexto:** a decisão Q16.16 (16 inteiros + 16 fracionários) cobre um mapa de
+MOBA (~15 mil unidades) com folga em ±32768 e mantém `Transform` em 8 bytes.
+A migração de `Transform`/`Velocity`/cena e o `atan2` ficam para a física
+(fase 3); o número acima mede o núcleo matemático, não o custo no jogo.
+

@@ -5,31 +5,36 @@ Atualizado: 2026-12-12. Leia antes de começar e atualize no fim da sessão.
 ## Onde estamos
 
 - Fase 1 (núcleo executável) implementada e verificada no `main`: 73/73 testes, CI Ubuntu + Windows + Fedora verde.
+- Sessão 2026-12-12 (pós-#95): #21 coberto por suíte compartilhada (`crates/contract-suite`) rodando contra fakes e `SoftwareRenderer`/`Registry`; #50 com `core::Fixed` Q16.16 implementado/medido; #86 medido em `docs/medicoes.md`; erros de script com `file`/`line` reais; composition root em `app`; #83 com `luau-analyze` 0.750 vendorizado. Working tree com 91/91 testes; PR #96 com CI verde (Ubuntu/Windows/Fedora).
 - Docs reconciliados no PR #93. `ENGINE_BACKLOG.toon` é o snapshot de planejamento de 2026-10-16, **não** o board.
-- Board real: GitHub issues/Projects. Abertas: #7, #8, #11, #17, #21, #47, #50, #82, #83, #86, #92.
-- #9/#10 fechadas com evidência. #8/#47/#82/#92 têm comentário de status e seguem abertas pelos critérios/roll-up.
-- #19 implementado: traits de fronteira + fakes + `SoftwareRenderer`/`Registry` reais; falta ligar o composition root (#17/#21).
+- Board real: GitHub issues/Projects. Abertas: #7, #11, #47, #50, #92. Fechadas nesta sessão: #8, #17, #21, #82, #83, #86.
+- #9/#10 fechadas com evidência. #47/#92 seguem abertas por roll-up; #7/#11/#50 idem.
+- #19 implementado: traits de fronteira + fakes + `SoftwareRenderer`/`Registry` reais; #21 fechou o S04 com a mesma suíte nos dois lados.
+- #17 fechado: `Project`/execução saíram de `cli` para `app` (composition root); `cli` só tem modelo de comando, config e formatação. `cargo xtask arch-check` agora falha se a direção de dependência (R4) for violada.
+- #83 fechado: `engine check` roda o `luau-analyze` 0.750 vendorizado; `TypeError`/`SyntaxError` viram E052 com arquivo/linha; ausência = E026/E027. API `gfx`/`ent`/`rnd` entra como `any` até o `.d.luau` gerado pelo schema (R14).
 
 ## Decisões vigentes
 
 - **TDD:** 1 issue = 1 teste que falha primeiro; implementação mínima; refactor; gates; PR com CI verde.
-- **Matemática:** ponto fixo `I32F32` para a simulação (ADR 0005). Implementação e medição ficam em #50.
+- **Matemática:** ponto fixo **Q16.16** (i32) para a simulação (ADR 0005 revisado). `core::Fixed` implementado/medido; migração de `Transform`/`Velocity`/cena e `atan2` ficam para a física (#50/#47).
 - **Arquitetura:** `api` só contratos; `app` é a composition root; núcleo não importa backend/ferramenta (R3/R4).
 - **Board:** GitHub é a fonte; `ENGINE_BACKLOG.toon` é histórico de planejamento.
+- **Ferramentas:** `luau-analyze` 0.750 é vendorizado em `tools/luau-analyze/` (sidecar; VERSION + SHA256 + LICENSE). `LUAU_ANALYZE` sobrescreve; plataforma sem binário = E026 com correção.
 
 ## Próxima task
 
-**#21** — rodar a mesma suíte de contrato contra as implementações de referência e os fakes; depois #17 (composition root).
-Em paralelo: #50 (implementar `Fixed` + medir) e #83 (typecheck/linha de script).
+**Fase 1:** #83/#82 fechados com o typecheck vendorizado; #8 fechado (embedding + typecheck com linha). Restam #50 (migração de componentes/`atan2`, fase 3), #11 (ponte de buffers, fase 6) e roll-ups #7/#47/#92.
+Próxima decisão: revisar/mergear a PR #96 e iniciar a fase 2 (input/janela/eventos).
 
 ## Gaps conhecidos
 
-- Traits existem, mas `Project` ainda usa `Raster`/`Framebuffer` concretos; falta ligar o composition root (#17/#21).
+- `Project` agora vive em `app` e é o único lugar que instancia `SoftwareRenderer`/`Registry`/`ScriptHost`; `cli` não importa backends.
 - `InputSource` e `AudioSink` só têm fakes; as capacidades de input/áudio ainda não existem.
 - Snapshot cobre entidades persistentes; faltam controladores, filas, cena, tick e RNG para rollback.
 - Sem record/replay; sem janela/input/áudio/física; `engine run` é headless.
-- Script: sem typecheck strict; erros estruturados saem com `line = 0` (#83/#8).
-- Medições de latência inicial e ponte de dados pendentes (#86/#11).
+- Script: `check` roda typecheck strict via `luau-analyze` 0.750 vendorizado (E052 com `file`/`line`); lints (variável não usada etc.) ainda não falham o check. Runtime/binding também apontam linha (`crates/script/tests/errors.rs`).
+- Medição do `check` com typecheck registrada (#86/#83, `docs/medicoes.md`: mediana 24,47 ms); ponte de dados pendente (#11).
+- `core::Fixed` Q16.16 existe e tem golden hash cross-OS; `Transform`/`Velocity`/cena ainda usam f32 e o snapshot ainda não foi versionado para Fixed (#50/#47).
 
 ## Verificar
 
