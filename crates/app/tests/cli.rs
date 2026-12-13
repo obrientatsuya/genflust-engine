@@ -190,6 +190,30 @@ fn script_type_error_is_detected_by_check() {
 }
 
 #[test]
+fn check_accepts_input_api() {
+    let dir = scratch("inputapi");
+    std::fs::write(dir.join("engine.toml"), "name = \"inputapi\"\n").unwrap();
+    std::fs::write(
+        dir.join("main.luau"),
+        "--!strict\nfunction update(dt)\n  if input.down(\"right\") then\n    print(\"ok\")\n  end\nend\n",
+    )
+    .unwrap();
+
+    let out = Command::new(engine())
+        .args(["check"])
+        .current_dir(&dir)
+        .output()
+        .unwrap();
+    assert_eq!(
+        out.status.code(),
+        Some(0),
+        "check: {}",
+        String::from_utf8_lossy(&out.stderr)
+    );
+    std::fs::remove_dir_all(&dir).ok();
+}
+
+#[test]
 fn missing_analyzer_is_structured_error() {
     let dir = scratch("noanalyzer");
     std::fs::write(dir.join("engine.toml"), "name = \"noanalyzer\"\n").unwrap();

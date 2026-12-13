@@ -2,7 +2,7 @@
 
 Onde está a prova de cada item da fase 1. Rode `cargo test --workspace`; fixtures golden regeneram com `GEN_FIXTURE=1`.
 
-Verificado em 2026-12-13: 96/96 testes verdes no working tree da fase 2 (91/91 no `main`), incluindo a fixture golden; `cargo fmt --check`, `clippy -D warnings`, `arch-check` e `token-budget` verdes localmente (Windows). CI da fase 1 verde na PR #96; CI da fase 2 pendente.
+Verificado em 2026-12-13: 97/97 testes verdes no working tree da fase 2 (91/91 no `main`), incluindo a fixture golden; `cargo fmt --check`, `clippy -D warnings`, `arch-check` e `token-budget` verdes localmente (Windows). CI da fase 1 verde na PR #96; CI da fase 2 pendente.
 
 | Item | Evidência |
 |---|---|
@@ -43,5 +43,5 @@ Verificado em 2026-12-13: 96/96 testes verdes no working tree da fase 2 (91/91 n
 - **#20 (troca de backend):** as traits de fronteira existem e a suíte roda nos dois lados; `Project` está em `app`, então trocar backend é mudar a composição do `app`, sem tocar `core`/`cli`.
 - **#21 (suíte de contrato):** `InputSource`/`AudioSink` só têm fakes porque as capacidades de input/áudio ainda não existem; a suíte roda apenas nos fakes até a fase 2.
 - **#50 (Fixed):** o tipo Q16.16 e a medição existem, mas `Transform`/`Velocity`/cena ainda usam f32 e o snapshot não foi versionado; a migração entra com a física (fase 3). `atan2` também fica para lá.
-- **#83 (typecheck):** sintaxe/runtime/tipo de binding apontam `file`/`line`; `check` roda o `luau-analyze` 0.750 vendorizado e reporta `TypeError`/`SyntaxError` como E052. Lints (variável não usada etc.) ainda não falham o check. `LUAU_ANALYZE` sobrescreve o binário; plataformas não vendorizadas precisam dele. Os globais `gfx`/`ent`/`rnd` entram como `any` no `.luaurc`; assinaturas da API só serão typechecked quando o schema gerar `.d.luau` (R14).
+- **#83 (typecheck):** sintaxe/runtime/tipo de binding apontam `file`/`line`; `check` roda o `luau-analyze` 0.750 vendorizado e reporta `TypeError`/`SyntaxError` como E052. Lints (variável não usada etc.) ainda não falham o check. `LUAU_ANALYZE` sobrescreve o binário; plataformas não vendorizadas precisam dele. Os globais `gfx`/`ent`/`input`/`rnd` entram como `any` no `.luaurc`; assinaturas da API só serão typechecked quando o schema gerar `.d.luau` (R14).
 - **#98 input:** `InputState` headless + bindings `input.*`; mouse/foco (S03/S04) dependem da janela, e replay ainda não grava/restaura input.
