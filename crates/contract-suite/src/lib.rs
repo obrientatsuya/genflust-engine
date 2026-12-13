@@ -101,9 +101,13 @@ pub fn asset_loader_contract<L: AssetLoader>(make: impl FnOnce() -> L) {
 
 /// Contrato de `InputSource`: `down`/`pressed` não têm efeito; `axis` devolve
 /// -1, 0 ou 1 e a tecla positiva vence quando ambas estão pressionadas.
-pub fn input_contract<I: InputSource>(input: &I, key: &str, pressed: &str) {
+pub fn input_contract<I: InputSource>(input: &I, key: &str, pressed: &str, released: &str) {
     assert!(input.down(key));
     assert!(input.pressed(pressed), "pressed vale no frame da transição");
+    assert!(
+        input.released(released),
+        "released vale no frame da transição"
+    );
     assert_eq!(input.axis("missing_neg", key), 1.0);
     assert_eq!(input.axis(key, "missing_pos"), -1.0);
     assert_eq!(input.axis("missing_neg", "missing_pos"), 0.0);
@@ -111,6 +115,7 @@ pub fn input_contract<I: InputSource>(input: &I, key: &str, pressed: &str) {
     // Consultas são puras: o estado não muda entre chamadas.
     assert!(input.down(key));
     assert!(input.pressed(pressed));
+    assert!(input.released(released));
 }
 
 /// Contrato de `AudioSink`: efeitos válidos sempre aceitos; `stop_all` não

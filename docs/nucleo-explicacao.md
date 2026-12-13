@@ -32,6 +32,7 @@ Direção de dependência: ferramentas → capacidades → núcleo → `api`. O 
 
 ```
 barreira (aplica criações/remoções pendentes)
+  → input (down/pressed/released/axis coletados na fronteira)
   → update(dt) [Luau + rnd]
   → draw() [só emite comandos; ent.new/kill bloqueado aqui — R9](../AGENTS.md#1-regras-duras-violou--rejeitar-a-mudança)
   → raster (comandos → framebuffer)

@@ -10,4 +10,5 @@ ecs = { workspace = true }
 core = { workspace = true }
 gfx = { workspace = true }
 assets = { workspace = true }
+input = { workspace = true }
 mlua = { workspace = true }

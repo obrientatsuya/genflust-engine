@@ -7,20 +7,23 @@
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Arc, Mutex};
 
-use api::{Command, EngineError};
+use api::{Command, EngineError, InputSource};
 use assets::Registry;
 use core::Rng;
 use ecs::{ComponentError, EntityId, World};
+use input::InputState;
 use mlua::{Lua, Result};
 
 /// Estado compartilhado; clonável para os closures 'static do mlua.
 #[derive(Clone)]
-struct Shared {
-    world: Arc<Mutex<World>>,
-    commands: Arc<Mutex<Vec<Command>>>,
-    registry: Arc<Mutex<Registry>>,
-    last_error: Arc<Mutex<Option<EngineError>>>,
-    in_draw: Arc<AtomicBool>,
+pub(crate) struct Shared {
+    pub(crate) world: Arc<Mutex<World>>,
+    pub(crate) rng: Arc<Mutex<Rng>>,
+    pub(crate) commands: Arc<Mutex<Vec<Command>>>,
+    pub(crate) registry: Arc<Mutex<Registry>>,
+    pub(crate) input: Arc<Mutex<InputState>>,
+    pub(crate) last_error: Arc<Mutex<Option<EngineError>>>,
+    pub(crate) in_draw: Arc<AtomicBool>,
 }
 
 impl Shared {
@@ -60,25 +63,12 @@ impl Shared {
     }
 }
 
-pub fn install(
-    lua: &Lua,
-    world: Arc<Mutex<World>>,
-    rng: Arc<Mutex<Rng>>,
-    commands: Arc<Mutex<Vec<Command>>>,
-    registry: Arc<Mutex<Registry>>,
-    last_error: Arc<Mutex<Option<EngineError>>>,
-    in_draw: Arc<AtomicBool>,
-) -> Result<()> {
-    let shared = Shared {
-        world,
-        commands,
-        registry,
-        last_error,
-        in_draw,
-    };
+pub(crate) fn install(lua: &Lua, shared: Shared) -> Result<()> {
+    let rng = shared.rng.clone();
     let globals = lua.globals();
     globals.set("ent", ent_table(lua, &shared)?)?;
     globals.set("gfx", gfx_table(lua, &shared)?)?;
+    globals.set("input", input_table(lua, &shared)?)?;
     globals.set(
         "rnd",
         lua.create_function(move |_, n: u64| Ok(rng.lock().expect("poisoned").below(n.max(1))))?,
@@ -136,6 +126,45 @@ fn ent_table(lua: &Lua, shared: &Shared) -> Result<mlua::Table> {
     )?;
 
     Ok(ent)
+}
+
+/// `input`: consultas puras do estado coletado na fronteira do tick.
+fn input_table(lua: &Lua, shared: &Shared) -> Result<mlua::Table> {
+    let table = lua.create_table()?;
+
+    let s = shared.clone();
+    table.set(
+        "down",
+        lua.create_function(move |_, key: String| {
+            Ok(s.input.lock().expect("poisoned").down(&key))
+        })?,
+    )?;
+
+    let s = shared.clone();
+    table.set(
+        "pressed",
+        lua.create_function(move |_, key: String| {
+            Ok(s.input.lock().expect("poisoned").pressed(&key))
+        })?,
+    )?;
+
+    let s = shared.clone();
+    table.set(
+        "released",
+        lua.create_function(move |_, key: String| {
+            Ok(s.input.lock().expect("poisoned").released(&key))
+        })?,
+    )?;
+
+    let s = shared.clone();
+    table.set(
+        "axis",
+        lua.create_function(move |_, (neg, pos): (String, String)| {
+            Ok(s.input.lock().expect("poisoned").axis(&neg, &pos))
+        })?,
+    )?;
+
+    Ok(table)
 }
 
 /// Cor de paleta validada: qualquer número vira índice 0..31.

@@ -15,6 +15,7 @@ use api::{Command, EngineError, TICK_DT};
 use assets::Registry;
 use core::Rng;
 use ecs::World;
+use input::InputState;
 use mlua::{Lua, Value, VmState};
 
 /// Orçamento por frame: número máximo de interrupções da VM por callback
@@ -51,13 +52,14 @@ impl Callback {
 
 impl ScriptHost {
     /// Carrega `main.luau` em modo strict e instala os globals (`gfx`, `ent`,
-    /// `rnd`) uma única vez. Erro de sintaxe = E050.
+    /// `input`, `rnd`) uma única vez. Erro de sintaxe = E050.
     pub fn new(
         main: &Path,
         world: Arc<Mutex<World>>,
         rng: Arc<Mutex<Rng>>,
         commands: Arc<Mutex<Vec<Command>>>,
         registry: Arc<Mutex<Registry>>,
+        input: Arc<Mutex<InputState>>,
         in_draw: Arc<AtomicBool>,
     ) -> Result<Self, EngineError> {
         let lua = Lua::new();
@@ -67,12 +69,15 @@ impl ScriptHost {
         let last_error = Arc::new(Mutex::new(None));
         bindings::install(
             &lua,
-            world,
-            rng,
-            commands,
-            registry,
-            last_error.clone(),
-            in_draw.clone(),
+            bindings::Shared {
+                world,
+                rng,
+                commands,
+                registry,
+                input,
+                last_error: last_error.clone(),
+                in_draw: in_draw.clone(),
+            },
         )
         .map_err(|e| script_error("E051", "bindings", &e))?;
 

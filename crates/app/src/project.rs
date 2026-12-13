@@ -10,6 +10,7 @@ use assets::Registry;
 use core::{Clock, Rng, Scene, Tick};
 use ecs::World;
 use gfx::{Framebuffer, Palette, Raster};
+use input::InputState;
 use script::ScriptHost;
 
 use cli::EngineConfig;
@@ -39,12 +40,15 @@ pub struct Project {
     palette: Palette,
     pub world: Arc<Mutex<World>>,
     pub registry: Arc<Mutex<Registry>>,
+    pub input: Arc<Mutex<InputState>>,
     host: Rc<ScriptHost>,
     pub clock: Clock,
     tick: Tick,
     framebuffer: Framebuffer,
     raster: Raster,
     commands: Arc<Mutex<Vec<Command>>>,
+    /// `load()` só roda uma vez, mesmo chamando `run_frames` várias vezes.
+    loaded: bool,
     /// Hash do último frame rasterizado (contrato de replay, R7).
     pub frame_hash: u64,
     /// Fases do último tick, na ordem executada (trace de um tick).
@@ -68,6 +72,7 @@ impl Project {
         let rng = Arc::new(Mutex::new(Rng::new(seed)));
         let commands: Arc<Mutex<Vec<Command>>> = Arc::new(Mutex::new(Vec::new()));
         let registry = Arc::new(Mutex::new(registry));
+        let input = Arc::new(Mutex::new(InputState::new()));
         let in_draw = Arc::new(std::sync::atomic::AtomicBool::new(false));
 
         let host = Rc::new(ScriptHost::new(
@@ -76,20 +81,23 @@ impl Project {
             rng.clone(),
             commands.clone(),
             registry.clone(),
+            input.clone(),
             in_draw,
         )?);
-        let tick = wire_tick(&host, &commands);
+        let tick = wire_tick(&host, &commands, &input);
 
         Ok(Self {
             palette,
             world,
             registry,
+            input,
             host,
             clock: Clock::new(),
             tick,
             framebuffer: Framebuffer::new(),
             raster: Raster::new(),
             commands,
+            loaded: false,
             frame_hash: 0,
             trace: Vec::new(),
         })
@@ -98,7 +106,10 @@ impl Project {
     /// `load()` + N frames + raster + hash (contrato de replay, R7).
     /// `trace` registra as fases do último tick, na ordem executada.
     pub fn run_frames(&mut self, frames: u64) -> Result<(), EngineError> {
-        self.host.call_load()?;
+        if !self.loaded {
+            self.host.call_load()?;
+            self.loaded = true;
+        }
         for _ in 0..frames {
             self.trace.clear();
             self.trace.push("barrier");
@@ -161,9 +172,20 @@ fn load_assets(root: &Path, palette: &Palette) -> Result<Registry, EngineError> 
     Ok(registry)
 }
 
-/// Liga os callbacks de update/draw ao tick (o core não conhece Luau, R4).
-fn wire_tick(host: &Rc<ScriptHost>, commands: &Arc<Mutex<Vec<Command>>>) -> Tick {
+/// Liga input, update e draw ao tick (o core não conhece Luau, R4).
+fn wire_tick(
+    host: &Rc<ScriptHost>,
+    commands: &Arc<Mutex<Vec<Command>>>,
+    input: &Arc<Mutex<InputState>>,
+) -> Tick {
     let mut tick = Tick::new();
+    {
+        let input = input.clone();
+        tick.set_input(Box::new(move || {
+            input.lock().expect("poisoned").begin_frame();
+            Ok(())
+        }));
+    }
     {
         let host = host.clone();
         tick.set_update(Box::new(move || host.call_update()));

@@ -2,7 +2,7 @@
 //! de replay:
 //!
 //! 1. barreira (feita pelo `app` antes de `frame()`)
-//! 2. input (vazio na fase 1)
+//! 2. input (coleta na fronteira; injetado pelo `app`)
 //! 3. `update(dt)` + controladores
 //! 4. systems Rust (nenhum habilitado na fase 1)
 //! 5. `draw()` → command buffer
@@ -17,6 +17,8 @@ pub type Step = Box<dyn FnMut() -> Result<(), EngineError>>;
 
 /// Estrutura do tick: passos opcionais injetados na ordem do contrato.
 pub struct Tick {
+    /// Coleta de input na fronteira do tick.
+    pub input: Option<Step>,
     /// `update(dt)` do Luau + controladores ativos.
     pub update: Option<Step>,
     /// `draw()` do Luau (gera comandos, nunca altera a simulação — R9).
@@ -32,9 +34,14 @@ impl Default for Tick {
 impl Tick {
     pub fn new() -> Self {
         Self {
+            input: None,
             update: None,
             draw: None,
         }
+    }
+
+    pub fn set_input(&mut self, f: Step) {
+        self.input = Some(f);
     }
 
     pub fn set_update(&mut self, f: Step) {
@@ -48,6 +55,10 @@ impl Tick {
     /// Executa um frame completo, na ordem fixa do contrato, registrando as
     /// fases em `trace` (observabilidade §3.9: trace de um tick).
     pub fn frame(&mut self, trace: &mut Vec<&'static str>) -> Result<(), EngineError> {
+        if let Some(input) = &mut self.input {
+            trace.push("input");
+            input()?;
+        }
         if let Some(update) = &mut self.update {
             trace.push("update");
             update()?;

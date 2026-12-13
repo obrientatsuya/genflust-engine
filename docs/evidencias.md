@@ -2,7 +2,7 @@
 
 Onde está a prova de cada item da fase 1. Rode `cargo test --workspace`; fixtures golden regeneram com `GEN_FIXTURE=1`.
 
-Verificado em 2026-12-12: 91/91 testes verdes no working tree (73/73 no `main`), incluindo a fixture golden; `cargo fmt --check`, `clippy -D warnings`, `arch-check` e `token-budget` verdes localmente (Windows) e na PR #96 (Ubuntu + Windows + Fedora).
+Verificado em 2026-12-13: 96/96 testes verdes no working tree da fase 2 (91/91 no `main`), incluindo a fixture golden; `cargo fmt --check`, `clippy -D warnings`, `arch-check` e `token-budget` verdes localmente (Windows). CI da fase 1 verde na PR #96; CI da fase 2 pendente.
 
 | Item | Evidência |
 |---|---|
@@ -21,9 +21,10 @@ Verificado em 2026-12-12: 91/91 testes verdes no working tree (73/73 no `main`),
 | ENG-01-08 barreiras | `world.rs::spawn_activates_at_barrier`, `kill_at_barrier...`, `kill_pending_cancels_spawn_at_barrier`, `invalid_batch_leaves_no_partial_state` |
 | ENG-01-09 cena | `crates/core/src/scene.rs` (validate prévio, loader com local, mounts); `crates/app/tests/evidence.rs` (hello com cena) |
 | ENG-01-10-S02 RNG | `crates/core/src/rng.rs` (mesma seed; `state_restore_resumes_sequence`) |
-| ENG-01-10-S01/S04 trace/relógio | `crates/app/tests/evidence.rs::tick_trace_shows_fixed_phase_order` (`barrier,update,draw,raster,hash`); `crates/core/src/clock.rs` |
+| ENG-01-10-S01/S04 trace/relógio | `crates/app/tests/evidence.rs::tick_trace_shows_fixed_phase_order` (`barrier,input,update,draw,raster,hash`); `crates/core/src/clock.rs` |
 | ENG-01-11 VM Luau | `crates/app/tests/evidence.rs` (budget adversarial, require bloqueado, falha contida); `crates/script/src/lib.rs`; `crates/script/tests/errors.rs` (sintaxe, runtime e tipo de binding com `file`/`line` reais) |
-| ENG-01-17-S04 latência | `docs/medicoes.md` (30 amostras release: mediana 8,60 ms, máquina/build/seed declarados) |
+| ENG-02-01-S01/S02 input | `crates/input/src/lib.rs` (down/pressed/released/axis por tick, fila na fronteira), `crates/input/tests/input_contract.rs` (mesma suíte dos fakes); bindings `input.*` em `crates/script/src/bindings.rs`; `crates/app/tests/input.rs` (Luau lê pressed/released/down) |
+| ENG-01-17-S04 latência | `docs/medicoes.md` (30 amostras release: mediana 8,60 ms sem typecheck e 24,47 ms com o analisador) |
 | ENG-01-12-S01/S02/S04 bindings | `crates/app/tests/evidence.rs::pending_kill_cancels_spawn_from_script`, `draw_cannot_mutate_world` (E016), `ent_pos_and_set_vel_roundtrip`, `pos_without_transform_is_error`, `set_vel_without_transform_is_error` |
 | ENG-01-13 assets | `crates/assets/tests/registry.rs` (PNG real→paleta, corrompido=E100, placeholder estável/reusado) |
 | ENG-01-14 raster | `crates/gfx/tests/golden.rs` (clear exato; retângulos clipping; fixture `fixtures/fase1.txt`) |
@@ -43,3 +44,4 @@ Verificado em 2026-12-12: 91/91 testes verdes no working tree (73/73 no `main`),
 - **#21 (suíte de contrato):** `InputSource`/`AudioSink` só têm fakes porque as capacidades de input/áudio ainda não existem; a suíte roda apenas nos fakes até a fase 2.
 - **#50 (Fixed):** o tipo Q16.16 e a medição existem, mas `Transform`/`Velocity`/cena ainda usam f32 e o snapshot não foi versionado; a migração entra com a física (fase 3). `atan2` também fica para lá.
 - **#83 (typecheck):** sintaxe/runtime/tipo de binding apontam `file`/`line`; `check` roda o `luau-analyze` 0.750 vendorizado e reporta `TypeError`/`SyntaxError` como E052. Lints (variável não usada etc.) ainda não falham o check. `LUAU_ANALYZE` sobrescreve o binário; plataformas não vendorizadas precisam dele. Os globais `gfx`/`ent`/`rnd` entram como `any` no `.luaurc`; assinaturas da API só serão typechecked quando o schema gerar `.d.luau` (R14).
+- **#98 input:** `InputState` headless + bindings `input.*`; mouse/foco (S03/S04) dependem da janela, e replay ainda não grava/restaura input.
