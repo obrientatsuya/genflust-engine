@@ -145,6 +145,27 @@ impl Project {
         }
         gfx::write_png(&self.framebuffer, &self.palette, out)
     }
+
+    /// Expande o frame atual para o buffer RGBA `0x00RRGGBB` da janela
+    /// (escala inteira + letterbox). O backend só apresenta; a rasterização
+    /// continua neste framebuffer indexado (R9).
+    pub fn window_buffer(&self, window_w: u32, window_h: u32) -> Result<Vec<u32>, EngineError> {
+        let viewport = window::Viewport::fit(
+            window_w,
+            window_h,
+            self.framebuffer.width as u32,
+            self.framebuffer.height as u32,
+        );
+        window::render_scaled(
+            self.framebuffer.pixels(),
+            self.framebuffer.width as u32,
+            self.framebuffer.height as u32,
+            &self.palette,
+            window_w,
+            window_h,
+            viewport,
+        )
+    }
 }
 
 /// Carrega a cena (se houver) ANTES do primeiro tick; sem cena = implícita.

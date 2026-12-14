@@ -16,6 +16,7 @@ ecs = { workspace = true }
 gfx = { workspace = true }
 assets = { workspace = true }
 input = { workspace = true }
+window = { workspace = true }
 script = { workspace = true }
 
 [dev-dependencies]

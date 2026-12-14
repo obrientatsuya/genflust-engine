@@ -28,6 +28,7 @@ dependencies = [
  "input",
  "png",
  "script",
+ "window",
 ]
 
 [[package]]
@@ -627,6 +628,15 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "bae2f2b2b816647a1cab1acc91f5bd20812d53cb344382635ec2181940c8034f"
 dependencies = [
  "libc",
+]
+
+[[package]]
+name = "window"
+version = "0.1.0"
+dependencies = [
+ "api",
+ "gfx",
+ "input",
 ]
 
 [[package]]
