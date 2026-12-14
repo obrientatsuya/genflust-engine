@@ -106,7 +106,7 @@ Verificado em 2026-12-14: 192/192 testes verdes no working tree atual (192/192 n
 - math::Fixed extraído para crates/math e reexportado por core; Transform/Velocity/Collider/cena/snapshot/física usam Q16.16. Testes core/tests/fixed.rs + cargo test --workspace verdes.
 - engine snapshot save|restore e Project::snapshot/restore; schema 1 com mundo, props, collider, controlador, relação, sessão, filas por key, tick, frame_hash, cena e RNG. Teste pp/tests/snapshot.rs: roundtrip por arquivo/direto, fila entregue uma vez, RNG/tick/cena/sessão iguais após rollback.
 - Escopo MVP testado: one_controller_per_entity_replaces_not_stacks; scene.load substitui cena, sem streaming/empilhamento.
-- CI Linux e arte final ficam explicitamente adiados nesta rodada.
+- CI Linux fica adiado nesta rodada; arte final foi dispensada pelo dono — placeholders caixa+rótulo são aceitos.
 
 - **GitNexus (Q16.16/snapshot):** detect-changes contra f3e5411 = 46 arquivos, 131 símbolos, 39 fluxos, critical por amplitude; sem partial após reindexar. impact: Velocity LOW (1), ProjectSnapshot LOW (2); Fixed/Transform UNKNOWN sem chamadores resolvidos (não lido como seguro), testes/gates cobrem.
 - **Snapshot CLI:** engine snapshot save/restore no Bomberman em frame 10; restore devolve hash 243547cf2cb88c43 e filas/RNG/cena/tick coerentes.

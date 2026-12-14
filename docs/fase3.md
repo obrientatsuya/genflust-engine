@@ -77,7 +77,7 @@ cd demo && engine cycle
 
 ## Limitações declaradas
 
-- Arte final é humana; placeholders e `ART_TODO.md` são o contrato (R17).
+- Arte final dispensada pelo dono (2026-12-14): placeholders caixa+rótulo são o visual aceito do MVP; não bloqueia a fase.
 - Um controlador por entidade (MVP); múltiplos seguem fora do escopo.
 - A cena declara atores; o controlador `game` monta o grid do nível. Streaming
   de cenas e empilhamento continuam fora do MVP.
@@ -85,7 +85,7 @@ cd demo && engine cycle
   em voo por key, RNG, tick, cena e relações; mensagem para entidade sem key
   retorna `E041`, e estado transitório de controlador deve ir para `ent.get/set`
   para sobreviver ao rollback.
-- CI Linux/janela e arte final foram explicitamente adiados nesta rodada.
+- CI Linux/janela segue adiado nesta rodada; arte final foi dispensada pelo dono.
 - Sem áudio obrigatório, sprites finais, editor de níveis ou networking.
 
 ## Correções da auditoria independente (2026-12-14)
