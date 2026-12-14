@@ -1,0 +1,9 @@
+name = "bomberman"
+
+[input]
+left = ["left", "a"]
+right = ["right", "d"]
+up = ["up", "w"]
+down = ["down", "s"]
+bomb = ["space", "z"]
+restart = ["r"]

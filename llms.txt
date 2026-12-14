@@ -5,6 +5,7 @@
 # Replay: engine run --frames N --record [--out out/inputs.toon] | engine replay out/inputs.toon [--seed S]
 # Visual: engine filmstrip --frames 0,10,20 [--out out/filmstrip.png] | engine ascii [--frame N] | --overlay [--select N]
 # Medir: engine profile [--frames N] | engine bench [--frames N] (headless; mesma seed = mesmo hash)
+# Exemplo fase 3: examples/bomberman (check/run/screenshot/replay)
 # Diff: engine diff a.png b.png [--out out/diff.png] (percentual/bbox; regiao em vermelho)
 # Replay grava out/inputs.jsonl durante a sessao e converte para inputs.toon; hash diferente = E109
 # Janela (feature desktop): engine run --window [--vsync on|off] [--stats] [--frames N]

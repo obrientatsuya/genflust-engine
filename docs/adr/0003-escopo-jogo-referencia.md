@@ -1,6 +1,6 @@
 # ADR 0003 — Escopo do primeiro jogo (referência, fase 3)
 
-**Status:** aceito · **Fontes:** [§9](../../ENGINE_VISION2.md#9-roadmap), [§10](../../ENGINE_VISION2.md#10-backlog-e-organização-gratuito-minimalista), [§3.8](../../ENGINE_VISION2.md#38-controladores-reutilizáveis-e-presets)
+**Status:** substituido pelo [ADR 0007](0007-bomberman-fase-3.md) (Bomberman) em 2026-12-14.
 
 ## Contexto
 
