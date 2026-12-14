@@ -39,7 +39,7 @@ end
 local function try_move(e: number, dx: number, dy: number)
   local x, y = pos_of(e)
   local nx, ny = x + dx, y + dy
-  if blocked(nx, ny) then
+  if not phys.sweep(e, dx * TILE, dy * TILE) or blocked(nx, ny) then
     return
   end
   ent.set(e, "gx", nx)

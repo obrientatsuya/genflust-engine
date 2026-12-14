@@ -2,7 +2,7 @@
 
 Onde está a prova de cada item da fase 1. Rode `cargo test --workspace`; fixtures golden regeneram com `GEN_FIXTURE=1`.
 
-Verificado em 2026-12-14: 171/171 testes verdes no working tree atual (153/153 no `main`), incluindo a fixture golden; `cargo fmt --check`, `clippy -D warnings`, `arch-check`, `token-budget`, `cargo test -p window --features desktop` (11/11) e `cargo check -p app --features desktop` verdes localmente (Windows) e na PR desta sessao (Ubuntu + Windows + Fedora).
+Verificado em 2026-12-14: 171/171 testes verdes no working tree atual (171/171 no `main`), incluindo a fixture golden; `cargo fmt --check`, `clippy -D warnings`, `arch-check`, `token-budget`, `cargo test -p window --features desktop` (11/11) e `cargo check -p app --features desktop` verdes localmente (Windows) e na PR desta sessao (Ubuntu + Windows + Fedora).
 
 | Item | Evidência |
 |---|---|
@@ -38,7 +38,7 @@ Verificado em 2026-12-14: 171/171 testes verdes no working tree atual (153/153 n
 | ENG-02-09 profile/bench | `crates/app/src/profile.rs` (acumula ns por fase; tabela profile/bench), `Project::start_profiling/take_profile` e marcos `Instant` condicionais no `run_inner`; testes `crates/app/tests/profile.rs` (fases/hash e bench repet?vel) |
 | ENG-02-10 diff | `crates/app/src/diff.rs` (changed/total/percent/bbox + PNG visual), `gfx::read_rgb/write_rgb_png`, `engine diff a.png b.png [--out]`; testes `crates/app/tests/diff.rs` (igual/diferente/E111) |
 | ENG-E03 Bomberman | `examples/bomberman` (grid 13x11, bombas/explosoes, inimigos, power-ups, morte/reinicio, HUD), `crates/app/tests/bomberman.rs` (check, mesma seed = PNG, seed diferente muda, replay com input muda hash), ADR 0007 |
-| Backlog import | 643 itens no `ENGINE_BACKLOG.toon`; 495 issues abertas (fase 3: 62; fases 4-11: 433); fase 11 com `scope:future`/Deferred; IDs e parentes criados a partir do backlog |
+| Backlog import | 643 itens no `ENGINE_BACKLOG.toon`; 433 issues abertas (fases 4-11; fase 3 fechada); fase 11 com `scope:future`/Deferred; IDs e parentes criados a partir do backlog |
 | ENG-02-01-S03/S04 input mouse/foco | `crates/window/src/lib.rs` (`Viewport::map_mouse`, `WindowInput::on_focus` limpa o `InputState`); testes de viewport/foco |
 | ENG-01-17-S04 latência | `docs/medicoes.md` (30 amostras release: mediana 8,60 ms sem typecheck e 24,47 ms com o analisador) |
 | ENG-01-12-S01/S02/S04 bindings | `crates/app/tests/evidence.rs::pending_kill_cancels_spawn_from_script`, `draw_cannot_mutate_world` (E016), `ent_pos_and_set_vel_roundtrip`, `pos_without_transform_is_error`, `set_vel_without_transform_is_error` |

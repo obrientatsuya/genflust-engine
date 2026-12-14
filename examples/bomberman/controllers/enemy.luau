@@ -37,7 +37,7 @@ function Enemy.update(self: any, e: number, dt: number)
   local dirs = { { 1, 0 }, { -1, 0 }, { 0, 1 }, { 0, -1 } }
   local dir = dirs[rnd(4) + 1]
   local nx, ny = x + dir[1], y + dir[2]
-  if not blocked(nx, ny) then
+  if not blocked(nx, ny) and phys.sweep(e, dir[1] * TILE, dir[2] * TILE) then
     ent.set(e, "gx", nx)
     ent.set(e, "gy", ny)
     ent.set_pos(e, OX + (nx - 1) * TILE, OY + (ny - 1) * TILE)
