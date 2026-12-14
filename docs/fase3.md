@@ -1,0 +1,86 @@
+# Fase 3 — Bomberman jogável e verificável
+
+Status: concluída em 2026-12-14. Jogo de referência em `examples/bomberman`,
+criado e corrigido pelo CLI. Aceite registrado em `docs/evidencias.md` e #166.
+
+## O que entrou
+
+| Task | Entrega |
+|---|---|
+| ENG-03-01 | controlador único por entidade (`controllers/<module>.luau`), callbacks opcionais, estado persistente em `ent.get/set`, `unload` idempotente |
+| ENG-03-02 | `msg.send` com envelope, fila de próximo tick, limite 4096, payload escalar ≤16 campos, destino revalidado |
+| ENG-03-03 | `evt.emit` com interesses da cena, entrega ordenada no tick seguinte, limpeza por cena/controlador, trilha `message`/`event` no log |
+| ENG-03-04 | `ent.attach/detach`, socket nomeado, ciclo E017, socket E018, posição preservada por padrão, política `detach/destroy` |
+| ENG-03-05 | `scene.load`, validação em mundo separado, troca na barreira, handles antigos invalidados, `scene.set/get` de sessão |
+| ENG-03-06 | crate `physics`: integração em lote, gravidade opcional, AABB, sólidos, sweep e contatos |
+| ENG-03-07 | presets `player enemy npc wall brick bomb explosion powerup exit static speaker empty relay` |
+| ENG-03-08 | bombas, explosão em cruz, blocos, inimigos, power-ups, morte/reinício sem vazamento |
+| ENG-03-09 | `engine test --expect` declarativo + cenários `tests/*.luau` isolados por projeto |
+| ENG-03-10 | `engine cycle` (check → run → asserts → `cycle: ok`) |
+| ENG-03-11 | `engine new <nome>`, `llms.txt`, AGENTS do jogo, `ART_TODO.md` |
+| ENG-03-12 | roteiro e ensaio abaixo |
+
+## Roteiro reproduzível (Bomberman)
+
+```bash
+cd examples/bomberman
+../../target/debug/engine.exe check
+../../target/debug/engine.exe run --frames 200
+../../target/debug/engine.exe test
+../../target/debug/engine.exe cycle
+../../target/debug/engine.exe screenshot --frames 30 --seed 42 --out out/fase3.png
+../../target/debug/engine.exe replay out/plain20.toon
+../../target/debug/engine.exe replay out/bomb20.toon
+```
+
+Resultado observado:
+
+```text
+missing_assets[3]{name}:
+  enemy_idle
+  exit
+  player_idle
+check: ok
+test: ok
+cycle: ok
+replay[1]{frames,hash}:
+  20,83058badb60b83b5
+replay[1]{frames,hash}:
+  20,d386b1380b10df45
+```
+
+`inputs.toon` vazio e com bomba no frame 0 produzem hashes diferentes:
+colocar bomba muda a simulação e o replay é reprodutível (mesmo arquivo = hash).
+
+Cenários executados por `engine test`:
+
+- `tests/movement.luau` — input move o jogador no grid e `Transform` acompanha.
+- `tests/bomb.luau` — bomba ocupa a célula, tem timer determinístico e não fica órfã.
+- `tests/collect.luau` — power-up aumenta alcance por mensagem e some sem órfão.
+- `tests/scene.luau` — `scene.load` remonta o mundo, invalida handles antigos e
+  recria exatamente um coordenador.
+
+Testes Rust em `crates/app/tests/fase3.rs` cobrem bomba/detonação, morte e
+reinício, determinismo com observação ligada/desligada e replay por input.
+`crates/ecs/tests/relations.rs` cobre attach/detach/socket/ciclo/política.
+`crates/physics` cobre sweep e integração.
+
+## Projeto limpo
+
+```text
+engine new demo
+engine new demo        # E121, não sobrescreve
+cd demo && engine cycle
+# cycle: ok
+```
+
+## Limitações declaradas
+
+- Arte final é humana; placeholders e `ART_TODO.md` são o contrato (R17).
+- Um controlador por entidade (MVP); múltiplos seguem fora do escopo.
+- A cena declara atores; o controlador `game` monta o grid do nível. Streaming
+  de cenas e empilhamento continuam fora do MVP.
+- `scene.set/get` cobre estado de sessão escalar; snapshot de filas em voo e
+  rollback completo seguem nas fases 4+ (contrato de snapshot já inclui props,
+  collider, controlador, relação e sessão).
+- Sem áudio obrigatório, sprites finais, editor de níveis ou networking.

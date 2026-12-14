@@ -5,15 +5,22 @@
 //! recebe os passos por injeção (o `app` conecta Luau/render).
 
 mod clock;
+mod game_bus;
 pub mod math;
+pub mod presets;
 mod rng;
 mod scene;
 mod tick;
 
 pub use clock::Clock;
+pub use game_bus::{GameBus, GameEvent, Message, Observation, Payload};
 pub use math::Fixed;
+pub use presets::Preset;
 pub use rng::Rng;
-pub use scene::{Scene, SceneComponents, SceneEntity, SceneSprite, SceneTransform};
+pub use scene::{
+    Scene, SceneCollider, SceneComponents, SceneController, SceneEntity, SceneSprite,
+    SceneTransform,
+};
 pub use tick::{Step, Tick};
 
 pub const DEFAULT_SEED: u64 = 42;

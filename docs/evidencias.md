@@ -2,7 +2,7 @@
 
 Onde está a prova de cada item da fase 1. Rode `cargo test --workspace`; fixtures golden regeneram com `GEN_FIXTURE=1`.
 
-Verificado em 2026-12-14: 155/155 testes verdes no working tree atual (153/153 no `main`), incluindo a fixture golden; `cargo fmt --check`, `clippy -D warnings`, `arch-check`, `token-budget`, `cargo test -p window --features desktop` (11/11) e `cargo check -p app --features desktop` verdes localmente (Windows) e na PR desta sessao (Ubuntu + Windows + Fedora).
+Verificado em 2026-12-14: 171/171 testes verdes no working tree atual (153/153 no `main`), incluindo a fixture golden; `cargo fmt --check`, `clippy -D warnings`, `arch-check`, `token-budget`, `cargo test -p window --features desktop` (11/11) e `cargo check -p app --features desktop` verdes localmente (Windows) e na PR desta sessao (Ubuntu + Windows + Fedora).
 
 | Item | Evidência |
 |---|---|
@@ -38,6 +38,7 @@ Verificado em 2026-12-14: 155/155 testes verdes no working tree atual (153/153 n
 | ENG-02-09 profile/bench | `crates/app/src/profile.rs` (acumula ns por fase; tabela profile/bench), `Project::start_profiling/take_profile` e marcos `Instant` condicionais no `run_inner`; testes `crates/app/tests/profile.rs` (fases/hash e bench repet?vel) |
 | ENG-02-10 diff | `crates/app/src/diff.rs` (changed/total/percent/bbox + PNG visual), `gfx::read_rgb/write_rgb_png`, `engine diff a.png b.png [--out]`; testes `crates/app/tests/diff.rs` (igual/diferente/E111) |
 | ENG-E03 Bomberman | `examples/bomberman` (grid 13x11, bombas/explosoes, inimigos, power-ups, morte/reinicio, HUD), `crates/app/tests/bomberman.rs` (check, mesma seed = PNG, seed diferente muda, replay com input muda hash), ADR 0007 |
+| Backlog import | 643 itens no `ENGINE_BACKLOG.toon`; 495 issues abertas (fase 3: 62; fases 4-11: 433); fase 11 com `scope:future`/Deferred; IDs e parentes criados a partir do backlog |
 | ENG-02-01-S03/S04 input mouse/foco | `crates/window/src/lib.rs` (`Viewport::map_mouse`, `WindowInput::on_focus` limpa o `InputState`); testes de viewport/foco |
 | ENG-01-17-S04 latência | `docs/medicoes.md` (30 amostras release: mediana 8,60 ms sem typecheck e 24,47 ms com o analisador) |
 | ENG-01-12-S01/S02/S04 bindings | `crates/app/tests/evidence.rs::pending_kill_cancels_spawn_from_script`, `draw_cannot_mutate_world` (E016), `ent_pos_and_set_vel_roundtrip`, `pos_without_transform_is_error`, `set_vel_without_transform_is_error` |
@@ -84,3 +85,14 @@ Verificado em 2026-12-14: 155/155 testes verdes no working tree atual (153/153 n
 - **#139 filmstrip/ascii:** `filmstrip` exige lista crescente de frames e grava um unico PNG; `ascii` usa grade fixa 64x18. A lista `--frames` com v?rgula ? exclusiva do filmstrip (E110 em outros comandos).
 - **#144 profile/bench:** mede barrier/tick/raster/hash e o total headless; `profile` usa 120 frames e `bench` 300 por padr?o. A medi??o liga timestamps s? quando solicitada; n?o altera o hash.
 - **#149 diff:** compara PNGs RGB8 e reporta percentual/bbox; `--out` pinta a regiao alterada em vermelho e o resto em cinza. Dimensoes diferentes retornam E111.
+
+## Fase 3 (2026-12-14)
+
+- **Bomberman:** examples/bomberman usa cena TOML, presets, 6 controladores, grid/physics, bombas/explosoes/power-ups, morte/reinicio e troca de cena. Roteiro completo em [fase3.md](fase3.md).
+- **Check:** engine check -> check: ok (placeholders listados como missing_assets).
+- **Test:** engine test -> 	est: ok (quatro cenarios Luau isolados). engine cycle -> cycle: ok.
+- **Replay:** mesmo inputs.toon = mesmo hash; bomba muda o estado (83058badb60b83b5 vs d386b1380b10df45, 20 frames).
+- **Visual:** screenshot --frames 30 --seed 42 gera PNG de 1604 bytes; seed diferente muda o mapa (teste omberman).
+- **Contratos:** testes Rust cobrem controlador, mensagem/proximo tick, attach/detach/socket/ciclo/politica, fila/payload, cena e reinicio sem vazar entidades.
+- **Onboarding:** engine new demo cria projeto; segunda chamada retorna E121; demo passa check/cycle.
+- **Limitacao:** arte final humana (ART_TODO.md), um controlador por entidade e sem streaming de cenas.

@@ -21,6 +21,7 @@ assets = { workspace = true }
 input = { workspace = true }
 window = { workspace = true }
 events = { workspace = true }
+physics = { workspace = true }
 fmt-json = { workspace = true }
 fmt-toon = { workspace = true }
 script = { workspace = true }

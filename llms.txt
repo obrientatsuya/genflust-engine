@@ -1,17 +1,15 @@
-# GENFLUST ENGINE v0.1 — 320x180, paleta 32 cores, Luau (fase 1 aceita)
+# GENFLUST ENGINE v0.1 — 320x180, paleta 32 cores, Luau (fase 3: Bomberman)
 # Callbacks globais: load() update(dt) draw() — draw() só emite comandos e NÃO altera a simulação
-# Rodar: engine check | engine run [--frames N] [--seed S] | engine state [--filter tag:x|name:y|id:N] [--full] | engine screenshot [--out arquivo]
-# Log: engine run --frames N --log | engine log [--filter kind:x|tick:N|tick:a-b] (JSONL em out/log.jsonl)
+# Fluxo: engine cycle (check + run + expectativas) | engine test --expect "player.pos.x==5 @frame 10"
+# Rodar: engine check | engine run [--frames N] [--seed S] | engine state [--filter tag:x|name:y|id:N] [--full]
+# Novo: engine new <nome> (cria main.luau, engine.toml, assets/, AGENTS.md e llms.txt; nunca sobrescreve)
 # Replay: engine run --frames N --record [--out out/inputs.toon] | engine replay out/inputs.toon [--seed S]
-# Visual: engine filmstrip --frames 0,10,20 [--out out/filmstrip.png] | engine ascii [--frame N] | --overlay [--select N]
-# Medir: engine profile [--frames N] | engine bench [--frames N] (headless; mesma seed = mesmo hash)
-# Exemplo fase 3: examples/bomberman (check/run/screenshot/replay)
-# Diff: engine diff a.png b.png [--out out/diff.png] (percentual/bbox; regiao em vermelho)
-# Replay grava out/inputs.jsonl durante a sessao e converte para inputs.toon; hash diferente = E109
+# Log: engine run --log | engine log [--filter kind:x|tick:N|tick:a-b] (JSONL em out/log.jsonl)
+# Visual: engine screenshot [--out a.png] | filmstrip --frames 0,10 | ascii [--frame N] | --overlay [--select N]
+# Medir: engine profile [--frames N] | engine bench [--frames N] | engine diff a.png b.png
 # Janela (feature desktop): engine run --window [--vsync on|off] [--stats] [--frames N]
-# Projeto: engine.toml + main.luau + assets/*.png + scenes/*.toml (schema=1, [[entities]]) + [input] ações
-# Saída do CLI: --format toon|json|text; TOON padrão (`chave: valor`; listas `nome[N]{campos}:` + 1 linha)
-# Determinismo: mesma seed = mesmo hash de frame; rnd é semeado, sem relógio de parede
+# Projeto: engine.toml + main.luau + assets/*.png + scenes/*.toml + controllers/*.luau
+# Saída: --format toon|json|text; TOON padrão. Determinismo: mesma seed = mesmo hash.
 
 gfx.clear(c)                      limpa a tela com cor 0..31
 gfx.rect(x,y,w,h,c)               retângulo preenchido
@@ -21,10 +19,25 @@ gfx.text(s,x,y,c)                 texto (fonte 5x7 embutida)
 gfx.cam(x,y)                      desloca a câmera
 
 ent.new(tag,[x],[y]) -> e         cria entidade; ativa na barreira do próximo tick
-ent.each(tag) -> {e,...}          entidades ativas com a tag, ordem estável
-ent.kill(e)                       agenda remoção; o handle fica obsoleto (E010)
-ent.pos(e) -> x, y                lê a posição (exige Transform; E012 sem ele)
-ent.set_vel(e,vx,vy)              guarda a intenção de velocidade (exige Transform; E013)
+ent.spawn(preset,[x],[y]) -> e    cria com componentes/controlador do preset
+ent.each(tag) -> {e,...}          ativas/pendentes de montagem, ordem estável por slot
+ent.kill(e)                       agenda remoção; handle fica obsoleto (E010)
+ent.pos(e) -> x, y                lê Transform (E012 sem ele)
+ent.set_vel(e,vx,vy)              intenção de velocidade (exige Transform; E013)
+ent.set_pos(e,x,y)                move a posição (barreira não; uso em controlador)
+ent.get(e,chave)                  estado persistente escalar (nil se ausente)
+ent.set(e,chave,valor)            grava número/texto/boolean; tabela/função = E020
+ent.has(e,componente)             transform|sprite|velocity|collider|controller
+ent.alive(e)                      true enquanto o handle está ativo
+ent.attach(filho,pai,[socket],[{align=true}])  relação espacial; ciclo = E017; socket = E018
+ent.detach(filho)                 vira raiz mantendo a posição mundial
+ent.controller(e,nome,[eventos])  troca controlador em runtime (barreira)
+
+msg.send(destino,"nome",{...})    entrega única no início do próximo tick
+evt.emit("nome",{...})            evento de gameplay para interessados da cena
+scene.load("nome")                carrega scenes/<nome>.toml na barreira; falha mantém a atual
+phys.overlap(a,b) -> bool         consulta AABB pura
+phys.sweep(e,dx,dy) -> bool       deslocamento AABB sem colidir com sólido
 
 rnd(n)                            inteiro 0..n-1, determinístico pela seed
 input.down(nome)                  tecla ou ação pressionada neste tick
@@ -32,12 +45,15 @@ input.pressed(nome)               transição para pressionado neste tick
 input.released(nome)              transição para solto neste tick
 input.axis(neg,pos)               -1/0/1 (ações ou teclas; opostas = 0)
 
-# Erros: `errors[N]{code,file,line,msg,fix}` — E010 handle obsoleto · E012 sem componente ·
-# E013 dependência de componente · E016 mutação em draw() proibida · E020 sem engine.toml ·
-# E023 caminho fora do projeto · E024/E025 capacidade desconhecida/indisponível · E028 ação de input inválida ·
-# E050 erro de script · E052 typecheck · E103 falha ao gravar PNG · E105 janela/backend · E106 filtro de state ·
-# E107 log/back-end de arquivo (out/log.jsonl); E108 transcript invalido/seed divergente; E109 hash de replay divergente; E110 frame/filmstrip invalido; E111 diff com PNGs invalidos/dimensoes diferentes
-
-# NÃO implementado ainda (não invente): snd.* · scene.* · msg.* · evt.* · phys.* · juice.*
-# Docs: docs/nucleo-howto.md (rodar) · docs/nucleo-explicacao.md (como funciona) · docs/adr (decisões) · docs/ambiente.md (setup)
+# Controlador único: controllers/<module>.luau retorna tabela com callbacks opcionais
+# load(self,e) update(self,e,dt) on_message(self,e,nome,payload) on_event(self,e,origem,nome,payload) unload(self,e)
+# Cena: [[entities]] key, preset, tags, parent, socket, attach_align, remove_policy, sockets.{nome=[x,y]},
+# [entities.components.transform|sprite|collider|props], [entities.controller] module + events
+# Presets: player enemy npc wall brick bomb explosion powerup exit static speaker empty relay
+# Erros: `errors[N]{code,file,line,msg,fix}` — E010 obsoleto · E012/E013 componente ·
+# E016 mutação em draw() · E017 ciclo · E018 socket · E019 fila/payload · E020 estado não escalar ·
+# E023 caminho · E024/E025 feature · E028 input · E030-E034 cena/preset · E035/E036 controlador ·
+# E050/E051 script · E052 typecheck · E103 PNG · E105 janela · E106 state · E107 log ·
+# E108/E109 replay · E110 frame · E111 diff · E120 expectativa · E121 new · E122 --expect inválido
+# Docs: docs/estado.md · docs/nucleo-howto.md · docs/adr · docs/ambiente.md
 # Fonte de verdade: ENGINE_VISION2.md (§N) · Regras: AGENTS.md (R1–R21, em conflito o doc vence)

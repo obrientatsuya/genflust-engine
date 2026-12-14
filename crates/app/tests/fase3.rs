@@ -1,0 +1,105 @@
+//! Fase 3: contratos exercitados pelo Bomberman (controlador, mensagem,
+//! bomba, morte/reinício e determinismo).
+
+use std::path::{Path, PathBuf};
+
+use app::Project;
+use ecs::Lifecycle;
+
+fn example() -> PathBuf {
+    Path::new(env!("CARGO_MANIFEST_DIR"))
+        .join("..")
+        .join("..")
+        .join("examples")
+        .join("bomberman")
+        .canonicalize()
+        .unwrap()
+}
+
+fn project(seed: u64) -> Project {
+    Project::build(&example(), seed).expect("bomberman monta")
+}
+
+#[test]
+fn player_has_controller_and_persistent_props() {
+    let mut p = project(42);
+    p.run_frames(1).expect("tick inicial");
+    let world = p.world.lock().unwrap();
+    let player = world.resolve("player").expect("player da cena");
+    assert!(world.controller(player).is_some(), "controlador único");
+    assert_eq!(
+        world.props(player).unwrap().get("bombs").unwrap().as_f64(),
+        Some(1.0)
+    );
+    assert!(!world.by_tag("wall").is_empty(), "grid montado no load");
+}
+
+#[test]
+fn movement_is_grid_stable() {
+    let mut p = project(42);
+    p.run_frames(1).expect("tick inicial");
+    p.queue_input("right", true);
+    p.run_frames(10).expect("move");
+    let world = p.world.lock().unwrap();
+    let player = world.resolve("player").unwrap();
+    let gx = world.props(player).unwrap().get("gx").unwrap().as_f64();
+    assert!(gx.unwrap() > 2.0, "jogador saiu da célula inicial");
+    let (x, _) = world.pos(player).unwrap();
+    assert_eq!(x, 69.0 + (gx.unwrap() as f32 - 1.0) * 14.0);
+}
+
+#[test]
+fn bomb_spawns_detonates_and_death_restarts_scene() {
+    let mut p = project(42);
+    p.run_frames(1).expect("tick inicial");
+    p.queue_input("space", true);
+    p.run_frames(2).expect("coloca bomba");
+    {
+        let world = p.world.lock().unwrap();
+        assert_eq!(world.by_tag("bomb").len(), 1, "bomba ocupa a célula");
+    }
+    p.run_frames(95).expect("detona");
+    {
+        let world = p.world.lock().unwrap();
+        assert!(world.by_tag("bomb").is_empty(), "bomba não fica órfã");
+    }
+    // O jogador parado no centro da explosão morre e a cena reinicia.
+    p.run_frames(100).expect("reinicia");
+    let world = p.world.lock().unwrap();
+    let player = world.resolve("player").expect("player do reinício");
+    assert_eq!(
+        world.props(player).unwrap().get("alive").unwrap().as_f64(),
+        Some(1.0),
+        "reinício devolve estado conhecido"
+    );
+    assert!(world.by_tag("bomb").is_empty(), "sem fila pendente");
+    assert_eq!(world.lifecycle(player).unwrap(), Lifecycle::Active);
+}
+
+#[test]
+fn same_seed_same_hash_and_observations_do_not_change_it() {
+    let mut a = project(42);
+    a.run_frames(30).expect("run a");
+    let hash_a = a.frame_hash;
+
+    let mut b = project(42);
+    let sub = b.events.subscribe();
+    b.run_frames(30).expect("run b");
+    let events = b.events.drain(sub);
+    assert!(!events.is_empty(), "observação publica eventos");
+    assert_eq!(hash_a, b.frame_hash, "observação on/off não muda hash");
+}
+
+#[test]
+fn replay_hash_is_reproducible() {
+    let mut a = project(42);
+    a.run_frames(20).expect("run a");
+    let mut b = project(42);
+    b.queue_input("space", true);
+    b.run_frames(20).expect("run b");
+    assert_ne!(a.frame_hash, b.frame_hash, "input muda o hash");
+    let mut c = project(42);
+    c.queue_input("space", true);
+    c.run_frames(20).expect("run c");
+    assert_eq!(b.frame_hash, c.frame_hash, "mesmo input = mesmo hash");
+}

@@ -1,0 +1,45 @@
+//! `engine cycle` (§4.1/§4.13/§5): check → run headless → expectativas →
+//! resumo. Etapas são funções diretas (sem subprocesso) e param na falha.
+
+use std::path::Path;
+
+use api::{Formatter, Value};
+use cli::errors_value;
+use core::DEFAULT_SEED;
+use events::EventBus;
+
+/// Executa o ciclo completo e devolve o exit code (0 ok, 1 falha).
+pub fn run(root: &Path, fmt: &dyn Formatter, specs: &[String], frames: u64) -> i32 {
+    let mut events = EventBus::default();
+    let (errors, _missing) = match crate::check::collect_check(root, &mut events, DEFAULT_SEED) {
+        Ok(result) => result,
+        Err(e) => return cli::report_error(&e, fmt),
+    };
+    if !errors.is_empty() {
+        let rows = errors
+            .iter()
+            .map(|e| {
+                vec![
+                    Value::s(e.code),
+                    Value::s(&e.file),
+                    Value::i(e.line as i64),
+                    Value::s(&e.msg),
+                    Value::s(&e.fix),
+                ]
+            })
+            .collect();
+        eprint!("{}", fmt.format("errors", &errors_value(rows)));
+        return 1;
+    }
+    match crate::testcmd::collect(root, specs, frames, Some(Path::new("out/cycle.png"))) {
+        Ok(failures) if failures.is_empty() => {
+            println!("cycle: ok");
+            0
+        }
+        Ok(failures) => {
+            crate::testcmd::print_failures(&failures, fmt);
+            1
+        }
+        Err(e) => cli::report_error(&e, fmt),
+    }
+}

@@ -4,8 +4,9 @@
 //! Comandos estruturais (`Op`) só mudam o mundo na **barreira** do tick
 //! (ENGINE_VISION2 §3.2: criar/remover nunca invalidam a iteração em curso).
 
-use std::collections::{HashMap, VecDeque};
+use std::collections::{BTreeMap, HashMap, VecDeque};
 
+use crate::extras::{Attach, Collider, ControllerConfig, PropValue, Props, RemovePolicy};
 use crate::soa::SoA;
 use crate::{EntityId, Lifecycle};
 
@@ -30,6 +31,8 @@ pub enum ComponentError {
     Missing(&'static str),
     Dependency { component: &'static str, required: &'static str },
     DuplicateKey(String),
+    Cycle,
+    Socket(String),
 }
 
 pub(crate) struct Slot {
@@ -37,15 +40,25 @@ pub(crate) struct Slot {
     pub(crate) lifecycle: Lifecycle,
     pub(crate) name: Option<String>,
     pub(crate) tags: Vec<String>,
+    pub(crate) controller: Option<ControllerConfig>,
+    pub(crate) props: Props,
+    pub(crate) sockets: BTreeMap<String, (f32, f32)>,
+    pub(crate) attach: Option<Attach>,
+    pub(crate) remove_policy: RemovePolicy,
 }
 
 impl Slot {
-    fn vacant() -> Self {
+    pub(crate) fn vacant() -> Self {
         Self {
             generation: 0,
             lifecycle: Lifecycle::Removed,
             name: None,
             tags: Vec::new(),
+            controller: None,
+            props: Props::default(),
+            sockets: BTreeMap::new(),
+            attach: None,
+            remove_policy: RemovePolicy::Detach,
         }
     }
 }
@@ -53,14 +66,17 @@ impl Slot {
 /// O mundo: identidade, ciclo de vida e componentes.
 pub struct World {
     pub(crate) slots: Vec<Slot>,
-    free: Vec<u32>,
+    pub(crate) free: Vec<u32>,
     /// nome → índice (chaves de cena).
     pub(crate) names: HashMap<String, u32>,
-    tags: HashMap<String, Vec<u32>>,
-    pending: VecDeque<Op>,
+    pub(crate) tags: HashMap<String, Vec<u32>>,
+    pub(crate) pending: VecDeque<Op>,
+    /// Estado de sessão explícito: sobrevive à troca de cena (§3.7).
+    pub(crate) session: BTreeMap<String, PropValue>,
     pub(crate) transforms: SoA<Transform>,
     pub(crate) sprites: SoA<Sprite>,
     pub(crate) velocities: SoA<Velocity>,
+    pub(crate) colliders: SoA<Collider>,
 }
 
 impl Default for World {
@@ -77,9 +93,11 @@ impl World {
             names: HashMap::new(),
             tags: HashMap::new(),
             pending: VecDeque::new(),
+            session: BTreeMap::new(),
             transforms: SoA::new(),
             sprites: SoA::new(),
             velocities: SoA::new(),
+            colliders: SoA::new(),
         }
     }
 
@@ -115,8 +133,19 @@ impl World {
         if !matches!(slot.lifecycle, Lifecycle::Active | Lifecycle::Pending) {
             return Err(ComponentError::NotActive);
         }
+        let destroy_children = slot.remove_policy == RemovePolicy::Destroy;
         slot.lifecycle = Lifecycle::PendingRemoval;
         self.pending.push_back(Op::Kill { entity });
+        // Política explícita: `destroy` agenda os filhos na mesma barreira;
+        // `detach` (padrão) preserva o mundo deles (§3.10).
+        if destroy_children {
+            let children: Vec<EntityId> = self.children(entity);
+            for child in children {
+                if matches!(self.lifecycle(child), Ok(Lifecycle::Active)) {
+                    self.kill(child)?;
+                }
+            }
+        }
         Ok(())
     }
 
@@ -192,9 +221,11 @@ impl World {
         Ok(self.slot(entity)?.lifecycle)
     }
 
-    /// Entidades ativas com a tag, em ordem estável de criação.
+    /// Entidades ativas (e pendentes durante a montagem) com a tag, em ordem
+    /// estável de criação.
     pub fn by_tag(&self, tag: &str) -> Vec<EntityId> {
-        self.tags
+        let mut out: Vec<EntityId> = self
+            .tags
             .get(tag)
             .map(|v| {
                 v.iter()
@@ -204,7 +235,14 @@ impl World {
                     })
                     .collect()
             })
-            .unwrap_or_default()
+            .unwrap_or_default();
+        // Montagem no `load()` consulta o que acabou de reservar (§3.7).
+        for (i, slot) in self.slots.iter().enumerate() {
+            if slot.lifecycle == Lifecycle::Pending && slot.tags.iter().any(|t| t == tag) {
+                out.push(EntityId::new(i as u32, slot.generation));
+            }
+        }
+        out
     }
 
     /// Todas as entidades ativas (iteração em ordem estável de slot).
@@ -217,27 +255,15 @@ impl World {
             .collect()
     }
 
-    fn alloc(&mut self) -> EntityId {
-        if let Some(index) = self.free.pop() {
-            let slot = &mut self.slots[index as usize];
-            slot.generation = slot.generation.wrapping_add(1);
-            EntityId::new(index, slot.generation)
-        } else {
-            let index = self.slots.len() as u32;
-            self.slots.push(Slot {
-                generation: 1,
-                ..Slot::vacant()
-            });
-            let slots = self.slots.len();
-            self.transforms.grow(slots);
-            self.sprites.grow(slots);
-            self.velocities.grow(slots);
-            EntityId::new(index, 1)
-        }
-    }
-
     fn release(&mut self, entity: EntityId) {
         let index = entity.index();
+        // Filhos sobreviventes viram raízes (política `detach`); a posição
+        // mundial já foi resolvida pela hierarquia do tick.
+        for slot in &mut self.slots {
+            if slot.attach.is_some_and(|a| a.parent == entity) {
+                slot.attach = None;
+            }
+        }
         let slot = &mut self.slots[index as usize];
         if let Some(name) = slot.name.take() {
             self.names.remove(&name);
@@ -251,13 +277,13 @@ impl World {
         self.transforms.remove(index);
         self.sprites.remove(index);
         self.velocities.remove(index);
+        self.colliders.remove(index);
         *slot = Slot {
             generation: entity.generation(),
             ..Slot::vacant()
         };
         self.free.push(index);
     }
-
     pub(crate) fn slot(&self, entity: EntityId) -> Result<&Slot, ComponentError> {
         self.slots
             .get(entity.index() as usize)

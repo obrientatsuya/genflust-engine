@@ -1,0 +1,144 @@
+use std::path::Path;
+use std::time::Instant;
+
+use api::EngineError;
+use core::Scene;
+use ecs::World;
+
+use crate::Project;
+use crate::project::project_path;
+use crate::project::prop_value;
+
+impl Project {
+    pub(crate) fn run_inner(&mut self, frames: u64) -> Result<(), EngineError> {
+        if !self.loaded {
+            self.host.call_load()?;
+            // `load()` conclui a montagem inicial antes do primeiro tick (§3.2).
+            self.world.lock().expect("poisoned").barrier();
+            self.sync_controllers()?;
+            self.loaded = true;
+            crate::observe::run_started(&mut self.events, self.clock.frame, self.seed, frames);
+        }
+        let profiling = self.profile.is_some();
+        for _ in 0..frames {
+            if let Some(name) = self.host.take_pending_scene() {
+                self.apply_scene(&name)?;
+                self.sync_controllers()?;
+            }
+            let t0 = profiling.then(Instant::now);
+            self.trace.clear();
+            self.trace.push("barrier");
+            self.world.lock().expect("poisoned").barrier();
+            self.sync_controllers()?;
+            if self.events.has_subscribers() {
+                let world = self.world.lock().expect("poisoned");
+                crate::observe::entities(
+                    &mut self.events,
+                    &world,
+                    &mut self.last_entities,
+                    self.clock.frame,
+                )?;
+            }
+            let t1 = profiling.then(Instant::now);
+            self.tick.frame(&mut self.trace)?;
+            self.publish_observed();
+            let t2 = profiling.then(Instant::now);
+            if let Some(overlay) = self.overlay {
+                let world = self.world.lock().expect("poisoned");
+                let mut commands = self.commands.lock().expect("poisoned");
+                crate::overlay::append(&mut commands, &world, self.clock.frame, overlay);
+            }
+            self.trace.push("raster");
+            {
+                let commands = self.commands.lock().expect("poisoned");
+                let registry = self.registry.lock().expect("poisoned");
+                self.raster
+                    .exec(&commands, registry.sprites(), &mut self.framebuffer);
+            }
+            let t3 = profiling.then(Instant::now);
+            self.trace.push("hash");
+            self.frame_hash = gfx::frame_hash(&self.framebuffer);
+            crate::observe::state_changed(&mut self.events, self.clock.frame, self.frame_hash)?;
+            let t4 = profiling.then(Instant::now);
+            if let Some(profile) = self.profile.as_mut() {
+                profile.add(
+                    crate::profile::since(t0, t1),
+                    crate::profile::since(t1, t2),
+                    crate::profile::since(t2, t3),
+                    crate::profile::since(t3, t4),
+                );
+            }
+            if let Some(capture) = self.capture.as_mut() {
+                capture.flush()?;
+            }
+            self.clock.advance();
+        }
+        crate::observe::run_finished(&mut self.events, self.clock.frame, frames, self.frame_hash);
+        Ok(())
+    }
+
+    /// Executa um cenário Luau isolado: `load` do projeto, arquivo de teste,
+    /// N frames com `test_update(frame)` e `test()` final. Falha interrompe.
+    pub fn run_scenario(&mut self, path: &Path, frames: u64) -> Result<(), EngineError> {
+        if !self.loaded {
+            self.run_frames(0)?;
+        }
+        self.host.exec_file(path)?;
+        for frame in 0..frames {
+            self.host.call_test_update(frame)?;
+            self.run_frames(1)?;
+        }
+        self.host.call_test_finish()
+    }
+
+    /// Sincroniza controladores com as entidades ativas (cria/troca/encerra).
+    pub(crate) fn sync_controllers(&self) -> Result<(), EngineError> {
+        let configs = self.world.lock().expect("poisoned").controllers();
+        self.host.sync_controllers(&configs)
+    }
+
+    /// Troca de cena: prepara e valida em um mundo separado; só publica se
+    /// tudo passou (§3.7). Handles antigos deixam de valer.
+    pub(crate) fn apply_scene(&mut self, name: &str) -> Result<(), EngineError> {
+        let path = if name.ends_with(".toml") {
+            project_path(&self.root, name)?
+        } else {
+            project_path(&self.root, &format!("scenes/{name}.toml"))?
+        };
+        let scene = Scene::load(&path)?;
+        let mut probe = World::new();
+        scene.mount(&mut probe, &path)?;
+        // Só depois do probe válido o mundo em execução é limpo. Reutiliza o
+        // mesmo `World` para incrementar gerações e invalidar handles antigos.
+        let mut world = self.world.lock().expect("poisoned");
+        world.clear();
+        scene.mount(&mut world, &path)?;
+        drop(world);
+        self.bus.lock().expect("poisoned").clear();
+        self.host.clear_controllers();
+        self.last_entities.clear();
+        Ok(())
+    }
+
+    pub(crate) fn publish_observed(&mut self) {
+        let observed = self.host.take_observed();
+        for item in observed {
+            let payload = api::Value::map(
+                item.payload
+                    .iter()
+                    .map(|(key, value)| (key.clone(), prop_value(value)))
+                    .collect(),
+            );
+            let origin = item
+                .origin
+                .map(|e| format!("{}", e.raw()))
+                .unwrap_or_else(|| "game".to_string());
+            self.events.publish(&item.kind, &origin, payload);
+        }
+    }
+
+    /// Propriedades persistentes de uma entidade (observação read-only).
+    pub fn props(&self, entity: ecs::EntityId) -> Option<Vec<(String, ecs::PropValue)>> {
+        self.host.props(entity)
+    }
+}

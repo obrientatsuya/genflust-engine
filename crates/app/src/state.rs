@@ -117,5 +117,31 @@ fn state_row(world: &World, entity: EntityId, full: bool) -> Vec<Value> {
         Value::s(vel),
         Value::s(asset),
     ]);
+    if full {
+        let controller = world
+            .controller(entity)
+            .map(|c| c.module.clone())
+            .unwrap_or_default();
+        let props = world
+            .props(entity)
+            .map(|p| {
+                p.0.iter()
+                    .map(|(k, v)| format!("{k}={}", prop_text(v)))
+                    .collect::<Vec<_>>()
+                    .join(",")
+            })
+            .unwrap_or_default();
+        row.push(Value::s(controller));
+        row.push(Value::s(props));
+    }
     row
+}
+
+fn prop_text(value: &ecs::PropValue) -> String {
+    match value {
+        ecs::PropValue::Bool(v) => v.to_string(),
+        ecs::PropValue::Int(v) => v.to_string(),
+        ecs::PropValue::Float(v) => v.to_string(),
+        ecs::PropValue::Str(v) => v.clone(),
+    }
 }

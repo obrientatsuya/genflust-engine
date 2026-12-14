@@ -19,8 +19,12 @@ pub type Step = Box<dyn FnMut() -> Result<(), EngineError>>;
 pub struct Tick {
     /// Coleta de input na fronteira do tick.
     pub input: Option<Step>,
+    /// Entrega de mensagens/eventos do tick anterior (antes de update).
+    pub deliver: Option<Step>,
     /// `update(dt)` do Luau + controladores ativos.
     pub update: Option<Step>,
+    /// Systems Rust habilitados (movimento/colisão/relações) em batch.
+    pub systems: Option<Step>,
     /// `draw()` do Luau (gera comandos, nunca altera a simulação — R9).
     pub draw: Option<Step>,
 }
@@ -35,7 +39,9 @@ impl Tick {
     pub fn new() -> Self {
         Self {
             input: None,
+            deliver: None,
             update: None,
+            systems: None,
             draw: None,
         }
     }
@@ -44,8 +50,16 @@ impl Tick {
         self.input = Some(f);
     }
 
+    pub fn set_deliver(&mut self, f: Step) {
+        self.deliver = Some(f);
+    }
+
     pub fn set_update(&mut self, f: Step) {
         self.update = Some(f);
+    }
+
+    pub fn set_systems(&mut self, f: Step) {
+        self.systems = Some(f);
     }
 
     pub fn set_draw(&mut self, f: Step) {
@@ -59,9 +73,17 @@ impl Tick {
             trace.push("input");
             input()?;
         }
+        if let Some(deliver) = &mut self.deliver {
+            trace.push("messages");
+            deliver()?;
+        }
         if let Some(update) = &mut self.update {
             trace.push("update");
             update()?;
+        }
+        if let Some(systems) = &mut self.systems {
+            trace.push("systems");
+            systems()?;
         }
         if let Some(draw) = &mut self.draw {
             trace.push("draw");

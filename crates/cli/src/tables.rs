@@ -24,7 +24,7 @@ pub fn entities(rows: Vec<Vec<Value>>) -> Value {
     fields(&["id", "name", "tags", "pos", "vel", "asset"], rows)
 }
 
-/// `entities_full[N]{id,gen,lifecycle,name,tags,pos,vel,asset}`.
+/// `entities_full[N]{id,gen,lifecycle,name,tags,pos,vel,asset,controller,props}`.
 pub fn entities_full(rows: Vec<Vec<Value>>) -> Value {
     fields(
         &[
@@ -36,6 +36,8 @@ pub fn entities_full(rows: Vec<Vec<Value>>) -> Value {
             "pos",
             "vel",
             "asset",
+            "controller",
+            "props",
         ],
         rows,
     )

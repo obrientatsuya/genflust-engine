@@ -1,4 +1,5 @@
 name = "bomberman"
+scene = "scenes/level1.toml"
 
 [input]
 left = ["left", "a"]

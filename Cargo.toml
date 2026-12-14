@@ -9,6 +9,7 @@ members = [
   "crates/input",
   "crates/window",
   "crates/events",
+  "crates/physics",
   "crates/contract-suite",
   "crates/script",
   "crates/fmt-toon",
@@ -33,6 +34,7 @@ assets = { path = "crates/assets" }
 input = { path = "crates/input" }
 window = { path = "crates/window" }
 events = { path = "crates/events" }
+physics = { path = "crates/physics" }
 contract-suite = { path = "crates/contract-suite" }
 script = { path = "crates/script" }
 fmt-toon = { path = "crates/fmt-toon" }
