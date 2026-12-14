@@ -44,6 +44,7 @@ fn window_mode(cli: Cli, root: &Path) -> Result<i32, EngineError> {
         let options = window::WindowOptions {
             vsync: cli.vsync,
             stats: cli.stats,
+            max_frames: cli.frames_set.then_some(cli.frames),
             ..window::WindowOptions::default()
         };
         window::desktop::run_with(Box::new(project), "Genflust", options)?;

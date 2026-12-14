@@ -35,9 +35,10 @@ Opções de pacing/medição:
 ```bash
 cargo run -p app --features desktop -- run --window --vsync on  --stats
 cargo run -p app --features desktop -- run --window --vsync off
+cargo run -p app --features desktop -- run --window --frames 180 --stats
 ```
 
-`--vsync on` limita o loop ao próximo tick (softbuffer não expõe vsync de hardware); `off` roda sem espera, ainda tickando a 60 Hz. `--stats` imprime ao fechar: `frames`, `ticks`, `dropped`, `tick_avg`, `present_avg` e `fps`.
+`--vsync on` limita o loop ao próximo tick (softbuffer não expõe vsync de hardware); `off` roda sem espera, ainda tickando a 60 Hz. `--stats` imprime ao fechar: `frames`, `ticks`, `dropped`, `tick_avg`, `present_avg` e `fps`. `--frames N` auto-fecha depois de N ticks (útil para medir sem interação).
 
 Saídas esperadas:
 

@@ -58,6 +58,8 @@ struct DesktopApp {
     stats: FrameStats,
     last_frame: Instant,
     next_redraw: Instant,
+    ticks_done: u64,
+    done: bool,
     occluded: bool,
     needs_present: bool,
     error: Option<EngineError>,
@@ -80,6 +82,8 @@ impl DesktopApp {
             stats: FrameStats::default(),
             last_frame: now,
             next_redraw: now,
+            ticks_done: 0,
+            done: false,
             occluded: false,
             needs_present: true,
             error: None,
@@ -140,6 +144,7 @@ impl DesktopApp {
         let elapsed = now.saturating_duration_since(self.last_frame);
         self.last_frame = now;
         let ticks = self.pacer.advance(elapsed);
+        self.stats.record_elapsed(elapsed);
         self.stats.record_dropped(self.pacer.dropped_last());
         if ticks == 0 && !self.needs_present {
             return Ok(());
@@ -150,23 +155,24 @@ impl DesktopApp {
             self.source.tick()?;
             self.stats.record_tick(start.elapsed());
         }
+        self.ticks_done += u64::from(ticks);
+        if self
+            .options
+            .max_frames
+            .is_some_and(|max| self.ticks_done >= max)
+        {
+            self.done = true;
+        }
 
         let start = Instant::now();
         let pixels = self.source.present(width, height)?;
         self.present(width, height, &pixels)?;
         self.stats.record_present(start.elapsed());
-        self.stats.record_frame(elapsed);
+        self.stats.record_frame();
         self.needs_present = false;
         Ok(())
     }
-
-    fn print_stats(&self) {
-        if self.options.stats {
-            eprintln!("{}", self.stats.summary());
-        }
-    }
 }
-
 impl ApplicationHandler for DesktopApp {
     fn resumed(&mut self, event_loop: &ActiveEventLoop) {
         if self.window.is_some() {
@@ -207,12 +213,15 @@ impl ApplicationHandler for DesktopApp {
     ) {
         match event {
             WindowEvent::CloseRequested => {
-                self.print_stats();
                 event_loop.exit();
             }
             WindowEvent::RedrawRequested => {
                 if let Err(e) = self.redraw() {
                     self.fail(event_loop, e);
+                    return;
+                }
+                if self.done {
+                    event_loop.exit();
                 }
             }
             WindowEvent::Resized(size) => {
@@ -262,6 +271,10 @@ impl ApplicationHandler for DesktopApp {
     }
 
     fn about_to_wait(&mut self, event_loop: &ActiveEventLoop) {
+        if self.done {
+            event_loop.exit();
+            return;
+        }
         if self.occluded {
             event_loop.set_control_flow(ControlFlow::Wait);
             return;

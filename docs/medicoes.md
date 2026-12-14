@@ -71,21 +71,32 @@ A migração de `Transform`/`Velocity`/cena e o `atan2` ficam para a física
 
 ## Janela (#108)
 
-O backend `desktop` mede `tick` e `present` com `Instant` e imprime ao fechar:
+- **Data/máquina/build:** 2026-12-13; AMD Ryzen 5 5600GT, Windows 11;
+  release com `--features desktop` e depois debug.
+- **Método:** `engine run --window --frames N --stats` em `examples/hello`
+  (janela 640×360, vsync on = limite de frame; `Instant` em volta de
+  tick/present).
+- **Reproduzir:**
+
+```bash
+cargo build -p app --features desktop --release
+cd examples/hello
+../../target/release/engine.exe run --window --frames 180 --stats
+```
+
+| Build | frames | ticks | dropped | tick_avg | present_avg | fps |
+|---|---:|---:|---:|---:|---:|---:|
+| release | 181 | 180 | 0 | 0,10 ms | 0,89 ms | 60,1 |
+| debug | 121 | 120 | 0 | 0,37 ms | 6,49 ms | 60,3 |
+
+`--stats` imprime ao fechar:
 
 ```text
 window: frames=N ticks=N dropped=N tick_avg=Xms present_avg=Yms fps=Z
 ```
 
-Reproduzir:
-
-```bash
-cargo run -p app --features desktop -- run --window --vsync on --stats
-```
-
-**Limite:** o ambiente desta sessão é headless; o mecanismo está implementado
-e testado, mas a amostra de uma janela real (vsync on/off, máquina declarada)
-fica para uma execução em desktop. `softbuffer` não controla vsync de
-hardware; `--vsync on` limita o loop ao próximo tick e `off` remove a espera.
+**Limite:** `softbuffer` não controla vsync de hardware; `--vsync on` limita o
+loop ao próximo tick e `off` remove a espera. A medição acima é Windows; Linux
+só tem o build/teste da feature no CI (headless).
 
 

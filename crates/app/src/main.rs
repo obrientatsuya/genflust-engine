@@ -26,6 +26,7 @@ fn main() -> ExitCode {
     let mut format = String::from("toon");
     let mut seed = DEFAULT_SEED;
     let mut frames = 1u64;
+    let mut frames_set = false;
     let mut out = PathBuf::from("out/screenshot.png");
     let mut window = false;
     let mut vsync = true;
@@ -57,7 +58,10 @@ fn main() -> ExitCode {
             },
             "--frames" => match args.next() {
                 Some(v) => match v.parse::<u64>() {
-                    Ok(n) if n >= 1 => frames = n,
+                    Ok(n) if n >= 1 => {
+                        frames = n;
+                        frames_set = true;
+                    }
                     _ => return usage_error(&format!("--frames inválido: {v}")),
                 },
                 None => return usage_error("--frames exige um valor"),
@@ -87,6 +91,7 @@ fn main() -> ExitCode {
         format,
         seed,
         frames,
+        frames_set,
         out,
         window,
         vsync,

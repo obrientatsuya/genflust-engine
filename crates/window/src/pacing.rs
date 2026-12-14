@@ -19,6 +19,8 @@ pub struct WindowOptions {
     pub max_catch_up: u32,
     /// Gap acima disso (sleep/suspensão) descarta o acumulado.
     pub max_gap: Duration,
+    /// Auto-fecha depois de N ticks (medição/teste); `None` = até fechar.
+    pub max_frames: Option<u64>,
 }
 
 impl Default for WindowOptions {
@@ -28,6 +30,7 @@ impl Default for WindowOptions {
             stats: false,
             max_catch_up: 4,
             max_gap: Duration::from_millis(250),
+            max_frames: None,
         }
     }
 }
@@ -110,9 +113,12 @@ pub struct FrameStats {
 }
 
 impl FrameStats {
-    pub fn record_frame(&mut self, elapsed: Duration) {
-        self.frames += 1;
+    pub fn record_elapsed(&mut self, elapsed: Duration) {
         self.elapsed_nanos += elapsed.as_nanos();
+    }
+
+    pub fn record_frame(&mut self) {
+        self.frames += 1;
     }
 
     pub fn record_tick(&mut self, elapsed: Duration) {
@@ -211,8 +217,10 @@ mod tests {
     #[test]
     fn stats_average_and_fps() {
         let mut stats = FrameStats::default();
-        stats.record_frame(Duration::from_millis(16));
-        stats.record_frame(Duration::from_millis(16));
+        stats.record_elapsed(Duration::from_millis(16));
+        stats.record_elapsed(Duration::from_millis(16));
+        stats.record_frame();
+        stats.record_frame();
         stats.record_tick(Duration::from_micros(500));
         stats.record_tick(Duration::from_micros(1500));
         stats.record_present(Duration::from_millis(2));
