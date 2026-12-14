@@ -51,7 +51,12 @@ end
             .count(),
         2
     );
-    assert!(events.iter().all(|event| event.tick <= 1));
+    assert!(
+        events
+            .iter()
+            .filter(|event| event.kind == "state_changed")
+            .all(|event| event.tick <= 1)
+    );
     std::fs::remove_dir_all(&dir).ok();
 }
 
@@ -78,4 +83,69 @@ fn observation_does_not_change_the_frame_hash() {
         "observação não pode mudar o hash (R9)"
     );
     std::fs::remove_dir_all(&dir).ok();
+}
+
+#[test]
+fn observes_run_and_check_events() {
+    let dir = scratch("check");
+    std::fs::create_dir_all(dir.join("scenes")).unwrap();
+    std::fs::write(
+        dir.join("engine.toml"),
+        "name = \"events\"\nscene = \"scenes/demo.toml\"\n",
+    )
+    .unwrap();
+    std::fs::write(
+        dir.join("scenes/demo.toml"),
+        r#"schema = 1
+[[entities]]
+key = "ghost"
+[entities.components.transform]
+x = 0
+y = 0
+[entities.components.sprite]
+asset = "ghost"
+"#,
+    )
+    .unwrap();
+    std::fs::write(dir.join("main.luau"), "function update(dt) end\n").unwrap();
+
+    let mut check_bus = events::EventBus::default();
+    let check_sub = check_bus.subscribe();
+    let (errors, missing) = app::collect_check(&dir, &mut check_bus, 42).expect("check");
+    assert!(errors.is_empty());
+    assert_eq!(missing, vec!["ghost".to_string()]);
+    let check_events = check_bus.drain(check_sub);
+    assert!(
+        check_events
+            .iter()
+            .any(|event| event.kind == "missing_asset"),
+        "asset ausente observado: {check_events:?}"
+    );
+    assert!(check_events.iter().any(|event| event.kind == "check_ok"));
+
+    let mut project = Project::build(&dir, 42).expect("projeto monta");
+    let run_sub = project.events.subscribe();
+    project.run_frames(1).expect("run");
+    let run_events = project.events.drain(run_sub);
+    assert!(run_events.iter().any(|event| event.kind == "run_started"));
+    assert!(run_events.iter().any(|event| event.kind == "run_finished"));
+    assert!(
+        run_events
+            .iter()
+            .any(|event| event.kind == "entity_spawned")
+    );
+    assert!(run_events.iter().any(|event| event.kind == "state_changed"));
+    std::fs::remove_dir_all(&dir).ok();
+
+    let bad = scratch("badcheck");
+    std::fs::write(bad.join("engine.toml"), "name = \"badcheck\"\n").unwrap();
+    std::fs::write(bad.join("main.luau"), "function update(dt) end end\n").unwrap();
+    let mut fail_bus = events::EventBus::default();
+    let fail_sub = fail_bus.subscribe();
+    let (errors, _) = app::collect_check(&bad, &mut fail_bus, 42).expect("check");
+    assert!(!errors.is_empty());
+    let fail_events = fail_bus.drain(fail_sub);
+    assert!(fail_events.iter().any(|event| event.kind == "error"));
+    assert!(fail_events.iter().any(|event| event.kind == "check_fail"));
+    std::fs::remove_dir_all(&bad).ok();
 }

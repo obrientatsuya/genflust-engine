@@ -4,9 +4,10 @@
 
 use std::path::{Path, PathBuf};
 
-use api::{EngineError, Formatter, Value};
+use api::{EngineError, EventSink, Formatter, Value};
 use cli::{Cli, Command, EngineConfig, errors_value, formatter, report_error};
 use core::DEFAULT_SEED;
+use events::EventBus;
 
 use crate::{
     Project,
@@ -78,35 +79,8 @@ fn run(cli: Cli, root: &Path, fmt: &dyn Formatter) -> Result<i32, EngineError> {
 /// `engine check`: config + cena + script + assets; falta de arte é aviso,
 /// nunca erro (placeholders são primeira classe, §4.8).
 fn check(root: &Path, fmt: &dyn Formatter) -> Result<i32, EngineError> {
-    let mut errors: Vec<EngineError> = Vec::new();
-    let mut missing: Vec<String> = Vec::new();
-
-    // 1) Assets: agrega TODOS os erros por arquivo (o runtime falha no
-    //    primeiro; aqui o diagnóstico é completo — ENG-01-17-S02).
-    errors.extend(asset_errors(root));
-
-    // 2) Config, cena e script usam o mesmo carregador/validador do runtime (R15).
-    let mut script_failed = false;
-    match Project::build(root, DEFAULT_SEED) {
-        Ok(project) => {
-            errors.extend(validate_world(&project.world.lock().expect("poisoned")));
-            missing = missing_assets(&project);
-        }
-        // E100 já foi agregado acima (todos, não só o primeiro) — evita duplicar.
-        Err(e) if e.code == "E050" => {
-            script_failed = true;
-            errors.push(e);
-        }
-        Err(e) if e.code != "E100" => errors.push(e),
-        Err(_) => {}
-    }
-
-    // 3) Typecheck estático só quando a sintaxe/compilação já passou; evita
-    //    duplicar o mesmo erro de sintaxe em E050 + E052 (#83).
-    if !script_failed {
-        errors.extend(crate::analyze::type_errors(root));
-    }
-
+    let mut events = EventBus::default();
+    let (errors, missing) = collect_check(root, &mut events, DEFAULT_SEED)?;
     if !errors.is_empty() {
         let rows = errors
             .iter()
@@ -120,14 +94,10 @@ fn check(root: &Path, fmt: &dyn Formatter) -> Result<i32, EngineError> {
                 ]
             })
             .collect();
-        // Erros vão para stderr (R13); avisos e "ok" ficam no stdout.
         eprint!("{}", fmt.format("errors", &errors_value(rows)));
         return Ok(1);
     }
-
     if !missing.is_empty() {
-        missing.sort();
-        missing.dedup();
         let rows = missing.into_iter().map(|n| vec![Value::s(n)]).collect();
         print!(
             "{}",
@@ -136,6 +106,75 @@ fn check(root: &Path, fmt: &dyn Formatter) -> Result<i32, EngineError> {
     }
     println!("check: ok");
     Ok(0)
+}
+
+/// Valida sem imprimir e publica eventos de observação (check/erro/asset).
+pub fn collect_check(
+    root: &Path,
+    events: &mut EventBus,
+    seed: u64,
+) -> Result<(Vec<EngineError>, Vec<String>), EngineError> {
+    let mut errors: Vec<EngineError> = Vec::new();
+    let mut missing: Vec<String> = Vec::new();
+
+    errors.extend(asset_errors(root));
+
+    let mut script_failed = false;
+    match Project::build(root, seed) {
+        Ok(project) => {
+            errors.extend(validate_world(&project.world.lock().expect("poisoned")));
+            let world = project.world.lock().expect("poisoned");
+            let registry = project.registry.lock().expect("poisoned");
+            missing = crate::observe::missing_assets(&world, &registry);
+        }
+        Err(e) if e.code == "E050" => {
+            script_failed = true;
+            errors.push(e);
+        }
+        Err(e) if e.code != "E100" => errors.push(e),
+        Err(_) => {}
+    }
+    if !script_failed {
+        errors.extend(crate::analyze::type_errors(root));
+    }
+
+    missing.sort();
+    missing.dedup();
+
+    for error in &errors {
+        events.emit(
+            "error",
+            Value::map(vec![
+                ("code".into(), Value::s(error.code)),
+                ("file".into(), Value::s(&error.file)),
+                ("line".into(), Value::i(error.line as i64)),
+                ("msg".into(), Value::s(&error.msg)),
+                ("fix".into(), Value::s(&error.fix)),
+            ]),
+        )?;
+    }
+    for name in &missing {
+        events.emit(
+            "missing_asset",
+            Value::map(vec![("name".into(), Value::s(name))]),
+        )?;
+    }
+    if errors.is_empty() {
+        events.emit(
+            "check_ok",
+            Value::map(vec![("missing".into(), Value::i(missing.len() as i64))]),
+        )?;
+    } else {
+        events.emit(
+            "check_fail",
+            Value::map(vec![
+                ("errors".into(), Value::i(errors.len() as i64)),
+                ("missing".into(), Value::i(missing.len() as i64)),
+            ]),
+        )?;
+    }
+
+    Ok((errors, missing))
 }
 
 /// Todos os erros de arquivo em `assets/` (não para no primeiro) — R18: o
@@ -156,17 +195,4 @@ fn asset_errors(root: &Path) -> Vec<EngineError> {
         Ok(file_errors) => file_errors,
         Err(e) => vec![e],
     }
-}
-
-/// Nomes de sprite da cena sem arte (viram placeholder, §4.8).
-fn missing_assets(project: &Project) -> Vec<String> {
-    let registry = project.registry.lock().expect("poisoned");
-    let world = project.world.lock().expect("poisoned");
-    world
-        .active()
-        .into_iter()
-        .filter_map(|e| world.sprite(e).ok())
-        .filter(|s| registry.resolve(&s.asset).is_none())
-        .map(|s| s.asset.clone())
-        .collect()
 }

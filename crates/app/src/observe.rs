@@ -5,8 +5,65 @@
 use std::collections::BTreeSet;
 
 use api::{EngineError, EventSink, Value};
+use assets::Registry;
 use ecs::World;
 use events::EventBus;
+
+pub(crate) fn missing_assets(world: &World, registry: &Registry) -> Vec<String> {
+    world
+        .active()
+        .into_iter()
+        .filter_map(|entity| world.sprite(entity).ok())
+        .filter(|sprite| registry.resolve(&sprite.asset).is_none())
+        .map(|sprite| sprite.asset.clone())
+        .collect()
+}
+
+pub(crate) fn run_started(bus: &mut EventBus, tick: u64, seed: u64, frames: u64) {
+    if !bus.has_subscribers() {
+        return;
+    }
+    bus.set_tick(tick);
+    let _ = bus.emit(
+        "run_started",
+        Value::map(vec![
+            ("seed".into(), Value::i(seed as i64)),
+            ("frames".into(), Value::i(frames as i64)),
+        ]),
+    );
+}
+
+pub(crate) fn run_finished(bus: &mut EventBus, tick: u64, frames: u64, hash: u64) {
+    if !bus.has_subscribers() {
+        return;
+    }
+    bus.set_tick(tick);
+    let _ = bus.emit(
+        "run_finished",
+        Value::map(vec![
+            ("frames".into(), Value::i(frames as i64)),
+            ("tick".into(), Value::i(tick as i64)),
+            ("hash".into(), Value::s(format!("{hash:016x}"))),
+        ]),
+    );
+}
+
+pub(crate) fn error(bus: &mut EventBus, tick: u64, error: &EngineError) {
+    if !bus.has_subscribers() {
+        return;
+    }
+    bus.set_tick(tick);
+    let _ = bus.emit(
+        "error",
+        Value::map(vec![
+            ("code".into(), Value::s(error.code)),
+            ("file".into(), Value::s(&error.file)),
+            ("line".into(), Value::i(error.line as i64)),
+            ("msg".into(), Value::s(&error.msg)),
+            ("fix".into(), Value::s(&error.fix)),
+        ]),
+    );
+}
 
 pub(crate) fn entities(
     bus: &mut EventBus,

@@ -54,6 +54,7 @@ pub struct Project {
     commands: Arc<Mutex<Vec<Command>>>,
     /// `load()` só roda uma vez, mesmo chamando `run_frames` várias vezes.
     loaded: bool,
+    seed: u64,
     /// Hash do último frame rasterizado (contrato de replay, R7).
     pub frame_hash: u64,
     /// Fases do último tick, na ordem executada (trace de um tick).
@@ -105,6 +106,7 @@ impl Project {
             raster: Raster::new(),
             commands,
             loaded: false,
+            seed,
             frame_hash: 0,
             trace: Vec::new(),
         })
@@ -113,9 +115,18 @@ impl Project {
     /// `load()` + N frames + raster + hash (contrato de replay, R7).
     /// `trace` registra as fases do último tick, na ordem executada.
     pub fn run_frames(&mut self, frames: u64) -> Result<(), EngineError> {
+        let result = self.run_inner(frames);
+        if let Err(error) = &result {
+            crate::observe::error(&mut self.events, self.clock.frame, error);
+        }
+        result
+    }
+
+    fn run_inner(&mut self, frames: u64) -> Result<(), EngineError> {
         if !self.loaded {
             self.host.call_load()?;
             self.loaded = true;
+            crate::observe::run_started(&mut self.events, self.clock.frame, self.seed, frames);
         }
         for _ in 0..frames {
             self.trace.clear();
@@ -143,6 +154,7 @@ impl Project {
             crate::observe::state_changed(&mut self.events, self.clock.frame, self.frame_hash)?;
             self.clock.advance();
         }
+        crate::observe::run_finished(&mut self.events, self.clock.frame, frames, self.frame_hash);
         Ok(())
     }
 
