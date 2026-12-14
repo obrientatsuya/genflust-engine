@@ -1,8 +1,8 @@
-# Evidências (fase 1)
+# Evidencias (fases 1 e 2)
 
 Onde está a prova de cada item da fase 1. Rode `cargo test --workspace`; fixtures golden regeneram com `GEN_FIXTURE=1`.
 
-Verificado em 2026-12-14: 150/150 testes verdes no working tree da fase 2 (147/147 no `main`), incluindo a fixture golden; `cargo fmt --check`, `clippy -D warnings`, `arch-check`, `token-budget`, `cargo test -p window --features desktop` (11/11) e `cargo check -p app --features desktop` verdes localmente (Windows) e na PR #132 (Ubuntu + Windows + Fedora).
+Verificado em 2026-12-14: 151/151 testes verdes no working tree da fase 2 (150/150 no `main`), incluindo a fixture golden; `cargo fmt --check`, `clippy -D warnings`, `arch-check`, `token-budget`, `cargo test -p window --features desktop` (11/11) e `cargo check -p app --features desktop` verdes localmente (Windows) e na PR desta sessao (Ubuntu + Windows + Fedora).
 
 | Item | Evidência |
 |---|---|
@@ -44,9 +44,18 @@ Verificado em 2026-12-14: 150/150 testes verdes no working tree da fase 2 (147/1
 | ENG-01-15 sprites/fonte | `golden.rs` (flip/blit/fora da tela/sobreposição/empate estável; PNG vs LUT); `font.rs` (fallback de glifo desconhecido); `crates/app/tests/evidence.rs::camera_does_not_change_world_or_hash` |
 | ENG-01-16 CLI/formatter | `crates/app/tests/cli.rs` (exit codes, stderr estruturado, artefatos); `crates/cli/tests/formats.rs` (roundtrip TOON↔JSON) |
 | ENG-01-10-S03 matemática | `crates/core/src/math.rs` (Q16.16, saturação, sqrt, CORDIC) + `crates/core/tests/fixed.rs` (faixa, overflow, trig, golden hash); ADR 0005 revisado |
+| ENG-01-02-S04 ponte | `crates/script/tests/bridge.rs` (roundtrip de buffer no CI + benchmark ignorado), `docs/medicoes.md` (FFI 63 ns/op, buffer 71,1 ns/op, copia 64 KiB), ADR 0006 |
 | ENG-01-17-S01 typecheck | `crates/app/src/analyze.rs` (sidecar `luau-analyze` 0.750 vendorizado, `.luaurc` com globais, E052 com arquivo/linha); `crates/app/tests/cli.rs::script_type_error_is_detected_by_check`, `missing_analyzer_is_structured_error`; `tools/luau-analyze/` (VERSION/SHA256/LICENSE) |
 | ENG-01-17-S02/S03 check | `crates/app/tests/cli.rs::check_ok_on_example`, `corrupt_asset_is_effective_error_not_silence`, `script_syntax_error_is_effective_error` |
 | ENG-01-18 headless/screenshot | `crates/app/tests/evidence.rs::screenshot_png_dimensions_and_hash_fixture` (+ `crates/app/tests/fixtures/hello_f60_seed42.txt`); `crates/app/tests/cli.rs::screenshot_writes_artifacts_where_told` |
+
+## Aceite da fase 1 (2026-12-14)
+
+- **Ciclo de vida:** `cargo test -p ecs` 11/11 e `cargo test -p app --test evidence` 15/15.
+- **Frame reproduzivel sem GPU:** `cargo test -p app --test determinism` 4/4 e `cargo test -p core --test fixed` 5/5 (+1 benchmark ignorado); fixture golden nos dois SOs.
+- **Fluxo limpo:** em `examples/hello`, `engine check`, `engine run --frames 60 --seed 42` e `engine screenshot --frames 60 --seed 42 --out out/aceite-fase1.png` sairam 0; PNG de 1258 bytes.
+- **Prototipos #7:** #8/#9/#10 fechados; #11 medido em `docs/medicoes.md` e decidido no ADR 0006 (FFI por chamada na fase 1/2; buffers na fase 6).
+- **Cobertura:** 151/151 no workspace, 11/11 desktop; CI Ubuntu + Windows + Fedora na PR.
 
 ## Aceite da fase 2 (2026-12-14)
 
@@ -62,13 +71,13 @@ Verificado em 2026-12-14: 150/150 testes verdes no working tree da fase 2 (147/1
 - **#58:** cobre pendentes e ausência de Transform; consulta de posição (`ent.pos`) ainda não existe (#59).
 - **#20 (troca de backend):** as traits de fronteira existem e a suíte roda nos dois lados; `Project` está em `app`, então trocar backend é mudar a composição do `app`, sem tocar `core`/`cli`.
 - **#21 (suíte de contrato):** `AudioSink` só tem fake; `InputSource` tem implementação real (`crates/input`) e roda a mesma suíte.
-- **#50 (Fixed):** o tipo Q16.16 e a medição existem, mas `Transform`/`Velocity`/cena ainda usam f32 e o snapshot não foi versionado; a migração entra com a física (fase 3). `atan2` também fica para lá.
+- **#50 (Fixed):** o tipo Q16.16, testes e medicao existem; a migracao de `Transform`/`Velocity`/cena e `atan2` fica para a fase 3 e nao bloqueia o aceite de #50.
 - **#83 (typecheck):** sintaxe/runtime/tipo de binding apontam `file`/`line`; `check` roda o `luau-analyze` 0.750 vendorizado e reporta `TypeError`/`SyntaxError` como E052. Lints (variável não usada etc.) ainda não falham o check. `LUAU_ANALYZE` sobrescreve o binário; plataformas não vendorizadas precisam dele. Os globais `gfx`/`ent`/`input`/`rnd` entram como `any` no `.luaurc`; assinaturas da API só serão typechecked quando o schema gerar `.d.luau` (R14).
-- **#98 input:** `InputState` headless + bindings `input.*` e ações `[input]` no `engine.toml`; mouse/foco lógicos existem em `crates/window`; o backend OS (`desktop`) e `run --window` existem; replay e amostra Linux de janela ainda faltam.
+- **#98 input:** `InputState` headless + bindings `input.*` e acoes `[input]`; backend desktop e `run --window` existem; replay coberto; falta amostra Linux de janela.
 - **#110 eventos:** o barramento cobre spawn/remoção/state/run/check/erro/asset; o consumidor real (log/Live View) entra com #06.
 - **#116 formatos:** `--format text` é humano e `toon` continua o padrão; `fmt-json::line` prepara JSONL, mas gravação/rotação de log ficam com #06.
 - **#121 state:** projeção id/nome/tags/pos/vel/asset + gen/lifecycle em `--full`; controlador/relações ainda não existem no runtime. A consulta abre um projeto novo (build + load), não uma sessão viva.
-- **#127 log:** `out/log.jsonl` opt-in, fila de 100k eventos e rotação em 1 MiB; gravação só headless (janela + `--log` retorna E107) e trilha causal explícita fica em #131.
+- **#127 log:** `out/log.jsonl` opt-in, fila de 100k eventos e rotacao em 1 MiB; gravacao so headless (janela + `--log` retorna E107); trilha causal fica para msg/evt (fase 3).
 - **#133 replay:** `run --record` grava JSONL incremental e converte para `inputs.toon`; `engine replay` reaplica antes de cada tick e exige seed/frames/hash iguais. A captura em janela compila via `FrameSource::finish`, mas o CI ainda nao abre janela; `engine record` de video (GIF/MP4) segue fora desta entrega.
 - **#139 filmstrip/ascii:** `filmstrip` exige lista crescente de frames e grava um unico PNG; `ascii` usa grade fixa 64x18. A lista `--frames` com v?rgula ? exclusiva do filmstrip (E110 em outros comandos).
 - **#144 profile/bench:** mede barrier/tick/raster/hash e o total headless; `profile` usa 120 frames e `bench` 300 por padr?o. A medi??o liga timestamps s? quando solicitada; n?o altera o hash.

@@ -6,10 +6,10 @@ Atualizado: 2026-12-13. Leia antes de começar e atualize no fim da sessão.
 
 - Fase 1 (núcleo executável) mergeada em `main` (`70f50c2`, 91/91 testes; CI Ubuntu + Windows + Fedora verde).
 - Sessão 2026-12-12/13 (pós-#95): #21 coberto por suíte compartilhada (`crates/contract-suite`) rodando contra fakes e `SoftwareRenderer`/`Registry`; #50 com `core::Fixed` Q16.16 implementado/medido; #86 medido em `docs/medicoes.md`; erros de script com `file`/`line` reais; composition root em `app`; #83 com `luau-analyze` 0.750 vendorizado. 91/91 testes; PR #96 mergeada em `main` (`70f50c2`) com CI verde (Ubuntu/Windows/Fedora).
-- Fase 2 iniciada em `eng/fase-2-input`: crate `input` com `InputState` (down/pressed/released/axis por tick), ações `[input]` no `engine.toml`, bindings Luau `input.*`, fase `input` no tick e no trace; `crates/window` com viewport escala inteira/letterbox, mouse lógico, foco, backend `winit`+`softbuffer` (`desktop`, `run --window`) e pacer 60 Hz com catch-up limitado/stats (amostra release: tick 0,10 ms, present 0,89 ms, 60,1 fps); `crates/events` com envelopes/assinantes e instrumentação de spawn/remoção/state/check/run/erro/asset; ciclo `ecs components ↔ world` removido com `component_access`; formats (`toon/json/text`, tabelas, JSONL) e `engine state` com filtros/`--full`; log JSONL opt-in (`run --log`, `engine log` com filtros); replay deterministico (`run --record` -> `inputs.toon`, `engine replay` com seed/hash); filmstrip em um PNG e ascii 64x18; profile/bench headless com hash estavel; diff de PNGs com bbox/percentual. 150/150 testes; PRs #126/#132/#138/#154/#155 mergeadas.
+- Fase 2 iniciada em `eng/fase-2-input`: crate `input` com `InputState` (down/pressed/released/axis por tick), ações `[input]` no `engine.toml`, bindings Luau `input.*`, fase `input` no tick e no trace; `crates/window` com viewport escala inteira/letterbox, mouse lógico, foco, backend `winit`+`softbuffer` (`desktop`, `run --window`) e pacer 60 Hz com catch-up limitado/stats (amostra release: tick 0,10 ms, present 0,89 ms, 60,1 fps); `crates/events` com envelopes/assinantes e instrumentação de spawn/remoção/state/check/run/erro/asset; ciclo `ecs components ↔ world` removido com `component_access`; formats (`toon/json/text`, tabelas, JSONL) e `engine state` com filtros/`--full`; log JSONL opt-in (`run --log`, `engine log` com filtros); replay deterministico (`run --record` -> `inputs.toon`, `engine replay` com seed/hash); filmstrip em um PNG e ascii 64x18; profile/bench headless com hash estavel; diff de PNGs com bbox/percentual. 151/151 testes; PRs #126/#132/#138/#154/#155/#156/#157 mergeadas.
 - Docs reconciliados no PR #93. `ENGINE_BACKLOG.toon` é o snapshot de planejamento de 2026-10-16, **não** o board.
-- Board real: GitHub issues/Projects. Fase 1 aberta: #7, #11, #47, #50, #92. Fase 2 concluida: #97/#103 (epic/aceite), #98 (input), #127/#131 (log; causal adiada para msg/evt da fase 3), #133/#139/#144/#149 (tasks fechadas). Fechadas nesta sessão: #8, #17, #21, #82, #83, #86, #99, #100, #101, #102, #105, #106, #107, #108, #109, #110, #111, #112, #113, #114, #116, #117, #118, #119, #120, #121, #122, #123, #124, #125, #128, #129, #130, #133, #134, #135, #136, #137, #139, #140, #141, #142, #143, #144, #145, #146, #147, #148, #149, #150, #151, #152, #153.
-- #9/#10 fechadas com evidência. #47/#92 seguem abertas por roll-up; #7/#11/#50 idem.
+- Board real: GitHub issues/Projects. Fase 1 fechada: #7/#11/#47/#50/#92 resolvidas. Fase 2 concluida: #97/#103 (epic/aceite), #98 (input), #127/#131 (log; causal adiada para msg/evt da fase 3), #133/#139/#144/#149 (tasks fechadas). Fechadas nesta sessão: #8, #17, #21, #82, #83, #86, #99, #100, #101, #102, #105, #106, #107, #108, #109, #110, #111, #112, #113, #114, #116, #117, #118, #119, #120, #121, #122, #123, #124, #125, #7, #11, #47, #50, #92, #128, #129, #130, #133, #134, #135, #136, #137, #139, #140, #141, #142, #143, #144, #145, #146, #147, #148, #149, #150, #151, #152, #153.
+- Fase 1 fechada: #7/#11/#47/#50/#92 com evidencia; #47/#92 eram roll-ups e agora estao resolvidos. Migracao de componentes/`atan2` (fase 3) e buffers (fase 6) seguem documentadas nos ADRs 0005/0006.
 - #19 implementado: traits de fronteira + fakes + `SoftwareRenderer`/`Registry` reais; #21 fechou o S04 com a mesma suíte nos dois lados.
 - #17 fechado: `Project`/execução saíram de `cli` para `app` (composition root); `cli` só tem modelo de comando, config e formatação. `cargo xtask arch-check` agora falha se a direção de dependência (R4) for violada.
 - #83 fechado: `engine check` roda o `luau-analyze` 0.750 vendorizado; `TypeError`/`SyntaxError` viram E052 com arquivo/linha; ausência = E026/E027. API `gfx`/`ent`/`rnd` entra como `any` até o `.d.luau` gerado pelo schema (R14).
@@ -17,7 +17,7 @@ Atualizado: 2026-12-13. Leia antes de começar e atualize no fim da sessão.
 ## Decisões vigentes
 
 - **TDD:** 1 issue = 1 teste que falha primeiro; implementação mínima; refactor; gates; PR com CI verde.
-- **Matemática:** ponto fixo **Q16.16** (i32) para a simulação (ADR 0005 revisado). `core::Fixed` implementado/medido; migração de `Transform`/`Velocity`/cena e `atan2` ficam para a física (#50/#47).
+- **Matemática:** ponto fixo **Q16.16** (i32) para a simulação (ADR 0005 revisado). `core::Fixed` implementado/medido; migração de `Transform`/`Velocity`/cena e `atan2` ficam para a física na fase 3 (#50 fechada).
 - **Arquitetura:** `api` só contratos; `app` é a composition root; núcleo não importa backend/ferramenta (R3/R4).
 - **Board:** GitHub é a fonte; `ENGINE_BACKLOG.toon` é histórico de planejamento.
 - **Ferramentas:** `luau-analyze` 0.750 é vendorizado em `tools/luau-analyze/` (sidecar; VERSION + SHA256 + LICENSE). `LUAU_ANALYZE` sobrescreve; plataforma sem binário = E026 com correção.
@@ -30,7 +30,7 @@ Atualizado: 2026-12-13. Leia antes de começar e atualize no fim da sessão.
 ## Próxima task
 
 **Fase 2:** aceita (#103); input, events, formatos, state, log, replay, filmstrip/ascii, profile/bench e diff concluidos. **Fase 3:** proximo e o jogo de referencia; #50/#11 e roll-ups seguem conforme a fase.
-**Fase 1:** restam #50 (migração de componentes/`atan2`, fase 3), #11 (ponte de buffers, fase 6) e roll-ups #7/#47/#92.
+**Fase 1:** fechada; #50 decidiu Q16.16 e #11 mediu a ponte (ADR 0006). A migracao de componentes/`atan2` fica na fase 3 e a ponte por buffers na fase 6.
 
 ## Gaps conhecidos
 
@@ -47,8 +47,8 @@ Atualizado: 2026-12-13. Leia antes de começar e atualize no fim da sessão.
 - `engine state` cobre id/nome/tags/pos/vel/asset (e gen/lifecycle em `--full`); controlador/relações ainda não existem no runtime.
 - `--format text` é humano; TOON continua a saída padrão para agente. JSONL de log ainda não grava em arquivo (helper `fmt-json::line` pronto).
 - Script: `check` roda typecheck strict via `luau-analyze` 0.750 vendorizado (E052 com `file`/`line`); lints (variável não usada etc.) ainda não falham o check. Runtime/binding também apontam linha (`crates/script/tests/errors.rs`).
-- Medição do `check` com typecheck registrada (#86/#83, `docs/medicoes.md`: mediana 24,47 ms); ponte de dados pendente (#11).
-- `core::Fixed` Q16.16 existe e tem golden hash cross-OS; `Transform`/`Velocity`/cena ainda usam f32 e o snapshot ainda não foi versionado para Fixed (#50/#47).
+- Medição do `check` com typecheck registrada (#86/#83, `docs/medicoes.md`: mediana 24,47 ms); ponte por buffers medida (#11/ADR 0006; implementacao na fase 6).
+- `core::Fixed` Q16.16 existe e tem golden hash cross-OS; `Transform`/`Velocity`/cena ainda usam f32 e o snapshot ainda nao foi versionado para Fixed (#50 fechada; migracao na fase 3).
 
 ## Verificar
 

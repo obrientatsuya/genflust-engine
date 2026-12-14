@@ -7,8 +7,9 @@ Fonte de verdade: [ENGINE_VISION2.md](../../ENGINE_VISION2.md) (`§N` = seção)
 | [0001](0001-contratos-deterministicos.md) | Tick, mutação/observação e condições de replay | Aceito ([§3.2](../../ENGINE_VISION2.md#32-fluxo-de-um-frame), [§4.3](../../ENGINE_VISION2.md#43-verificação-provar-que-funciona)) |
 | [0002](0002-superficie-publica.md) | Superfície pública inicial (~60 funções) | Aceito ([§2.2](../../ENGINE_VISION2.md#22-minimalismo), [§5](../../ENGINE_VISION2.md#5-referência-rápida-de-comandos-cli), [R16](../../AGENTS.md#1-regras-duras-violou--rejeitar-a-mudança)) |
 | [0003](0003-escopo-jogo-referencia.md) | Escopo do primeiro jogo (fase 3) | Aceito ([§9](../../ENGINE_VISION2.md#9-roadmap), [§10](../../ENGINE_VISION2.md#10-backlog-e-organização-gratuito-minimalista)) |
-| [0004](0004-decisoes-pendentes.md) | Hipóteses com experimento e critério | Em aberto (H2 decidido) |
-| [0005](0005-matematica-ponto-fixo.md) | Matemática determinística: ponto fixo I32F32 | Aceito (implementação pendente) |
+| [0004](0004-decisoes-pendentes.md) | Hipóteses com experimento e critério | Em aberto (H1/H2 decididos; H3/H4 em aberto) |
+| [0005](0005-matematica-ponto-fixo.md) | Matematica deterministica: ponto fixo Q16.16 | Aceito (nucleo implementado/medido; migracao de componentes na fase 3) |
+| [0006](0006-ponte-rust-luau.md) | Ponte Rust-Luau: FFI por chamada vs buffers | Aceito (FFI na fase 1/2; buffers na fase 6) |
 
 ## Matriz de escopo
 
@@ -23,8 +24,8 @@ Fonte de verdade: [ENGINE_VISION2.md](../../ENGINE_VISION2.md) (`§N` = seção)
 | Módulos opcionais (juice/phys/snd) não poluem a API básica nem o L0 | [§3.5](../../ENGINE_VISION2.md#35-plugins-tudo-que-quiser-carregar), [§5](../../ENGINE_VISION2.md#5-referência-rápida-de-comandos-cli) | **Contratado** |
 | Jogo de referência na fase 3, antes de plugins/editores amplos | [§9](../../ENGINE_VISION2.md#9-roadmap), [§10](../../ENGINE_VISION2.md#10-backlog-e-organização-gratuito-minimalista) | **Contratado** |
 | `scene.load`/`msg.send`/`evt.emit`/`attach`/`detach` (assinaturas finais após validar) | [§5 `[p]`](../../ENGINE_VISION2.md#5-referência-rápida-de-comandos-cli) | **Hipótese** |
-| Ponte Rust↔Luau por buffers SoA | [§3.6-A](../../ENGINE_VISION2.md#36-performance-extremamente-veloz) | **Contratado (fase 6); alternativa a provar → ADR 0004** |
-| Matemática: ponto fixo I32F32 (decisão; implementação/medição pendente) | [ADR 0005](0005-matematica-ponto-fixo.md) | **Aceito (implementação pendente)** |
+| Ponte Rust-Luau por buffers SoA | [ADR 0006](0006-ponte-rust-luau.md) | **FFI na fase 1/2; buffers contratados para a fase 6** |
+| Matematica: ponto fixo Q16.16 (nucleo implementado/medido; migracao de componentes na fase 3) | [ADR 0005](0005-matematica-ponto-fixo.md) | **Aceito** |
 | `luau-jit`/`@native` por função quente | [§3.6-B](../../ENGINE_VISION2.md#36-performance-extremamente-veloz) | **Hipótese → ADR 0004** |
 | UI do editor: egui vs dogfooding em Luau | [§6.4](../../ENGINE_VISION2.md#64-implementação) *(decisão em aberto)* | **Hipótese → ADR 0004** |
 | Múltiplos controladores; empilhamento de cenas; ossos; plugins nativos dinâmicos; networking; GPU raster; editor de cenas; tilemaps/diálogos no editor | [Fora do MVP — AGENTS §10](../../AGENTS.md#10-escopo-e-fases-9-11-13) | **Adiado** |
