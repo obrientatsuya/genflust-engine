@@ -3,7 +3,8 @@
 
 mod analyze;
 mod commands;
+mod observe;
 mod project;
 
-pub use commands::execute;
+pub use commands::{collect_check, execute};
 pub use project::Project;

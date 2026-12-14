@@ -86,6 +86,7 @@ const ALLOWED_DEPS: &[(&str, &[&str])] = &[
     ("assets", &["api", "gfx"]),
     ("input", &["api"]),
     ("window", &["api", "gfx", "input"]),
+    ("events", &["api"]),
     ("script", &["api", "ecs", "core", "gfx", "assets", "input"]),
     ("fmt-toon", &["api"]),
     ("fmt-json", &["api"]),
@@ -94,7 +95,7 @@ const ALLOWED_DEPS: &[(&str, &[&str])] = &[
     (
         "app",
         &[
-            "api", "cli", "core", "ecs", "gfx", "assets", "input", "window", "script",
+            "api", "cli", "core", "ecs", "gfx", "assets", "input", "window", "events", "script",
         ],
     ),
 ];

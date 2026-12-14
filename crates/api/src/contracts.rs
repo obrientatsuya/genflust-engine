@@ -4,7 +4,7 @@
 
 use std::path::Path;
 
-use crate::{Command, EngineError, Sprite};
+use crate::{Command, EngineError, Sprite, Value};
 
 /// Consome o command buffer de um frame e produz um framebuffer observável.
 ///
@@ -46,4 +46,10 @@ pub trait InputSource {
 pub trait AudioSink {
     fn play(&mut self, name: &str, volume: f32) -> Result<(), EngineError>;
     fn stop_all(&mut self);
+}
+
+/// Barramento de observação: recebe eventos tipados para logs/ferramentas.
+/// O barramento carimba tick e sequência; a simulação nunca lê a fila (R9).
+pub trait EventSink {
+    fn emit(&mut self, kind: &str, payload: Value) -> Result<(), EngineError>;
 }

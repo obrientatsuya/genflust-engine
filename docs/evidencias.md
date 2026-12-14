@@ -2,7 +2,7 @@
 
 Onde está a prova de cada item da fase 1. Rode `cargo test --workspace`; fixtures golden regeneram com `GEN_FIXTURE=1`.
 
-Verificado em 2026-12-13: 112/112 testes verdes no working tree da fase 2 (91/91 no `main`), incluindo a fixture golden; `cargo fmt --check`, `clippy -D warnings`, `arch-check`, `token-budget`, `cargo test -p window --features desktop` (11/11) e `cargo check -p app --features desktop` verdes localmente (Windows) e na PR #104 (Ubuntu + Windows + Fedora).
+Verificado em 2026-12-14: 121/121 testes verdes no working tree da fase 2 (112/112 no `main`), incluindo a fixture golden; `cargo fmt --check`, `clippy -D warnings`, `arch-check`, `token-budget`, `cargo test -p window --features desktop` (11/11) e `cargo check -p app --features desktop` verdes localmente (Windows) e na PR #115 (Ubuntu + Windows + Fedora).
 
 | Item | Evidência |
 |---|---|
@@ -26,7 +26,9 @@ Verificado em 2026-12-13: 112/112 testes verdes no working tree da fase 2 (91/91
 | ENG-02-01-S01/S02 input | `crates/input/src/lib.rs` (down/pressed/released/axis por tick, fila na fronteira, ações → teclas), `crates/input/tests/input_contract.rs` (mesma suíte dos fakes); `engine.toml [input]` validado em `crates/cli/src/config.rs` (E028); bindings `input.*` em `crates/script/src/bindings.rs`; `crates/app/tests/input.rs` (ações `jump`/`right` chegam ao Luau) |
 | ENG-02-02-S01 backend | `crates/window/src/desktop.rs` (winit 0.30 + softbuffer atrás da feature `desktop`; event loop, teclado→nomes canônicos, foco, resize, close); `engine run --window` em `crates/app/src/commands.rs`; build default sem a feature responde E105 |
 | ENG-02-02-S02 escala/letterbox | `crates/window/src/lib.rs` (viewport com escala inteira/letterbox, `map_mouse`, `render_scaled` nearest); `crates/app/src/project.rs::window_buffer`; `crates/app/tests/window.rs` |
-| ENG-02-02-S03/S04 pacing/suspensão | `crates/window/src/pacing.rs` (`Pacer` 60 Hz, catch-up 4, gap >250 ms descartado, `FrameStats`/`--stats`, `--vsync on|off`); oclusão/foco em `desktop.rs` limpam input e resetam o pacer; `--frames N` auto-fecha. Amostra release 180 ticks: tick 0,10 ms, present 0,89 ms, fps 60,1 (`docs/medicoes.md`) |
+| ENG-02-02-S03/S04 pacing/suspensão | `crates/window/src/pacing.rs` (`Pacer` 60 Hz, catch-up 4, gap >250 ms, `FrameStats`/`--stats`, `--vsync on|off`, `--frames N`); amostra release 180 ticks: tick 0,10 ms, present 0,89 ms, fps 60,1 (`docs/medicoes.md`) |
+| ENG-02-03-S01/S02/S04 eventos | `crates/events/src/lib.rs` (envelope kind/tick/origin/sequence/payload, assinantes com fila limitada, drop-oldest + contagem, `api::EventSink`); `crates/events` tests; `crates/app/tests/events.rs` (spawn/remoção e hash igual com/sem observador) |
+| ENG-02-03-S03 instrumentação | `crates/app/src/observe.rs` publica `entity_spawned`/`entity_removed`/`state_changed`/`run_started`/`run_finished`/`error`/`missing_asset`; `commands::collect_check` publica `check_ok`/`check_fail`/`error`/`missing_asset`; teste `crates/app/tests/events.rs::observes_run_and_check_events` |
 | ENG-02-01-S03/S04 input mouse/foco | `crates/window/src/lib.rs` (`Viewport::map_mouse`, `WindowInput::on_focus` limpa o `InputState`); testes de viewport/foco |
 | ENG-01-17-S04 latência | `docs/medicoes.md` (30 amostras release: mediana 8,60 ms sem typecheck e 24,47 ms com o analisador) |
 | ENG-01-12-S01/S02/S04 bindings | `crates/app/tests/evidence.rs::pending_kill_cancels_spawn_from_script`, `draw_cannot_mutate_world` (E016), `ent_pos_and_set_vel_roundtrip`, `pos_without_transform_is_error`, `set_vel_without_transform_is_error` |
@@ -45,7 +47,8 @@ Verificado em 2026-12-13: 112/112 testes verdes no working tree da fase 2 (91/91
 - **#60 (resolução de nomes):** placeholders são resolvidos uma vez e reusados (sem criação por frame); benchmark formal fica com o `engine profile` (fase 2).
 - **#58:** cobre pendentes e ausência de Transform; consulta de posição (`ent.pos`) ainda não existe (#59).
 - **#20 (troca de backend):** as traits de fronteira existem e a suíte roda nos dois lados; `Project` está em `app`, então trocar backend é mudar a composição do `app`, sem tocar `core`/`cli`.
-- **#21 (suíte de contrato):** `InputSource`/`AudioSink` só têm fakes porque as capacidades de input/áudio ainda não existem; a suíte roda apenas nos fakes até a fase 2.
+- **#21 (suíte de contrato):** `AudioSink` só tem fake; `InputSource` tem implementação real (`crates/input`) e roda a mesma suíte.
 - **#50 (Fixed):** o tipo Q16.16 e a medição existem, mas `Transform`/`Velocity`/cena ainda usam f32 e o snapshot não foi versionado; a migração entra com a física (fase 3). `atan2` também fica para lá.
 - **#83 (typecheck):** sintaxe/runtime/tipo de binding apontam `file`/`line`; `check` roda o `luau-analyze` 0.750 vendorizado e reporta `TypeError`/`SyntaxError` como E052. Lints (variável não usada etc.) ainda não falham o check. `LUAU_ANALYZE` sobrescreve o binário; plataformas não vendorizadas precisam dele. Os globais `gfx`/`ent`/`input`/`rnd` entram como `any` no `.luaurc`; assinaturas da API só serão typechecked quando o schema gerar `.d.luau` (R14).
 - **#98 input:** `InputState` headless + bindings `input.*` e ações `[input]` no `engine.toml`; mouse/foco lógicos existem em `crates/window`; o backend OS (`desktop`) e `run --window` existem; replay e amostra Linux de janela ainda faltam.
+- **#110 eventos:** o barramento cobre spawn/remoção/state/run/check/erro/asset; falta um consumidor real (log/Live View).

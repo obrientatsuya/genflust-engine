@@ -1,6 +1,7 @@
 //! Projeto carregado: composition root das capacidades (ENGINE_VISION2
 //! §3.3 — só o `app` conhece impls concretas; aqui elas ficam reunidas).
 
+use std::collections::BTreeSet;
 use std::path::{Path, PathBuf};
 use std::rc::Rc;
 use std::sync::{Arc, Mutex};
@@ -9,6 +10,7 @@ use api::{Command, EngineError};
 use assets::Registry;
 use core::{Clock, Rng, Scene, Tick};
 use ecs::World;
+use events::EventBus;
 use gfx::{Framebuffer, Palette, Raster};
 use input::InputState;
 use script::ScriptHost;
@@ -41,6 +43,9 @@ pub struct Project {
     pub world: Arc<Mutex<World>>,
     pub registry: Arc<Mutex<Registry>>,
     pub input: Arc<Mutex<InputState>>,
+    /// Barramento de observação (subscritores só em ferramentas; R9).
+    pub events: EventBus,
+    last_entities: BTreeSet<u64>,
     host: Rc<ScriptHost>,
     pub clock: Clock,
     tick: Tick,
@@ -49,6 +54,7 @@ pub struct Project {
     commands: Arc<Mutex<Vec<Command>>>,
     /// `load()` só roda uma vez, mesmo chamando `run_frames` várias vezes.
     loaded: bool,
+    seed: u64,
     /// Hash do último frame rasterizado (contrato de replay, R7).
     pub frame_hash: u64,
     /// Fases do último tick, na ordem executada (trace de um tick).
@@ -91,6 +97,8 @@ impl Project {
             world,
             registry,
             input,
+            events: EventBus::default(),
+            last_entities: BTreeSet::new(),
             host,
             clock: Clock::new(),
             tick,
@@ -98,6 +106,7 @@ impl Project {
             raster: Raster::new(),
             commands,
             loaded: false,
+            seed,
             frame_hash: 0,
             trace: Vec::new(),
         })
@@ -106,14 +115,32 @@ impl Project {
     /// `load()` + N frames + raster + hash (contrato de replay, R7).
     /// `trace` registra as fases do último tick, na ordem executada.
     pub fn run_frames(&mut self, frames: u64) -> Result<(), EngineError> {
+        let result = self.run_inner(frames);
+        if let Err(error) = &result {
+            crate::observe::error(&mut self.events, self.clock.frame, error);
+        }
+        result
+    }
+
+    fn run_inner(&mut self, frames: u64) -> Result<(), EngineError> {
         if !self.loaded {
             self.host.call_load()?;
             self.loaded = true;
+            crate::observe::run_started(&mut self.events, self.clock.frame, self.seed, frames);
         }
         for _ in 0..frames {
             self.trace.clear();
             self.trace.push("barrier");
             self.world.lock().expect("poisoned").barrier();
+            if self.events.has_subscribers() {
+                let world = self.world.lock().expect("poisoned");
+                crate::observe::entities(
+                    &mut self.events,
+                    &world,
+                    &mut self.last_entities,
+                    self.clock.frame,
+                )?;
+            }
             self.tick.frame(&mut self.trace)?;
             self.trace.push("raster");
             {
@@ -124,8 +151,10 @@ impl Project {
             }
             self.trace.push("hash");
             self.frame_hash = gfx::frame_hash(&self.framebuffer);
+            crate::observe::state_changed(&mut self.events, self.clock.frame, self.frame_hash)?;
             self.clock.advance();
         }
+        crate::observe::run_finished(&mut self.events, self.clock.frame, frames, self.frame_hash);
         Ok(())
     }
 

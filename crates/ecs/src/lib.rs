@@ -1,6 +1,7 @@
 //! ECS mínimo (ENGINE_VISION2 §3.7): identidade geracional, ciclo de vida
 //! com barreiras e componentes opcionais em armazenamento contíguo (SoA).
 
+mod component_access;
 mod components;
 mod entity;
 mod snapshot;
