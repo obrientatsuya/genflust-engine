@@ -17,6 +17,7 @@ pub struct Cli {
     pub out_set: bool,
     pub record: bool,
     pub replay: Option<PathBuf>,
+    pub diff: Vec<PathBuf>,
     pub window: bool,
     pub log: bool,
     pub vsync: bool,
@@ -34,6 +35,7 @@ pub enum Command {
     Ascii,
     Profile,
     Bench,
+    Diff,
     Screenshot,
     Check,
 }

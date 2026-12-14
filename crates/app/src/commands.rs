@@ -108,6 +108,12 @@ fn run(cli: Cli, root: &Path, fmt: &dyn Formatter) -> Result<i32, EngineError> {
             crate::filmstrip::run(root, cli.seed, cli.frame_list.as_deref(), &cli.out)
         }
         Command::Ascii => crate::ascii::run(root, cli.seed, cli.frame, cli.frames),
+        Command::Diff => crate::diff::run(
+            cli.diff.first().map(|path| path.as_path()),
+            cli.diff.get(1).map(|path| path.as_path()),
+            cli.out_set.then_some(cli.out.as_path()),
+            fmt,
+        ),
         Command::Profile => crate::profile::run(
             root,
             cli.seed,

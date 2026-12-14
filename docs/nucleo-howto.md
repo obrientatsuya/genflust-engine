@@ -32,6 +32,7 @@ engine filmstrip --frames 0,10,20 --out out/strip.png  # um PNG com os frames la
 engine ascii --frame 20                        # frame em texto 64x18
 engine profile --frames 120                    # ms por fase (barrier/tick/raster/hash)
 engine bench --frames 300                      # fps headless + hash final
+engine diff out/a.png out/b.png --out out/diff.png  # percentual/bbox + PNG destacado
 engine screenshot --frames 60 --seed 42 --out out/demo.png
 ```
 
@@ -105,5 +106,6 @@ O CI roda exatamente isso em ubuntu-latest + windows-latest, mais `fmt --check` 
 | `E108` | transcript de replay ausente/invalido ou seed/frames divergentes | gere com `engine run --record` e use a mesma seed |
 | `E109` | hash do replay diferente do gravado | confira seed, assets e versao do codigo; regere o transcript |
 | `E110` | frame/filmstrip invalido | use `engine filmstrip --frames 0,10,20` em ordem crescente ou `engine ascii --frame N` |
+| `E111` | diff com PNG invalido ou dimensoes diferentes | compare dois screenshots do mesmo projeto/tamanho |
 
 Onde ficam os testes: `crates/ecs/tests/world.rs` (contratos do mundo) e `crates/app/tests/determinism.rs` (mesma seed → mesmo hash).
