@@ -8,7 +8,14 @@ use api::EngineError;
 use crate::Project;
 
 /// `frames` são índices 0-based depois do tick correspondente.
-pub fn run(root: &Path, seed: u64, frames: Option<&[u64]>, out: &Path) -> Result<i32, EngineError> {
+pub fn run(
+    root: &Path,
+    seed: u64,
+    frames: Option<&[u64]>,
+    out: &Path,
+    overlay: bool,
+    select: Option<u64>,
+) -> Result<i32, EngineError> {
     let frames = frames.ok_or_else(|| {
         EngineError::new(
             "E110",
@@ -33,6 +40,9 @@ pub fn run(root: &Path, seed: u64, frames: Option<&[u64]>, out: &Path) -> Result
     let max = *frames.last().expect("frames não vazio");
 
     let mut project = Project::build(root, seed)?;
+    if overlay {
+        project.set_overlay(select);
+    }
     let mut captured: Vec<Vec<u8>> = Vec::with_capacity(frames.len());
     for frame in 0..=max {
         project.run_frames(1)?;

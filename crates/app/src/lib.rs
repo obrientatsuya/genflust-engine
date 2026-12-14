@@ -4,17 +4,21 @@
 mod analyze;
 mod ascii;
 mod capture;
+mod check;
 mod commands;
 mod diff;
 mod filmstrip;
 mod log;
 mod observe;
+mod overlay;
 mod profile;
 mod project;
+mod project_io;
 mod project_mount;
 mod replay;
 mod replay_format;
 mod state;
 
-pub use commands::{collect_check, execute};
+pub use check::collect_check;
+pub use commands::execute;
 pub use project::Project;

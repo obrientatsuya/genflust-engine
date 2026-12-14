@@ -59,6 +59,8 @@ pub struct Project {
     capture: Option<crate::capture::Capture>,
     /// Medição opt-in de fases (`engine profile`); desligada não chama clock.
     profile: Option<crate::profile::Profile>,
+    /// Overlay de depuração opt-in (`--overlay`).
+    overlay: Option<crate::overlay::Overlay>,
     /// `load()` só roda uma vez, mesmo chamando `run_frames` várias vezes.
     loaded: bool,
     seed: u64,
@@ -114,6 +116,7 @@ impl Project {
             commands,
             capture: None,
             profile: None,
+            overlay: None,
             loaded: false,
             seed,
             frame_hash: 0,
@@ -155,6 +158,11 @@ impl Project {
             let t1 = profiling.then(Instant::now);
             self.tick.frame(&mut self.trace)?;
             let t2 = profiling.then(Instant::now);
+            if let Some(overlay) = self.overlay {
+                let world = self.world.lock().expect("poisoned");
+                let mut commands = self.commands.lock().expect("poisoned");
+                crate::overlay::append(&mut commands, &world, self.clock.frame, overlay);
+            }
             self.trace.push("raster");
             {
                 let commands = self.commands.lock().expect("poisoned");
@@ -220,6 +228,11 @@ impl Project {
         self.profile.take()
     }
 
+    /// Liga o overlay de depuração; `selected` destaca um handle bruto.
+    pub fn set_overlay(&mut self, selected: Option<u64>) {
+        self.overlay = Some(crate::overlay::Overlay { selected });
+    }
+
     /// Enfileira uma transição para a próxima fronteira (replay/testes).
     pub fn queue_input(&mut self, key: &str, down: bool) {
         self.input.lock().expect("poisoned").queue(key, down);
@@ -250,27 +263,6 @@ impl Project {
             })?;
         }
         gfx::write_png(&self.framebuffer, &self.palette, out)
-    }
-
-    /// Expande o frame atual para o buffer RGBA `0x00RRGGBB` da janela
-    /// (escala inteira + letterbox). O backend só apresenta; a rasterização
-    /// continua neste framebuffer indexado (R9).
-    pub fn window_buffer(&self, window_w: u32, window_h: u32) -> Result<Vec<u32>, EngineError> {
-        let viewport = window::Viewport::fit(
-            window_w,
-            window_h,
-            self.framebuffer.width as u32,
-            self.framebuffer.height as u32,
-        );
-        window::render_scaled(
-            self.framebuffer.pixels(),
-            self.framebuffer.width as u32,
-            self.framebuffer.height as u32,
-            &self.palette,
-            window_w,
-            window_h,
-            viewport,
-        )
     }
 }
 
