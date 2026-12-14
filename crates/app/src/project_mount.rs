@@ -84,10 +84,11 @@ pub(crate) fn wire_tick(
     {
         let world = world.clone();
         let bus = bus.clone();
+        let mut physics = physics::Physics::new();
         tick.set_systems(Box::new(move || {
             let mut world = world.lock().expect("poisoned");
             let mut bus = bus.lock().expect("poisoned");
-            physics::step_default(&mut world, &mut bus)?;
+            physics.step_default(&mut world, &mut bus)?;
             world.apply_hierarchy();
             Ok(())
         }));
