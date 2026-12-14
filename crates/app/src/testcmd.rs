@@ -27,6 +27,26 @@ pub fn run(
     out: &Path,
 ) -> Result<i32, EngineError> {
     let failures = collect(root, specs, frames, Some(out))?;
+    let total = if specs.is_empty() {
+        scenario_count(root)
+    } else {
+        specs.len() as u64
+    };
+    let passed = total.saturating_sub(failures.len() as u64);
+    let _ = crate::journal::record_test(root, passed, total, &failures);
+    if !failures.is_empty() {
+        let errors: Vec<EngineError> = failures
+            .iter()
+            .map(|f| {
+                EngineError::new(
+                    "TEST",
+                    format!("{}: expected {} actual {}", f.test, f.expected, f.actual),
+                    "ajuste comportamento ou expectativa",
+                )
+            })
+            .collect();
+        crate::telemetry::record_error(root, &errors);
+    }
     if failures.is_empty() {
         println!("test: ok");
         return Ok(0);
@@ -80,6 +100,20 @@ pub fn collect(
         }
     }
     Ok(failures)
+}
+
+/// Total de testes do projeto: cenários em `tests/*.luau` ou 1 smoke.
+pub fn scenario_count(root: &Path) -> u64 {
+    let dir = root.join("tests");
+    let count = std::fs::read_dir(dir)
+        .map(|entries| {
+            entries
+                .flatten()
+                .filter(|e| e.path().extension().is_some_and(|ext| ext == "luau"))
+                .count() as u64
+        })
+        .unwrap_or(0);
+    count.max(1)
 }
 
 /// Cenários `tests/*.luau`: cada arquivo roda em um projeto/sandbox novo.

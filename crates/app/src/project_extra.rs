@@ -26,6 +26,11 @@ impl Project {
         let (code_hash, assets_hash) = crate::fingerprint::project_hashes(self.root_path());
         self.code_hash = code_hash;
         self.assets_hash = assets_hash;
+        self.events.publish(
+            "reload",
+            "engine",
+            Value::map(vec![("ok".into(), Value::Bool(true))]),
+        );
         Ok(())
     }
 

@@ -41,14 +41,26 @@ pub fn run(
 ) -> Result<i32, EngineError> {
     let mut project = Project::build(root, seed)?;
     project.run_frames(if frames_set { frames } else { 1 })?;
-    let causes = diagnose(&project, root, query)?;
+    let table = collect_value(&project, root, query)?;
+    print!("{}", fmt.format("why", &table));
+    Ok(0)
+}
+
+/// Valor estruturado de `why` (reutilizado pela tool MCP sem imprimir).
+pub(crate) fn collect_value(
+    project: &Project,
+    root: &Path,
+    query: &str,
+) -> Result<Value, EngineError> {
+    let causes = diagnose(project, root, query)?;
     let rows: Vec<Vec<Value>> = causes
         .iter()
         .map(|c| vec![Value::s(&c.cause), Value::s(&c.evidence), Value::s(&c.fix)])
         .collect();
-    let table = Value::table(vec!["cause".into(), "evidence".into(), "fix".into()], rows);
-    print!("{}", fmt.format("why", &table));
-    Ok(0)
+    Ok(Value::table(
+        vec!["cause".into(), "evidence".into(), "fix".into()],
+        rows,
+    ))
 }
 
 fn diagnose(project: &Project, root: &Path, query: &str) -> Result<Vec<Cause>, EngineError> {

@@ -1,0 +1,12 @@
+[package]
+name = "live"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+
+[dependencies]
+api = { workspace = true }
+events = { workspace = true }
+gfx = { workspace = true }
+serde = { workspace = true }
+toml = { workspace = true }

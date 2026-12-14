@@ -44,6 +44,19 @@ pub struct Cli {
     pub timeout_ms: Option<u64>,
     /// `engine api --emit api|d.luau|editor|docs`.
     pub emit: Option<String>,
+    /// Orçamento de saída em tokens (padrão 500; `--full` desliga).
+    pub budget: usize,
+    pub budget_set: bool,
+    /// Delta `--since last` (state/log).
+    pub since: bool,
+    /// Página 1-based de saída truncada.
+    pub page: usize,
+    /// `engine live --theme <tema>` e `--calm`.
+    pub theme: Option<String>,
+    pub calm: bool,
+    /// `engine telemetry on|off|export` / `engine mcp install <agente>`.
+    pub action: Option<String>,
+    pub action_arg: Option<String>,
     pub command: Command,
 }
 
@@ -71,4 +84,13 @@ pub enum Command {
     Playtest,
     Why,
     Plugin,
+    Map,
+    Status,
+    Resume,
+    Docs,
+    Examples,
+    Search,
+    Telemetry,
+    Mcp,
+    Live,
 }

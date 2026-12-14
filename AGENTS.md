@@ -2,7 +2,7 @@
 
 Rust core + Luau, pixel art 2D, CLI-first, agent-first. Regras para quem contribui (humano ou agente) no repositório **da engine**. Fonte de verdade: [ENGINE_VISION2.md](ENGINE_VISION2.md) (`§N` = seção); em conflito, o doc vence. Projetos de jogo têm outro `AGENTS.md` (<1k tokens, gerado por `engine new`).
 
-**Status:** fase 1 e 2 implementadas e verificadas (`main`); fase 3 concluída (Bomberman, controladores, msg/evt, cenas, física, `test`/`cycle`/`new`); fase 4 em planejamento. Itens *(proposta)* não são contrato: validar no jogo de referência antes de congelar. Não inventar API, flag, comando ou formato fora do doc; na dúvida, registrar a pergunta na task em vez de decidir sozinho.
+**Status:** fases 1–5 implementadas e verificadas (`main`/`eng/fase-5`): núcleo, ferramentas, Bomberman/controladores/cenas/física, contratos/diagnóstico/módulos e contexto/MCP/Live View MVP. Itens *(proposta)* não são contrato: validar no jogo de referência antes de congelar. Não inventar API, flag, comando ou formato fora do doc; na dúvida, registrar a pergunta na task em vez de decidir sozinho.
 
 **Handoff:** leia [docs/estado.md](docs/estado.md) antes de começar e atualize no fim da sessão; protocolo em [docs/agentes.md](docs/agentes.md).
 

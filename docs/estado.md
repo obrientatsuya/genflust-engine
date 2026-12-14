@@ -13,7 +13,7 @@ Atualizado: 2026-12-14. Leia antes de começar e atualize no fim da sessão.
 - Fase 3 concluida (2026-12-14): Bomberman jogavel com cena TOML, presets, controladores, mensagens/eventos de proximo tick, attach/detach, troca de cena, `physics` (AABB/sweep/contatos), `engine test`/`cycle`/`new`/`snapshot`, Q16.16 em componentes/cena/snapshot/fisica e rollback completo. Issues #165-#226 fechadas; evidencias em `docs/fase3.md`. Arte final dispensada pelo dono; placeholders aceitos.
 - Fase 1 fechada: #7/#11/#47/#50/#92 com evidencia; #47/#92 eram roll-ups e agora estao resolvidos. Migracao de componentes/`atan2` segue documentada no ADR 0005; ponte por buffers (fase 6) no ADR 0006.
 - Fase 4 concluida (2026-12-14): schema Rust unico (`crates/schema`: `.d.luau`, docs, editor, `engine api`), check completo + lints E060-E066 + sugestoes/data graph, sessao local (`Session`/`LocalServer` JSONL loopback), hot reload/eval/`engine dev`, snapshot atomico com checksum/identidade/input/retencao, `engine rewind`, invariantes `invariants.toml`, `engine playtest`, crate `registry` (deps/versoes/features), plugins Luau (`plugin.toml`, add/rm/list/info, fs none|project, opcional/obrigatorio), `engine why`, golden matrix Linux+Windows, arch-check com R2/ciclos/API budget/CI e checkpoint Git isolado em `engine/auto`. Evidencias em `docs/fase4.md`; issues #228-#300 fechadas.
-- Auditoria 2026-12-14 (fase 4): fase 4 fechada; fases 5-11 seguem abertas; `ENGINE_BACKLOG.toon` continua snapshot historico de planejamento.
+- Fase 5 concluida (2026-12-14, branch `eng/fase-5`): contexto e Live View MVP — `engine docs/examples/search` (L1/L2 + exemplos executaveis com `--expect`), `--budget`/`--full`/`--page` + delta `state/log --since last`, `engine map/status/resume` com diario `out/session.jsonl` + fingerprint, `cargo xtask token-budget` medindo o CLI real (llms 1711/3000; cycle ok 3/10, fail 30/200; estado 413/500; map 39/300; resume 82/400; erro 42/150), crate `mcp` + `engine mcp` stdio JSON-RPC e `mcp install claude-code|cursor|codex`, crate `live` + `engine live --theme/--calm` (feed/feedback de check/test/reload, moldura que nao cobre o jogo), telemetria local opt-in `engine telemetry on|off|export`, plugins ativos em resources/L0 + `[[tool]]` no manifest. Evidencias em `docs/fase5.md`; testes `phase5_context.rs`/`phase5_runtime.rs` e `crates/live`/`crates/mcp`. Auditoria 2026-12-14 (fase 4) registrou fases 5-11 abertas; `ENGINE_BACKLOG.toon` continua snapshot historico de planejamento.
 - #19 implementado: traits de fronteira + fakes + `SoftwareRenderer`/`Registry` reais; #21 fechou o S04 com a mesma suíte nos dois lados.
 - #17 fechado: `Project`/execução saíram de `cli` para `app` (composition root); `cli` só tem modelo de comando, config e formatação. `cargo xtask arch-check` agora falha se a direção de dependência (R4) for violada.
 - #83 fechado: `engine check` roda o `luau-analyze` 0.750 vendorizado; `TypeError`/`SyntaxError` viram E052 com arquivo/linha; ausência = E026/E027. API `gfx`/`ent`/`rnd` entra como `any` até o `.d.luau` gerado pelo schema (R14).
@@ -40,12 +40,16 @@ Atualizado: 2026-12-14. Leia antes de começar e atualize no fim da sessão.
 - **Invariantes/playtest:** `invariants.toml` com parser seguro próprio (`ent.count('tag')`, caminhos, from/to/every; máx 64; E124/E125) rodando em run/test/cycle/playtest; `engine playtest` gera inputs determinísticos, detecta crash/invariant/nan/entity_leak/softlock/timeout e grava repro `out/playtest.toon` reproduzível por `engine replay`.
 - **Módulos/plugins/why:** `crates/registry` resolve capacidades/versões/features (E024/E025/E080/E081/E082); plugins em `plugins/<nome>/plugin.toml` (schema/version/api/requires/entry/fs/optional/l0), topologia E094/E095, permissão `fs none|project` via `project.read`, falha obrigatória E092/opcional desativada; CLI `engine plugin add|rm|list|info`; `engine why` cobre invisível/sem movimento/mensagem/evento/relação/áudio (causas ranqueadas + fix).
 - **Determinismo/arquitetura/Git:** `Project::state_hash` canônico; fixture única `tests/fixtures/fase4_matrix.txt` (Linux+Windows, regen `GEN_FIXTURE=1`); `arch-check` valida R1/R2/R4/ciclos/membros/API≤60 e exclui `// @generated`; `cycle` cria checkpoint em `engine/auto` via index temporário (opt-out `[auto] checkpoint=false` ou `ENGINE_AUTO_CHECKPOINT=0`, só quando raiz do projeto é raiz Git, lock `.git/engine-auto.lock`, diagnóstico de conflito/branch ocupada).
+- **Contexto/orçamento (fase 5):** `BudgetFormatter` envolve todo Formatter do CLI; estimativa determinística bytes/4; padrão 500 tokens (`map` 300, `resume` 400), `--full` desliga, `--page N` pagina e o rodapé é encodado (`truncated/remaining/cursor/hint "+N itens (--full ou --page N)"`). `state --since last` usa `out/state_last.json` (new/changed/removed); `log --since last` usa `out/log.cursor` e linhas novas (rotação recomeça). `engine map` lista path/lines/exports (Luau só funções); `status` é 1 linha; `resume` lê `out/session.jsonl` + fingerprints (`out/session_files.json`); tarefa via `engine.toml task`, `TASK.md` ou `ENGINE_TASK`.
+- **Docs/exemplos (fase 5):** `engine docs`/`examples`/`search` derivam do `SchemaRegistry` (R14) e do catálogo `context_data::EXAMPLES`; todo exemplo roda com `engine test --expect`; `docs plugins`/`docs plugin <nome>` mostra L0 de plugins ativos.
+- **MCP/Live/telemetria (fase 5):** crate `mcp` (JSON-RPC stdio, ≤8 tools, descrição <100 chars, `readOnlyHint`/`destructiveHint`, `budget` trunca com `truncated: true`+`cursor`, resources `engine://llms.txt|AGENTS.md|api` + `plugin://<nome>/l0`, prompts `new-game`/`fix-failing-test`/`add-juice`, `engine mcp install` claude-code/cursor/codex); backend no `app` usa `Session` persistente para `eval`/`observe`/`snapshot`. `[[tool]]` opcional em `plugin.toml` expõe tool só com plugin ativo. crate `live` assina `events::EventBus` (cores fixas ok=11/error=8/change=10/new=12, efeitos ≤400ms, feed 8, `--calm` ≤160ms sem shake, moldura 1px, temas TOML/builtin); `engine live` junta check/test/reload/file_changed. Telemetria opt-in em `[telemetry] enabled` + `out/telemetry.jsonl`, export TOON determinístico, sem envio.
 
 ## Próxima task
 
 **Fase 3:** concluida; aceite em `docs/fase3.md` e `docs/evidencias.md`. Bomberman usa cena, presets, controladores, msg/evt, attach/detach, `physics`, `test`/`cycle`/`new`.
 **Fase 4:** concluida; aceite em `docs/fase4.md` e `docs/evidencias.md` (schema/check+lints, why, sessão/hot reload/eval/dev, snapshots/rewind/invariantes/playtest, registry/plugins, goldens Linux+Windows, arch-check/checkpoint Git).
-**Próxima:** fase 5 (contexto e Live View MVP: docs/exemplos gerados, `--budget`/delta, `map`/`status`/`resume`, `xtask token-budget` completo, MCP MVP, feed visual de reload/check/test, telemetria local opt-in).
+**Fase 5:** concluida; aceite em `docs/fase5.md` (contexto `docs/examples/search`, orçamento/delta, `map/status/resume`, `xtask token-budget` real, MCP MVP, Live View MVP, telemetria local, plugins ativos/L0).
+**Próxima:** fase 6 (juice/áudio opcionais, sidecars TOML, `art todo`, kits, `scaffold`, `new --template`, ponte por buffers, GC com orçamento, `perf-budget`).
 
 ## Gaps conhecidos
 
@@ -63,7 +67,8 @@ Atualizado: 2026-12-14. Leia antes de começar e atualize no fim da sessão.
 - `engine state` cobre id/nome/tags/pos/vel/asset (e gen/lifecycle/controlador/props em `--full`); relações ainda não aparecem na projeção.
 - `--format text` é humano; TOON continua a saída padrão para agente. JSONL de log ainda não grava em arquivo (helper `fmt-json::line` pronto).
 - Script: `check` roda typecheck strict via `luau-analyze` 0.750 vendorizado (E052 com `file`/`line`) em `main.luau` + `controllers/` e lints estáticos E060-E066 com `fix`; `LocalUnused` do analisador não falha o check (E065 removido; lints de agente são E060-E066). Runtime/binding também apontam linha (`crates/script/tests/errors.rs`). `.d.luau` gerado usa sintaxe `declare` para luau-lsp (analyzer 0.750 não tem `--definitions`; `.luaurc` mantém globais).
-- Fase 4 declarada: áudio só preparado em `why no-sound` (fase 6); sessão local exposta por API Rust (`Session`/`LocalServer`) sem wrapper MCP ainda (fase 5); plugins executam `init.luau` em sandbox com bindings e `project.read` (registro de tools L0/MCP na fase 5); snapshot cobre estado persistente do núcleo (`ent.get/set`/`scene.set`), não locais de topo do Luau; checkpoint Git só quando raiz do projeto = raiz Git.
+- Fase 4 declarada: áudio só preparado em `why no-sound` (fase 6); sessão local exposta por API Rust (`Session`/`LocalServer`) e agora também via `engine mcp` stdio; plugins executam `init.luau` em sandbox com bindings e `project.read`, L0/tools MCP ativas via manifest `[[tool]]` (entry roda em sandbox de eval do projeto; `project.read` em tool fica para o contrato completo da fase 9); snapshot cobre estado persistente do núcleo (`ent.get/set`/`scene.set`), não locais de topo do Luau; checkpoint Git só quando raiz do projeto = raiz Git.
+- Fase 5 declarada: Live View MVP é headless/modelo de feed+efeitos+moldura (painel lateral/timeline/som/time-lapse completos ficam na fase 8); MCP retorna caminho de PNG/PNG mosaico para screenshot/filmstrip em vez de imagem inline; `docs/examples` catálogo curado em Rust; orçamento estimado bytes/4; `--since last` só state/log; telemetria só local (`out/telemetry.jsonl`); code mode/headers Content-Length do MCP ficam para a fase 9.
 - Medição do `check` com typecheck registrada (#86/#83, `docs/medicoes.md`: mediana 24,47 ms); ponte por buffers medida (#11/ADR 0006; implementacao na fase 6).
 - `core::Fixed` Q16.16 tem golden hash cross-OS e agora cobre `Transform`/`Velocity`/cena/snapshot/fisica; restam apenas APIs de borda em f32 f64 (Luau/render).
 
@@ -95,6 +100,17 @@ cd examples/bomberman
 ../../target/debug/engine.exe api --emit d.luau --out out/engine.d.luau
 ../../target/debug/engine.exe eval "return 1+1"
 ../../target/debug/engine.exe dev --frames 5
+../../target/debug/engine.exe map
+../../target/debug/engine.exe status
+../../target/debug/engine.exe resume
+../../target/debug/engine.exe docs gfx.spr
+../../target/debug/engine.exe examples movement
+../../target/debug/engine.exe search "screen shake"
+../../target/debug/engine.exe state --since last --budget 200
+../../target/debug/engine.exe telemetry on
+../../target/debug/engine.exe telemetry export
+../../target/debug/engine.exe live --frames 2 --calm --theme neon
+../../target/debug/engine.exe mcp install claude-code
 ```
 
 Janela (manual, requer a feature):

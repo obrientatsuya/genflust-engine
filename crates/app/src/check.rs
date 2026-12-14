@@ -18,6 +18,8 @@ use crate::{
 pub fn run(root: &Path, fmt: &dyn Formatter) -> Result<i32, EngineError> {
     let mut events = EventBus::default();
     let (errors, missing) = collect_check(root, &mut events, DEFAULT_SEED)?;
+    let _ = crate::journal::record_check(root, &errors);
+    crate::telemetry::record_error(root, &errors);
     if !errors.is_empty() {
         let rows = errors
             .iter()

@@ -1,4 +1,6 @@
-//! `engine state`: projeção somente-leitura do mundo (ENGINE_VISION2 §4.2).
+//! `engine state`: projeção somente-leitura do mundo (ENGINE_VISION2 §4.2),
+//! com filtros `tag:`/`name:`/`id:` e delta `--since last` persistido em
+//! `out/state_last.json` (sem timestamps; determinístico).
 
 use std::path::Path;
 
@@ -8,14 +10,41 @@ use ecs::{EntityId, World};
 
 use crate::Project;
 
-/// `engine state`: projeção somente-leitura do mundo (ENGINE_VISION2 §4.2).
 pub(crate) fn run(
     root: &Path,
     fmt: &dyn Formatter,
     filter: Option<&str>,
     full: bool,
+    since: bool,
 ) -> Result<i32, EngineError> {
     let mut project = Project::build(root, DEFAULT_SEED)?;
+    project.run_frames(0)?;
+    let world = project.world.lock().expect("poisoned");
+    let ids = select_entities(&world, filter)?;
+    let rows: Vec<Vec<Value>> = ids
+        .iter()
+        .map(|entity| state_row(&world, *entity, full))
+        .collect();
+    if since {
+        return since::since_output(root, fmt, &world, &ids, &rows);
+    }
+    let table = if full {
+        cli::tables::entities_full(rows.clone())
+    } else {
+        cli::tables::entities(rows.clone())
+    };
+    since::save_baseline(root, &world, &ids)?;
+    print!("{}", fmt.format("state", &table));
+    Ok(0)
+}
+
+pub(crate) fn value(
+    root: &Path,
+    seed: u64,
+    filter: Option<&str>,
+    full: bool,
+) -> Result<Value, EngineError> {
+    let mut project = Project::build(root, seed)?;
     project.run_frames(0)?;
     let world = project.world.lock().expect("poisoned");
     let ids = select_entities(&world, filter)?;
@@ -23,15 +52,15 @@ pub(crate) fn run(
         .iter()
         .map(|entity| state_row(&world, *entity, full))
         .collect();
-    let table = if full {
+    Ok(if full {
         cli::tables::entities_full(rows)
     } else {
         cli::tables::entities(rows)
-    };
-    print!("{}", fmt.format("state", &table));
-    Ok(0)
+    })
 }
 
+#[path = "state_since.rs"]
+mod since;
 fn select_entities(world: &World, filter: Option<&str>) -> Result<Vec<EntityId>, EngineError> {
     let Some(filter) = filter else {
         return Ok(world.active());

@@ -16,6 +16,16 @@ pub fn run(root: &Path, fmt: &dyn Formatter, specs: &[String], frames: u64) -> i
         Err(e) => return cli::report_error(&e, fmt),
     };
     if !errors.is_empty() {
+        let _ = crate::journal::record_cycle(
+            root,
+            false,
+            &errors,
+            0,
+            crate::testcmd::scenario_count(root),
+            &[],
+        );
+        crate::telemetry::record_error(root, &errors);
+        crate::telemetry::record_cycle(root, false, errors.len() as u64);
         let rows = errors
             .iter()
             .map(|e| {
@@ -33,6 +43,9 @@ pub fn run(root: &Path, fmt: &dyn Formatter, specs: &[String], frames: u64) -> i
     }
     match crate::testcmd::collect(root, specs, frames, Some(Path::new("out/cycle.png"))) {
         Ok(failures) if failures.is_empty() => {
+            let total = crate::testcmd::scenario_count(root);
+            let _ = crate::journal::record_cycle(root, true, &[], total, total, &[]);
+            crate::telemetry::record_cycle(root, true, 0);
             println!("cycle: ok");
             let enabled = cli::EngineConfig::load(root)
                 .map(|c| c.auto.checkpoint)
@@ -53,6 +66,25 @@ pub fn run(root: &Path, fmt: &dyn Formatter, specs: &[String], frames: u64) -> i
             0
         }
         Ok(failures) => {
+            let total = if specs.is_empty() {
+                crate::testcmd::scenario_count(root)
+            } else {
+                specs.len() as u64
+            };
+            let passed = total.saturating_sub(failures.len() as u64);
+            let _ = crate::journal::record_cycle(root, false, &[], passed, total, &failures);
+            let errors: Vec<api::EngineError> = failures
+                .iter()
+                .map(|f| {
+                    api::EngineError::new(
+                        "TEST",
+                        format!("{}: expected {} actual {}", f.test, f.expected, f.actual),
+                        "ajuste comportamento ou expectativa",
+                    )
+                })
+                .collect();
+            crate::telemetry::record_error(root, &errors);
+            crate::telemetry::record_cycle(root, false, failures.len() as u64);
             crate::testcmd::print_failures(&failures, fmt);
             1
         }

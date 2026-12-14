@@ -31,16 +31,22 @@ end
 const AGENTS: &str = r#"# AGENTS.md — projeto de jogo
 
 Engine CLI-first: rode `engine cycle` antes de cada mudança.
+Contexto curto: `engine status`, `engine resume`, `engine map`; dúvida: `engine why`.
+Docs sob demanda: `engine docs <módulo|função>`, `engine examples <tema>`, `engine search "<intenção>"`.
+Saída é TOON (`chave: valor`, `nome[N]{campos}:` + linhas); use `--format json` se precisar.
 `main.luau` tem `load/update(dt)/draw`; `engine.toml` tem nome, input e cena.
 Use placeholders de arte por nome (`gfx.spr("player")`); pixels finais são humanos.
 Não edite `out/`; `engine check` aponta arquivo/linha e correção.
 "#;
 
 const LLMS: &str = r#"# llms.txt — L0 do projeto
-Comandos: `engine check`, `engine run --frames N`, `engine cycle`, `engine screenshot --out out/shot.png`, `engine state`.
 Loop: `load()`, `update(dt)`, `draw()`; `draw` só emite `gfx.*`.
+Comandos: `engine check`, `engine cycle`, `engine test`, `engine run --frames N`, `engine state`, `engine screenshot --out out/shot.png`.
+Contexto: `engine map`, `engine status`, `engine resume`, `engine docs <módulo>`, `engine examples <tema>`, `engine search "intenção"`.
+Orçamento: `--budget N` (padrão 500), `--full`, `--page N`; delta `state --since last`.
+TOON: `chave: valor`; listas `nome[N]{campos}:` + 1 linha por item.
 Input: `input.down/pressed/released/axis` com ações do `engine.toml [input]`.
-Entidades: `ent.new(tag,x,y)`, `ent.each(tag)`, `ent.pos`, `ent.set_vel`, `ent.kill`.
+Entidades: `ent.new(tag,x,y)`, `ent.each(tag)`, `ent.pos`, `ent.set_pos`, `ent.set_vel`, `ent.kill`.
 Mensagens/eventos: `msg.send(e,"name",{...})`, `evt.emit("name",{...})` (próximo tick).
 Física: `phys.overlap(a,b)`, `phys.sweep(e,dx,dy)`.
 Teste: `engine test --expect "player.pos.x>0 @frame 10"`.

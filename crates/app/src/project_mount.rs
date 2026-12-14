@@ -20,12 +20,12 @@ use crate::project::project_path;
 /// Capacidades opcionais compiladas neste binário (features Cargo).
 #[cfg(feature = "desktop")]
 pub(crate) fn available_features() -> Vec<&'static str> {
-    vec!["window"]
+    vec!["window", "mcp", "live"]
 }
 
 #[cfg(not(feature = "desktop"))]
 pub(crate) fn available_features() -> Vec<&'static str> {
-    Vec::new()
+    vec!["mcp", "live"]
 }
 
 /// Carrega a cena (se houver) ANTES do primeiro tick; sem cena = implícita.

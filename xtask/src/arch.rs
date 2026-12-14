@@ -46,13 +46,15 @@ pub const ALLOWED_DEPS: &[(&str, &[&str])] = &[
     ("fmt-toon", &["api"]),
     ("fmt-json", &["api"]),
     ("fmt-text", &["api"]),
+    ("live", &["api", "events", "gfx"]),
+    ("mcp", &["api", "fmt-toon"]),
     ("contract-suite", &["api"]),
     ("cli", &["api", "fmt-toon", "fmt-json", "fmt-text"]),
     (
         "app",
         &[
             "api", "schema", "registry", "cli", "core", "ecs", "gfx", "assets", "input", "window",
-            "events", "physics", "fmt-json", "fmt-toon", "script",
+            "events", "physics", "fmt-json", "fmt-toon", "script", "live", "mcp",
         ],
     ),
 ];

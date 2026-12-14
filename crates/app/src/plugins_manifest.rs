@@ -51,6 +51,19 @@ pub struct PluginManifest {
     pub optional: bool,
     #[serde(default)]
     pub l0: Option<String>,
+    /// Tools MCP opcionais registradas pelo plugin (`[[tool]]`, só com plugin ativo).
+    #[serde(default, rename = "tool", alias = "tools")]
+    pub tools: Vec<PluginToolEntry>,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+pub struct PluginToolEntry {
+    pub name: String,
+    pub description: String,
+    #[serde(default)]
+    pub category: Option<String>,
+    #[serde(default)]
+    pub entry: Option<String>,
 }
 
 /// Lê todos os manifests instalados (`plugins/<name>/plugin.toml`).
@@ -199,6 +212,36 @@ pub fn validate_manifest(
             "crie o arquivo l0 declarado ou remova o campo",
         )
         .at(&file, 0));
+    }
+    for tool in &manifest.tools {
+        let valid_name = !tool.name.is_empty()
+            && tool
+                .name
+                .chars()
+                .all(|c| c.is_ascii_alphanumeric() || matches!(c, '_' | '.' | '-'));
+        if !valid_name || tool.description.is_empty() || tool.description.chars().count() >= 100 {
+            return Err(EngineError::new(
+                "E091",
+                format!(
+                    "[[tool]] inválida no plugin {}: {}",
+                    manifest.name, tool.name
+                ),
+                "use name com [a-z0-9_.-], description curta (<100 chars)",
+            )
+            .at(&file, 0));
+        }
+        let entry = tool.entry.as_deref().unwrap_or(&manifest.entry);
+        if entry.contains("..") || entry.starts_with('/') || !dir.join(entry).is_file() {
+            return Err(EngineError::new(
+                "E091",
+                format!("entrada da tool {} ausente: {entry}", tool.name),
+                format!(
+                    "crie plugins/{}/{} ou ajuste [[tool]] entry",
+                    manifest.name, entry
+                ),
+            )
+            .at(&file, 0));
+        }
     }
     Ok(())
 }

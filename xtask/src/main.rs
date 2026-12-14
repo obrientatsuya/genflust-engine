@@ -8,14 +8,13 @@ use std::process::ExitCode;
 
 mod arch;
 mod search;
-
-const L0_TOKEN_BUDGET: usize = 3000;
+mod token_budget;
 
 fn main() -> ExitCode {
     let mut args = env::args().skip(1);
     match args.next().as_deref() {
         Some("arch-check") => arch::run(&root()),
-        Some("token-budget") => token_budget(),
+        Some("token-budget") => token_budget::run(&root()),
         Some("perf-budget") => perf_budget(args.collect()),
         Some("search") => search::run(&args.collect::<Vec<String>>(), &root()),
         Some(other) => {
@@ -40,25 +39,6 @@ fn root() -> PathBuf {
         .parent()
         .expect("xtask fora do workspace")
         .to_path_buf()
-}
-
-/// L0 (`llms.txt`): estimativa de tokens = bytes / 4 (sem tokenizer, como
-/// ferramentas de estimativa usam). Budget: 3k tokens.
-fn token_budget() -> ExitCode {
-    let path = root().join("llms.txt");
-    if !path.is_file() {
-        println!("token-budget: ok — llms.txt ainda não existe (0 tokens)");
-        return ExitCode::SUCCESS;
-    }
-    let bytes = fs::metadata(&path).map(|m| m.len()).unwrap_or(0);
-    let tokens = (bytes as f64 * 0.25).ceil() as usize;
-    println!("token-budget: llms.txt ≈{tokens} tokens (orçamento {L0_TOKEN_BUDGET})");
-    if tokens > L0_TOKEN_BUDGET {
-        eprintln!("token-budget: falhou — llms.txt acima do orçamento");
-        ExitCode::from(1)
-    } else {
-        ExitCode::SUCCESS
-    }
 }
 
 /// Perf-budget: roda em máquina declarada (baseline em `perf/baselines.toml`),

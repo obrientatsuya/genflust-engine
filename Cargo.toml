@@ -13,6 +13,8 @@ members = [
   "crates/window",
   "crates/events",
   "crates/physics",
+  "crates/live",
+  "crates/mcp",
   "crates/contract-suite",
   "crates/script",
   "crates/fmt-toon",
@@ -41,6 +43,8 @@ input = { path = "crates/input" }
 window = { path = "crates/window" }
 events = { path = "crates/events" }
 physics = { path = "crates/physics" }
+live = { path = "crates/live" }
+mcp = { path = "crates/mcp" }
 contract-suite = { path = "crates/contract-suite" }
 script = { path = "crates/script" }
 fmt-toon = { path = "crates/fmt-toon" }
