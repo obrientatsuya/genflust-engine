@@ -31,6 +31,19 @@ pub struct Cli {
     /// `engine snapshot save|restore <arquivo>`.
     pub snapshot_action: Option<String>,
     pub snapshot_path: Option<PathBuf>,
+    /// `engine rewind <frames>` (quantidade a voltar).
+    pub rewind_back: Option<u64>,
+    /// `engine why <pergunta>` (palavras unidas).
+    pub query: String,
+    /// `engine eval "<luau>"`.
+    pub eval_code: Option<String>,
+    /// `engine plugin add|rm|list|info [nome]`.
+    pub plugin_action: Option<String>,
+    pub plugin_name: Option<String>,
+    /// `engine playtest/dev --timeout <ms>`.
+    pub timeout_ms: Option<u64>,
+    /// `engine api --emit api|d.luau|editor|docs`.
+    pub emit: Option<String>,
     pub command: Command,
 }
 
@@ -51,4 +64,11 @@ pub enum Command {
     Cycle,
     New,
     Snapshot,
+    Api,
+    Eval,
+    Dev,
+    Rewind,
+    Playtest,
+    Why,
+    Plugin,
 }

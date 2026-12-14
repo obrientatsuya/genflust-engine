@@ -125,6 +125,16 @@ impl GameBus {
         self.observed.clear();
     }
 
+    /// Fila pendente somente-leitura (diagnóstico `engine why`).
+    pub fn pending_messages(&self) -> &[Message] {
+        &self.messages
+    }
+
+    /// Fila de eventos pendente somente-leitura (diagnóstico `engine why`).
+    pub fn pending_events(&self) -> &[GameEvent] {
+        &self.events
+    }
+
     pub fn len(&self) -> usize {
         self.messages.len() + self.events.len()
     }

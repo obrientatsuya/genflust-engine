@@ -43,7 +43,7 @@ fn select_entities(world: &World, filter: Option<&str>) -> Result<Vec<EntityId>,
         "tag" => {
             let ids = world.by_tag(value);
             if ids.is_empty() {
-                Err(no_match(filter))
+                Err(no_match(world, filter))
             } else {
                 Ok(ids)
             }
@@ -51,13 +51,13 @@ fn select_entities(world: &World, filter: Option<&str>) -> Result<Vec<EntityId>,
         "name" => world
             .resolve(value)
             .map(|entity| vec![entity])
-            .ok_or_else(|| no_match(filter)),
+            .ok_or_else(|| no_match(world, filter)),
         "id" => {
             let raw: u64 = value.parse().map_err(|_| invalid_filter(filter))?;
             let entity = EntityId::from_raw(raw);
             match world.lifecycle(entity) {
                 Ok(ecs::Lifecycle::Active) => Ok(vec![entity]),
-                _ => Err(no_match(filter)),
+                _ => Err(no_match(world, filter)),
             }
         }
         _ => Err(invalid_filter(filter)),
@@ -72,11 +72,28 @@ fn invalid_filter(filter: &str) -> EngineError {
     )
 }
 
-fn no_match(filter: &str) -> EngineError {
+fn no_match(world: &World, filter: &str) -> EngineError {
+    let mut names = Vec::new();
+    for entity in world.active() {
+        if let Ok(Some(name)) = world.name(entity) {
+            names.push(name.to_string());
+        }
+        if let Ok(tags) = world.tags(entity) {
+            names.extend(tags.iter().cloned());
+        }
+    }
+    names.sort();
+    names.dedup();
+    let query = filter.split_once(':').map(|(_, v)| v).unwrap_or(filter);
+    let hint = crate::suggest::suggestion_owned(query, &names);
     EngineError::new(
         "E106",
         format!("filtro sem entidade ativa: {filter}"),
-        "confira a tag/nome/ID ou rode engine state sem filtro",
+        if hint.is_empty() {
+            "confira a tag/nome/ID ou rode engine state sem filtro".into()
+        } else {
+            format!("{hint}; ou rode engine state sem filtro")
+        },
     )
 }
 

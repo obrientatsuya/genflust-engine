@@ -1,6 +1,8 @@
 //! Projeto carregado: composition root das capacidades (ENGINE_VISION2
 //! §3.3 — só o `app` conhece impls concretas; aqui elas ficam reunidas).
 
+#[path = "project_extra.rs"]
+mod extra;
 #[path = "project_run.rs"]
 mod run;
 
@@ -61,7 +63,7 @@ pub struct Project {
     tick: Tick,
     framebuffer: Framebuffer,
     raster: Raster,
-    commands: Arc<Mutex<Vec<Command>>>,
+    pub(crate) commands: Arc<Mutex<Vec<Command>>>,
     root: PathBuf,
     /// Captura opt-in de inputs (`run --record`); `None` não custa nada.
     capture: Option<crate::capture::Capture>,
@@ -76,13 +78,26 @@ pub struct Project {
     pub frame_hash: u64,
     /// Fases do último tick, na ordem executada (trace de um tick).
     pub trace: Vec<&'static str>,
+    /// Invariantes declarativas (`invariants.toml`), vazias sem custo.
+    pub(crate) invariants: crate::invariants::InvariantSet,
+    /// Buffer de rewind opt-in (`engine rewind --frames`/dev/playtest).
+    pub(crate) rewind: Option<crate::rewind::RewindState>,
+    /// Identidade do código/assets (valida restauração de snapshot).
+    pub(crate) code_hash: String,
+    pub(crate) assets_hash: String,
+    /// Plugins carregados/desativados nesta sessão.
+    pub(crate) plugins: crate::plugins::PluginHost,
 }
 
 impl Project {
     /// Monta o projeto em `root` (cwd). Seed fixa por padrão (R7).
     pub fn build(root: &Path, seed: u64) -> BuildResult {
         let config = EngineConfig::load(root)?;
-        config.validate_features(&available_features())?;
+        let available = available_features();
+        config.validate_features(&available)?;
+        registry::resolve(&config.features, &available)?;
+        let invariants = crate::invariants::InvariantSet::load(root)?;
+        let (code_hash, assets_hash) = crate::fingerprint::project_hashes(root);
 
         let palette = match &config.palette {
             Some(p) => Palette::load(&project_path(root, p)?)?,
@@ -110,6 +125,7 @@ impl Project {
             bus.clone(),
         )?);
         let tick = wire_tick(&host, &commands, &input, &world, &bus);
+        let plugins = crate::plugins::PluginHost::load(root, &config, &host)?;
 
         Ok(Self {
             palette,
@@ -135,6 +151,11 @@ impl Project {
             seed,
             frame_hash: 0,
             trace: Vec::new(),
+            invariants,
+            rewind: None,
+            code_hash,
+            assets_hash,
+            plugins,
         })
     }
 

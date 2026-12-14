@@ -1,15 +1,23 @@
-# GENFLUST ENGINE v0.1 — 320x180, paleta 32 cores, Luau (fase 3: Bomberman)
+# GENFLUST ENGINE v0.1 — 320x180, paleta 32 cores, Luau (fase 4: contratos/diagnóstico)
 # Callbacks globais: load() update(dt) draw() — draw() só emite comandos e NÃO altera a simulação
-# Fluxo: engine cycle (check + run + expectativas) | engine test --expect "player.pos.x==5 @frame 10"
+# Fluxo: engine cycle (check + run + expectativas + checkpoint Git) | engine test --expect "player.pos.x==5 @frame 10"
 # Rodar: engine check | engine run [--frames N] [--seed S] | engine state [--filter tag:x|name:y|id:N] [--full]
-# Novo: engine new <nome> (cria main.luau, engine.toml, assets/, AGENTS.md e llms.txt; nunca sobrescreve)
-# Snapshot: engine snapshot save out/snap.toml [--frames N] | engine snapshot restore out/snap.toml [--frames N]
+# Novo: engine new <nome> (cria main.luau, engine.toml, assets/, types/engine.d.luau, AGENTS.md e llms.txt; nunca sobrescreve)
+# Contratos: engine api [--emit api|d.luau|editor|docs] [--out arquivo] (fonte única do schema Rust)
+# Diagnóstico: engine why invisible|not-moving|no-message|no-event|relation|no-sound <alvo>
+# Hot reload/eval: engine dev [--frames N] [--timeout ms] | engine eval "<luau>" [--frames N]
+# Playtest: engine playtest [--frames N] [--seed S] [--timeout ms] (crash/NaN/leak/softlock; repro out/playtest.toon)
+# Rewind: engine rewind <frames> [--frames N] [--out out/snap.toml] (snapshot + replay; ramificação invalida futuro)
+# Snapshot: engine snapshot save out/snap.toml [--frames N] | restore out/snap.toml [--frames N] (checksum/identidade; diretório sem extensão aplica keep)
+# Plugins: plugins/<nome>/plugin.toml (schema=1,name,version,api,requires,entry,[permissions] fs="none"|"project",optional,l0)
+#   engine plugin add|rm|list|info <nome> | [plugins] enabled=[...] no engine.toml
+# Invariantes: invariants.toml [[invariant]] expr="player.hp >= 0" (from/to/every; ent.count('tag'); sem Luau)
 # Replay: engine run --frames N --record [--out out/inputs.toon] | engine replay out/inputs.toon [--seed S]
 # Log: engine run --log | engine log [--filter kind:x|tick:N|tick:a-b] (JSONL em out/log.jsonl)
 # Visual: engine screenshot [--out a.png] | filmstrip --frames 0,10 | ascii [--frame N] | --overlay [--select N]
 # Medir: engine profile [--frames N] | engine bench [--frames N] | engine diff a.png b.png
-# Janela (feature desktop): engine run --window [--vsync on|off] [--stats] [--frames N]
-# Projeto: engine.toml + main.luau + assets/*.png + scenes/*.toml + controllers/*.luau
+# Janela (feature desktop): engine run [--window] [--vsync on|off] [--stats] [--frames N]
+# Projeto: engine.toml + main.luau + assets/*.png + scenes/*.toml + controllers/*.luau + invariants.toml + plugins/
 # Saída: --format toon|json|text; TOON padrão. Determinismo: mesma seed = mesmo hash.
 
 gfx.clear(c)                      limpa a tela com cor 0..31
@@ -49,12 +57,17 @@ input.axis(neg,pos)               -1/0/1 (ações ou teclas; opostas = 0)
 # Controlador único: controllers/<module>.luau retorna tabela com callbacks opcionais
 # load(self,e) update(self,e,dt) on_message(self,e,nome,payload) on_event(self,e,origem,nome,payload) unload(self,e)
 # Cena: [[entities]] key, preset, tags, parent, socket, attach_align, remove_policy, sockets.{nome=[x,y]},
-# [entities.components.transform|sprite|collider|props], [entities.controller] module + events
+# [entities.components.transform|sprite|velocity|collider|props], [entities.controller] module + events
 # Presets: player enemy npc wall brick bomb explosion powerup exit static speaker empty relay
+# Lints do check (cada com fix): E060 alocação em update · E061 tabela/closure em draw · E062 update sem dt ·
+# E063 NaN literal · E064 global acidental · E066 API desconhecida (sugestão do schema)
 # Erros: `errors[N]{code,file,line,msg,fix}` — E010 obsoleto · E012/E013 componente ·
 # E016 mutação em draw() · E017 ciclo · E018 socket · E019 fila/payload · E020 estado não escalar ·
 # E023 caminho · E024/E025 feature · E028 input · E030-E034 cena/preset · E035/E036 controlador ·
-# E050/E051 script · E052 typecheck · E103 PNG · E105 janela · E106 state · E107 log ·
-# E108/E109 replay · E110 frame · E111 diff · E120 expectativa · E121 new · E122 --expect inválido
-# Docs: docs/estado.md · docs/nucleo-howto.md · docs/adr · docs/ambiente.md
+# E045 checksum snapshot · E046 identidade snapshot · E050/E051 script · E052 typecheck · E054 eval ·
+# E080-E082 registry · E090-E097 plugin · E103 PNG · E105 janela · E106 state · E107 log ·
+# E108/E109 replay · E110 frame · E111 diff · E120 expectativa · E121 new · E122 --expect inválido ·
+# E124 invariante inválida · E125 invariante violada · E131 rewind · E133 why · E134 api ·
+# E136/E137 sessão · E138 sessão pausada · E139 Git checkpoint · E140 watcher dev
+# Docs: docs/estado.md · docs/fase4.md · docs/nucleo-howto.md · docs/adr · docs/ambiente.md
 # Fonte de verdade: ENGINE_VISION2.md (§N) · Regras: AGENTS.md (R1–R21, em conflito o doc vence)

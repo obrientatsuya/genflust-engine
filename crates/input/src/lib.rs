@@ -94,6 +94,20 @@ impl InputState {
         self.frame
     }
 
+    /// Estado mínimo para snapshot/rewind: teclas pressionadas + contador.
+    pub fn snapshot_state(&self) -> (Vec<String>, u64) {
+        (self.down.iter().cloned().collect(), self.frame)
+    }
+
+    /// Restaura teclas pressionadas e contador sem transições pendentes.
+    pub fn restore_state(&mut self, keys: &[String], frame: u64) {
+        self.clear();
+        for key in keys {
+            self.down.insert(key.clone());
+        }
+        self.frame = frame;
+    }
+
     pub fn clear(&mut self) {
         self.down.clear();
         self.pressed.clear();

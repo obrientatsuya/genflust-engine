@@ -77,6 +77,14 @@ pub fn run(root: &Path, name: &str) -> Result<i32, EngineError> {
     write(&dir, "main.luau", MAIN)?;
     write(&dir, "AGENTS.md", AGENTS)?;
     write(&dir, "llms.txt", LLMS)?;
+    let registry = schema::SchemaRegistry::builtin();
+    let types_dir = dir.join("types");
+    std::fs::create_dir_all(&types_dir).map_err(io_error("criar types"))?;
+    write(
+        &types_dir,
+        "engine.d.luau",
+        &schema::emit::d_luau(&registry),
+    )?;
     std::fs::create_dir_all(dir.join("assets")).map_err(io_error("criar assets"))?;
     write(
         &dir.join("assets"),

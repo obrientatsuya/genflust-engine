@@ -40,6 +40,10 @@ jobs:
       - name: Test
         run: cargo test
 
+      # Contratos de fronteira nas impls substituíveis + schema/registry (fase 4).
+      - name: Contract and registry suites
+        run: cargo test -p contract-suite -p gfx -p assets -p input -p schema -p registry
+
       - name: Arch check
         run: cargo xtask arch-check
 

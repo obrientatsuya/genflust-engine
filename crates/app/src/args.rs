@@ -1,0 +1,153 @@
+//! Parse final de comandos/posicionais para cli::Cli.
+
+use std::path::PathBuf;
+use std::process::ExitCode;
+
+use crate::args_flags::{Raw, parse_flag, usage_error};
+
+/// Parseia `args` em `cli::Cli`; exit 2 em uso inválido.
+pub fn parse(mut iter: impl Iterator<Item = String>) -> Result<cli::Cli, ExitCode> {
+    let mut raw = Raw::new();
+    let mut command: Option<String> = None;
+    while let Some(arg) = iter.next() {
+        parse_flag(&mut raw, arg, &mut command, &mut iter)?;
+    }
+    let Some(cmd) = command else {
+        return Err(usage_error("falta o comando"));
+    };
+    let mut name = None;
+    let mut snapshot_action = None;
+    let mut snapshot_path = None;
+    let mut rewind_back = None;
+    let mut query = String::new();
+    let mut eval_code = None;
+    let mut plugin_action = None;
+    let mut plugin_name = None;
+    match cmd.as_str() {
+        "new" => name = raw.positionals.first().cloned(),
+        "snapshot" => {
+            snapshot_action = raw.positionals.first().cloned();
+            snapshot_path = raw.positionals.get(1).map(PathBuf::from);
+        }
+        "replay" => raw.replay = raw.positionals.first().map(PathBuf::from),
+        "diff" => raw.diff = raw.positionals.iter().map(PathBuf::from).collect(),
+        "why" => query = raw.positionals.join(" "),
+        "eval" => {
+            eval_code = if raw.positionals.is_empty() {
+                None
+            } else {
+                Some(raw.positionals.join(" "))
+            }
+        }
+        "rewind" => {
+            let Some(arg) = raw.positionals.first() else {
+                return Err(usage_error(
+                    "rewind exige o número de frames: engine rewind 10",
+                ));
+            };
+            rewind_back = Some(
+                arg.parse::<u64>()
+                    .map_err(|_| usage_error(&format!("rewind inválido: {arg}")))?,
+            );
+        }
+        "plugin" => {
+            plugin_action = raw.positionals.first().cloned();
+            plugin_name = raw.positionals.get(1).cloned();
+        }
+        _ => {}
+    }
+    if raw.record && !raw.out_set {
+        raw.out = PathBuf::from("out/inputs.toon");
+    }
+    if cmd == "filmstrip" && !raw.out_set {
+        raw.out = PathBuf::from("out/filmstrip.png");
+    }
+    if cmd == "replay" && raw.replay.is_none() {
+        return Err(usage_error("replay exige o arquivo inputs.toon"));
+    }
+    if cmd == "new" && name.is_none() {
+        return Err(usage_error(
+            "new exige o nome do projeto: engine new meu_jogo",
+        ));
+    }
+    if cmd == "snapshot" && (snapshot_action.is_none() || snapshot_path.is_none()) {
+        return Err(usage_error("snapshot exige save|restore e um arquivo"));
+    }
+    if cmd == "diff" && raw.diff.len() != 2 {
+        return Err(usage_error("diff exige dois PNGs: engine diff a.png b.png"));
+    }
+    if cmd == "eval" && eval_code.is_none() {
+        return Err(usage_error(
+            "eval exige código Luau: engine eval \"return 1+1\"",
+        ));
+    }
+    if cmd == "why" && query.is_empty() {
+        return Err(usage_error(
+            "why exige uma pergunta: engine why invisible player",
+        ));
+    }
+    if cmd == "plugin" && plugin_action.is_none() {
+        return Err(usage_error("plugin exige add|rm|list|info"));
+    }
+    if raw.select.is_some() && !raw.overlay {
+        return Err(usage_error("--select exige --overlay"));
+    }
+    let parsed = match cmd.as_str() {
+        "run" => cli::Command::Run,
+        "state" => cli::Command::State,
+        "log" => cli::Command::Log,
+        "replay" => cli::Command::Replay,
+        "filmstrip" => cli::Command::Filmstrip,
+        "ascii" => cli::Command::Ascii,
+        "profile" => cli::Command::Profile,
+        "bench" => cli::Command::Bench,
+        "diff" => cli::Command::Diff,
+        "check" => cli::Command::Check,
+        "test" => cli::Command::Test,
+        "cycle" => cli::Command::Cycle,
+        "new" => cli::Command::New,
+        "snapshot" => cli::Command::Snapshot,
+        "api" => cli::Command::Api,
+        "eval" => cli::Command::Eval,
+        "dev" => cli::Command::Dev,
+        "rewind" => cli::Command::Rewind,
+        "playtest" => cli::Command::Playtest,
+        "why" => cli::Command::Why,
+        "plugin" => cli::Command::Plugin,
+        _ => cli::Command::Screenshot,
+    };
+    Ok(cli::Cli {
+        format: raw.format,
+        seed: raw.seed,
+        seed_set: raw.seed_set,
+        frames: raw.frames,
+        frames_set: raw.frames_set,
+        frame_list: raw.frame_list,
+        frame: raw.frame,
+        filter: raw.filter,
+        full: raw.full,
+        out: raw.out,
+        out_set: raw.out_set,
+        record: raw.record,
+        replay: raw.replay,
+        diff: raw.diff,
+        overlay: raw.overlay,
+        select: raw.select,
+        window: raw.window,
+        log: raw.log,
+        vsync: raw.vsync,
+        stats: raw.stats,
+        expect: raw.expect,
+        name,
+        snapshot_action,
+        snapshot_path,
+        rewind_back,
+        query,
+        eval_code,
+        plugin_action,
+        plugin_name,
+        timeout_ms: raw.timeout_ms,
+        emit: raw.emit,
+        command: parsed,
+    })
+}
