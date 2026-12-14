@@ -108,6 +108,18 @@ fn run(cli: Cli, root: &Path, fmt: &dyn Formatter) -> Result<i32, EngineError> {
             crate::filmstrip::run(root, cli.seed, cli.frame_list.as_deref(), &cli.out)
         }
         Command::Ascii => crate::ascii::run(root, cli.seed, cli.frame, cli.frames),
+        Command::Profile => crate::profile::run(
+            root,
+            cli.seed,
+            if cli.frames_set { cli.frames } else { 120 },
+            fmt,
+        ),
+        Command::Bench => crate::profile::bench(
+            root,
+            cli.seed,
+            if cli.frames_set { cli.frames } else { 300 },
+            fmt,
+        ),
         Command::Replay => crate::replay::run(
             root,
             fmt,

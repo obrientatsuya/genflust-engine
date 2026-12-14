@@ -8,6 +8,7 @@ mod commands;
 mod filmstrip;
 mod log;
 mod observe;
+mod profile;
 mod project;
 mod project_mount;
 mod replay;

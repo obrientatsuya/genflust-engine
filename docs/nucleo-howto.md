@@ -30,6 +30,8 @@ engine replay out/inputs.toon                  # reaplica com a seed e confere o
 engine replay out/inputs.toon --seed 42        # seed precisa bater com o transcript (E108)
 engine filmstrip --frames 0,10,20 --out out/strip.png  # um PNG com os frames lado a lado
 engine ascii --frame 20                        # frame em texto 64x18
+engine profile --frames 120                    # ms por fase (barrier/tick/raster/hash)
+engine bench --frames 300                      # fps headless + hash final
 engine screenshot --frames 60 --seed 42 --out out/demo.png
 ```
 

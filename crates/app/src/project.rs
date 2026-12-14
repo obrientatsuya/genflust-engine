@@ -5,6 +5,7 @@ use std::collections::BTreeSet;
 use std::path::{Path, PathBuf};
 use std::rc::Rc;
 use std::sync::{Arc, Mutex};
+use std::time::Instant;
 
 use api::{Command, EngineError};
 use assets::Registry;
@@ -56,6 +57,8 @@ pub struct Project {
     commands: Arc<Mutex<Vec<Command>>>,
     /// Captura opt-in de inputs (`run --record`); `None` não custa nada.
     capture: Option<crate::capture::Capture>,
+    /// Medição opt-in de fases (`engine profile`); desligada não chama clock.
+    profile: Option<crate::profile::Profile>,
     /// `load()` só roda uma vez, mesmo chamando `run_frames` várias vezes.
     loaded: bool,
     seed: u64,
@@ -110,6 +113,7 @@ impl Project {
             raster: Raster::new(),
             commands,
             capture: None,
+            profile: None,
             loaded: false,
             seed,
             frame_hash: 0,
@@ -133,7 +137,9 @@ impl Project {
             self.loaded = true;
             crate::observe::run_started(&mut self.events, self.clock.frame, self.seed, frames);
         }
+        let profiling = self.profile.is_some();
         for _ in 0..frames {
+            let t0 = profiling.then(Instant::now);
             self.trace.clear();
             self.trace.push("barrier");
             self.world.lock().expect("poisoned").barrier();
@@ -146,7 +152,9 @@ impl Project {
                     self.clock.frame,
                 )?;
             }
+            let t1 = profiling.then(Instant::now);
             self.tick.frame(&mut self.trace)?;
+            let t2 = profiling.then(Instant::now);
             self.trace.push("raster");
             {
                 let commands = self.commands.lock().expect("poisoned");
@@ -154,9 +162,19 @@ impl Project {
                 self.raster
                     .exec(&commands, registry.sprites(), &mut self.framebuffer);
             }
+            let t3 = profiling.then(Instant::now);
             self.trace.push("hash");
             self.frame_hash = gfx::frame_hash(&self.framebuffer);
             crate::observe::state_changed(&mut self.events, self.clock.frame, self.frame_hash)?;
+            let t4 = profiling.then(Instant::now);
+            if let Some(profile) = self.profile.as_mut() {
+                profile.add(
+                    crate::profile::since(t0, t1),
+                    crate::profile::since(t1, t2),
+                    crate::profile::since(t2, t3),
+                    crate::profile::since(t3, t4),
+                );
+            }
             if let Some(capture) = self.capture.as_mut() {
                 capture.flush()?;
             }
@@ -190,6 +208,16 @@ impl Project {
             capture.finish(self.clock.frame, self.frame_hash)?;
         }
         Ok(())
+    }
+
+    /// Liga a medição por fase no próximo `run_frames`.
+    pub fn start_profiling(&mut self) {
+        self.profile = Some(crate::profile::Profile::new());
+    }
+
+    /// Retira a medição acumulada (None se `start_profiling` não foi chamado).
+    pub fn take_profile(&mut self) -> Option<crate::profile::Profile> {
+        self.profile.take()
     }
 
     /// Enfileira uma transição para a próxima fronteira (replay/testes).

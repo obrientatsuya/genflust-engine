@@ -9,7 +9,7 @@ use core::DEFAULT_SEED;
 
 fn usage() {
     eprintln!(
-        "engine <run|state|log|replay|filmstrip|ascii|check|screenshot> [--window] [--log] [--record] [--vsync on|off] [--stats] [--frames N|LISTA] [--frame N] [--seed S] [--filter FILTRO] [--full] [--out ARQUIVO] [--format toon|json|text] [inputs.toon]"
+        "engine <run|state|log|replay|filmstrip|ascii|profile|bench|check|screenshot> [--window] [--log] [--record] [--vsync on|off] [--stats] [--frames N|LISTA] [--frame N] [--seed S] [--filter FILTRO] [--full] [--out ARQUIVO] [--format toon|json|text] [inputs.toon]"
     );
 }
 
@@ -58,9 +58,8 @@ fn main() -> ExitCode {
 
     while let Some(arg) = args.next() {
         match arg.as_str() {
-            "run" | "state" | "log" | "replay" | "filmstrip" | "ascii" | "check" | "screenshot" => {
-                command = Some(arg)
-            }
+            "run" | "state" | "log" | "replay" | "filmstrip" | "ascii" | "profile" | "bench"
+            | "check" | "screenshot" => command = Some(arg),
             "--window" => window = true,
             "--log" => log = true,
             "--record" => record = true,
@@ -161,6 +160,8 @@ fn main() -> ExitCode {
         "replay" => cli::Command::Replay,
         "filmstrip" => cli::Command::Filmstrip,
         "ascii" => cli::Command::Ascii,
+        "profile" => cli::Command::Profile,
+        "bench" => cli::Command::Bench,
         "check" => cli::Command::Check,
         _ => cli::Command::Screenshot,
     };
