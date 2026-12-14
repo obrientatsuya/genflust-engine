@@ -9,7 +9,7 @@ use core::DEFAULT_SEED;
 
 fn usage() {
     eprintln!(
-        "engine <run|state|log|check|screenshot> [--window] [--log] [--vsync on|off] [--stats] [--frames N] [--seed S] [--filter FILTRO] [--full] [--out ARQUIVO] [--format toon|json|text]"
+        "engine <run|state|log|replay|check|screenshot> [--window] [--log] [--record] [--vsync on|off] [--stats] [--frames N] [--seed S] [--filter FILTRO] [--full] [--out ARQUIVO] [--format toon|json|text] [inputs.toon]"
     );
 }
 
@@ -25,21 +25,26 @@ fn main() -> ExitCode {
     let mut command: Option<String> = None;
     let mut format = String::from("toon");
     let mut seed = DEFAULT_SEED;
+    let mut seed_set = false;
     let mut frames = 1u64;
     let mut frames_set = false;
     let mut out = PathBuf::from("out/screenshot.png");
+    let mut out_set = false;
     let mut window = false;
     let mut vsync = true;
     let mut stats = false;
     let mut filter: Option<String> = None;
     let mut full = false;
     let mut log = false;
+    let mut record = false;
+    let mut replay: Option<PathBuf> = None;
 
     while let Some(arg) = args.next() {
         match arg.as_str() {
-            "run" | "state" | "log" | "check" | "screenshot" => command = Some(arg),
+            "run" | "state" | "log" | "replay" | "check" | "screenshot" => command = Some(arg),
             "--window" => window = true,
             "--log" => log = true,
+            "--record" => record = true,
             "--full" => full = true,
             "--filter" => match args.next() {
                 Some(v) => filter = Some(v),
@@ -61,7 +66,10 @@ fn main() -> ExitCode {
             },
             "--seed" => match args.next() {
                 Some(v) => match v.parse() {
-                    Ok(s) => seed = s,
+                    Ok(s) => {
+                        seed = s;
+                        seed_set = true;
+                    }
                     Err(_) => return usage_error(&format!("--seed inválido: {v}")),
                 },
                 None => return usage_error("--seed exige um valor"),
@@ -77,9 +85,15 @@ fn main() -> ExitCode {
                 None => return usage_error("--frames exige um valor"),
             },
             "--out" => match args.next() {
-                Some(v) => out = PathBuf::from(v),
+                Some(v) => {
+                    out = PathBuf::from(v);
+                    out_set = true;
+                }
                 None => return usage_error("--out exige um valor"),
             },
+            other if command.as_deref() == Some("replay") && replay.is_none() => {
+                replay = Some(PathBuf::from(other));
+            }
             other => return usage_error(&format!("flag desconhecida: {other}")),
         }
     }
@@ -87,6 +101,12 @@ fn main() -> ExitCode {
     let Some(cmd) = command else {
         return usage_error("falta o comando");
     };
+    if record && !out_set {
+        out = PathBuf::from("out/inputs.toon");
+    }
+    if cmd == "replay" && replay.is_none() {
+        return usage_error("replay exige o arquivo inputs.toon");
+    }
 
     let root = match env::current_dir() {
         Ok(p) => p,
@@ -96,18 +116,23 @@ fn main() -> ExitCode {
         "run" => cli::Command::Run,
         "state" => cli::Command::State,
         "log" => cli::Command::Log,
+        "replay" => cli::Command::Replay,
         "check" => cli::Command::Check,
         _ => cli::Command::Screenshot,
     };
     let cli = cli::Cli {
         format,
         seed,
+        seed_set,
         frames,
         frames_set,
         filter,
         full,
         log,
         out,
+        out_set,
+        record,
+        replay,
         window,
         vsync,
         stats,

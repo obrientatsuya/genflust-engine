@@ -6,11 +6,15 @@ use std::path::PathBuf;
 pub struct Cli {
     pub format: String,
     pub seed: u64,
+    pub seed_set: bool,
     pub frames: u64,
     pub frames_set: bool,
     pub filter: Option<String>,
     pub full: bool,
     pub out: PathBuf,
+    pub out_set: bool,
+    pub record: bool,
+    pub replay: Option<PathBuf>,
     pub window: bool,
     pub log: bool,
     pub vsync: bool,
@@ -23,6 +27,7 @@ pub enum Command {
     Run,
     State,
     Log,
+    Replay,
     Screenshot,
     Check,
 }

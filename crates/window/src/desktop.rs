@@ -38,9 +38,10 @@ pub fn run_with(
     if options.stats {
         eprintln!("{}", app.stats.summary());
     }
+    let finished = app.source.finish();
     match app.error.take() {
         Some(error) => Err(error),
-        None => Ok(()),
+        None => finished,
     }
 }
 
@@ -239,7 +240,7 @@ impl ApplicationHandler for DesktopApp {
                 self.next_redraw = now;
                 if occluded {
                     let mut input = self.input.lock().expect("poisoned");
-                    input.clear();
+                    input.release_all();
                 } else {
                     self.needs_present = true;
                     if let Some(window) = &self.window {
