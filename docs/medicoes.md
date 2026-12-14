@@ -124,3 +124,36 @@ No profile, `barrier=0,000 ms`, `tick=0,002 ms`, `raster=0,002 ms`,
 varia entre execucoes, o hash nao. Numeros locais nao sao baseline de CI
 (o `perf-budget` self-hosted entra na fase 6).
 
+## Ponte Rust-Luau (#11)
+
+- **Data/maquina/build:** 2026-12-14; AMD Ryzen 5 5600GT, Windows 11; release
+  (rustc 1.99.1, mlua 0.11/Luau).
+- **Metodo:** `crates/script/tests/bridge.rs`; 100.000 leituras, 5 amostras
+  (mediana); copia de 64 KiB por 200 iteracoes.
+- **Reproduzir:**
+
+```bash
+cargo test -p script --test bridge --release -- --ignored --nocapture
+```
+
+| Variante | ns/op |
+|---|---:|
+| FFI minima por chamada | 63,0 |
+| `buffer.readf32` no Luau | 71,1 |
+| tabela Luau pre-preenchida | 34,5 |
+
+| Copia 64 KiB | ms/op | MiB/s |
+|---|---:|---:|
+| `create_buffer` (aloca + copia) | 0,024 | 2597 |
+| `write_bytes` no buffer existente | 0,001 | 61155 |
+| `to_vec` (buffer -> Rust) | 0,001 | 49643 |
+
+O FFI minimo e um piso: `ent.pos` real adiciona lock/validacao. Mesmo assim,
+buffer nao ganhou por acesso isolado. Decisao no ADR 0006: manter FFI por
+chamada na fase 1/2 e revisitar buffers na fase 6 com o jogo de referencia.
+
+**Ownership:** o buffer pertence a VM Luau; `create_buffer`/ `write_bytes`/
+`to_vec` copiam, nenhum ponteiro Rust e retido entre chamadas e GC/recriacao
+invalida visoes antigas. O estado das entidades continua em Rust/SoA; comandos
+voltam por buffer separado com versao/epoch.
+

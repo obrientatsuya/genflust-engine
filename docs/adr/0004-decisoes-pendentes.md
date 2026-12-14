@@ -15,6 +15,8 @@ o resultado. Não congelar antes de medir ([R19](../../AGENTS.md#1-regras-duras-
 - **Critério:** FFI <200/frame · 0 alocações no hot path · headless >10k fps
   ([§3.6](../../ENGINE_VISION2.md#36-performance-extremamente-veloz)). Se FFI por chamada já cumprir, adiar buffers sem culpa.
 
+> **Decidido em 2026-12-14:** manter FFI por chamada na fase 1/2; a ponte por buffers fica para a fase 6. Medicao, copia e ownership estao no [ADR 0006](0006-ponte-rust-luau.md).
+
 ## H2. Matemática determinística: `libm` vs ponto fixo
 
 > **Decidido em 2026-12-12:** ponto fixo Q16.16 (ADR 0005). A hipótese `libm` fica como histórico; o núcleo de `Fixed` está implementado e medido, com migração de componentes pendente.

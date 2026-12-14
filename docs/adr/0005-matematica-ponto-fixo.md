@@ -1,6 +1,6 @@
 # ADR 0005 — Matemática determinística: ponto fixo Q16.16
 
-**Status:** aceito em 2026-12-12 (decisão do dono); núcleo de `Fixed` implementado e medido em 2026-12-12. Migração de componentes/cena e `atan2` pendentes.
+**Status:** aceito em 2026-12-12 (decisao do dono); nucleo de `Fixed` implementado e medido em 2026-12-12. Migracao de componentes/cena e `atan2` ficam para a fase 3, fora do aceite de #50.
 
 ## Contexto
 
