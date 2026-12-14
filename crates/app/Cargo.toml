@@ -10,6 +10,7 @@ path = "src/main.rs"
 
 [features]
 desktop = ["window/desktop"]
+editor = ["dep:editor-gpui", "editor-gpui/gpui"]
 
 [dependencies]
 api = { workspace = true }
@@ -28,6 +29,7 @@ live = { workspace = true }
 mcp = { workspace = true }
 juice = { workspace = true }
 audio = { workspace = true }
+editor-gpui = { workspace = true, optional = true }
 fmt-json = { workspace = true }
 fmt-toon = { workspace = true }
 script = { workspace = true }

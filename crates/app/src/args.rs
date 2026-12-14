@@ -73,6 +73,10 @@ pub fn parse(mut iter: impl Iterator<Item = String>) -> Result<cli::Cli, ExitCod
             action_arg = raw.positionals.get(1).cloned();
             extra = raw.positionals.iter().skip(2).cloned().collect();
         }
+        "edit" => {
+            action = raw.positionals.first().cloned();
+            action_arg = raw.positionals.get(1).cloned();
+        }
         _ => {}
     }
     if raw.record && !raw.out_set {
@@ -121,6 +125,11 @@ pub fn parse(mut iter: impl Iterator<Item = String>) -> Result<cli::Cli, ExitCod
             "scaffold exige system|entity|controller|scene e um nome",
         ));
     }
+    if cmd == "edit" && (action.is_none() || action_arg.is_none()) {
+        return Err(usage_error(
+            "edit exige sprite|vfx e um nome: engine edit sprite player",
+        ));
+    }
     if cmd == "art" && action.as_deref() != Some("todo") {
         return Err(usage_error("art exige a ação todo: engine art todo [nome]"));
     }
@@ -161,6 +170,7 @@ pub fn parse(mut iter: impl Iterator<Item = String>) -> Result<cli::Cli, ExitCod
         "assets" => cli::Command::Assets,
         "art" => cli::Command::Art,
         "scaffold" => cli::Command::Scaffold,
+        "edit" => cli::Command::Edit,
         "screenshot" => cli::Command::Screenshot,
         other => return Err(usage_error(&format!("comando desconhecido: {other}"))),
     };

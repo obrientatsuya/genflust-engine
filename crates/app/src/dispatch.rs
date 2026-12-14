@@ -107,6 +107,9 @@ pub(crate) fn run(cli: Cli, root: &Path, fmt: &dyn Formatter) -> Result<i32, Eng
         Command::Scaffold => {
             crate::scaffold_cmd::run(root, fmt, cli.action.as_deref(), cli.action_arg.as_deref())
         }
+        Command::Edit => {
+            crate::edit_cmd::run(root, cli.action.as_deref(), cli.action_arg.as_deref())
+        }
         Command::Status => {
             println!("{}", crate::journal::status_line(root)?);
             Ok(0)

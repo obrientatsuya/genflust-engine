@@ -1,0 +1,14 @@
+[package]
+name = "editor-gpui"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+
+[features]
+default = []
+gpui = ["dep:gpui"]
+
+[dependencies]
+api = { workspace = true }
+editor-core = { workspace = true }
+gpui = { workspace = true, optional = true }

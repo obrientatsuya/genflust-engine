@@ -22,7 +22,7 @@ feature `editor`. O jogo e o runtime mínimo não dependem de GPUI.
 - CLI/headless continua sendo a verdade; o editor é conveniência opcional.
 - `egui` e dogfooding em Luau ficam descartados para o MVP do editor.
 
-## Consequências
+## Validação (ENG-07-01-S01)\n\n- `gpui = \"=0.2.2\"` foi fixado no workspace (Apache-2.0, publicado pela Zed Industries).\n- `gpui 0.3.0` não compila no toolchain fixo do repositório (`rust 1.99.1`): depende de APIs de biblioteca ainda instáveis (`trim_prefix_suffix`, `drop_guard`). A série 0.2.2 compila e foi validada; o pin evita quebra silenciosa até o toolchain subir.\n- `cargo check -p editor-gpui` e `cargo check -p app --features editor` passam localmente (Windows/MSVC). O build padrão (`cargo tree -p app`) não inclui GPUI.\n- GPUI fica atrás da feature `gpui` de `editor-gpui`, habilitada somente pela feature `editor` do `app`.\n\n## Consequências
 
 - GPUI entra apenas nas dependências do editor; a versão/revisão deve ser
   fixada no `Cargo.lock` e o build do runtime base continua sem GPU/janela de

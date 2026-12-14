@@ -100,4 +100,5 @@ pub enum Command {
     Assets,
     Art,
     Scaffold,
+    Edit,
 }

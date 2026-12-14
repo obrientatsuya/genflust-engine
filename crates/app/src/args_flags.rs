@@ -8,7 +8,7 @@ use core::DEFAULT_SEED;
 
 pub(crate) fn usage() {
     eprintln!(
-        "engine <run|state|log|replay|filmstrip|ascii|profile|bench|diff|check|screenshot|test|cycle|new|snapshot|api|eval|dev|rewind|playtest|why|plugin|map|status|resume|docs|examples|search|telemetry|mcp|live|assets|art|scaffold> [flags] [args]"
+        "engine <run|state|log|replay|filmstrip|ascii|profile|bench|diff|check|screenshot|test|cycle|new|snapshot|api|eval|dev|rewind|playtest|why|plugin|map|status|resume|docs|examples|search|telemetry|mcp|live|assets|art|scaffold|edit> [flags] [args]"
     );
 }
 
@@ -125,7 +125,7 @@ pub(crate) fn parse_flag(
         | "diff" | "check" | "screenshot" | "test" | "cycle" | "new" | "snapshot" | "api"
         | "eval" | "dev" | "rewind" | "playtest" | "why" | "plugin" | "map" | "status"
         | "resume" | "docs" | "examples" | "search" | "telemetry" | "mcp" | "live" | "assets"
-        | "art" | "scaffold" => *command = Some(arg),
+        | "art" | "scaffold" | "edit" => *command = Some(arg),
         "--window" => raw.window = true,
         "--calm" => raw.calm = true,
         "--budget" => {

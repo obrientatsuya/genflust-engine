@@ -24,6 +24,7 @@
 # Janela (feature desktop): engine run [--window] [--vsync on|off] [--stats] [--frames N]
 # Projeto: engine.toml + main.luau + assets/*.png + scenes/*.toml + controllers/*.luau + invariants.toml + plugins/
 # Live/telemetria: engine live [--theme default|neon|high_contrast] [--calm] | engine telemetry on|off|export
+# Editor (feature editor/GPUI): engine edit sprite <nome> (sem a feature = E150; asset/projeto inválido = E151)
 # MCP: engine mcp (stdio JSON-RPC) | engine mcp install claude-code|cursor|codex (tools: cycle, observe, why, eval, docs, snapshot, art_todo)
 # Saída: --format toon|json|text; TOON padrão. Determinismo: mesma seed = mesmo hash.
 
@@ -80,6 +81,7 @@ input.axis(neg,pos)               -1/0/1 (ações ou teclas; opostas = 0)
 # E124 invariante inválida · E125 invariante violada · E131 rewind · E133 why · E134 api ·
 # E136/E137 sessão · E138 sessão pausada · E139 Git checkpoint · E140 watcher dev ·
 # E141 docs/exemplos/search · E142 delta/sessão · E143 telemetria · E144 MCP · E145 Live View ·
-# E146 capacidade juice/audio ausente · E147 efeito/VFX inválido · E148 sidecar TOML · E149 art/scaffold
+# E146 capacidade juice/audio ausente · E147 efeito/VFX inválido · E148 sidecar TOML · E149 art/scaffold ·
+# E150 editor/GUI · E151 asset/referência do editor
 # Docs: docs/estado.md · docs/fase4.md · docs/nucleo-howto.md · docs/adr · docs/ambiente.md
 # Fonte de verdade: ENGINE_VISION2.md (§N) · Regras: AGENTS.md (R1–R21, em conflito o doc vence)

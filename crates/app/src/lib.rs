@@ -17,6 +17,7 @@ mod devcmd;
 mod diff;
 mod dispatch;
 mod docs_cmd;
+mod edit_cmd;
 mod evalcmd;
 mod expect;
 mod filmstrip;
