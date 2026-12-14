@@ -11,12 +11,22 @@ use crate::Project;
 const CHARS: &[u8] = b" .:-=+*#%@";
 const COLS: usize = 64;
 
-pub fn run(root: &Path, seed: u64, frame: Option<u64>, frames: u64) -> Result<i32, EngineError> {
+pub fn run(
+    root: &Path,
+    seed: u64,
+    frame: Option<u64>,
+    frames: u64,
+    overlay: bool,
+    select: Option<u64>,
+) -> Result<i32, EngineError> {
     let ticks = match frame {
         Some(frame) => frame.saturating_add(1),
         None => frames.max(1),
     };
     let mut project = Project::build(root, seed)?;
+    if overlay {
+        project.set_overlay(select);
+    }
     project.run_frames(ticks)?;
     print!("{}", render(project.framebuffer(), project.palette()));
     Ok(0)

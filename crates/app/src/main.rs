@@ -9,7 +9,7 @@ use core::DEFAULT_SEED;
 
 fn usage() {
     eprintln!(
-        "engine <run|state|log|replay|filmstrip|ascii|profile|bench|diff|check|screenshot> [--window] [--log] [--record] [--vsync on|off] [--stats] [--frames N|LISTA] [--frame N] [--seed S] [--filter FILTRO] [--full] [--out ARQUIVO] [--format toon|json|text] [inputs.toon | a.png b.png]"
+        "engine <run|state|log|replay|filmstrip|ascii|profile|bench|diff|check|screenshot> [--window] [--log] [--record] [--overlay] [--select N] [--vsync on|off] [--stats] [--frames N|LISTA] [--frame N] [--seed S] [--filter FILTRO] [--full] [--out ARQUIVO] [--format toon|json|text] [inputs.toon | a.png b.png]"
     );
 }
 
@@ -56,6 +56,8 @@ fn main() -> ExitCode {
     let mut record = false;
     let mut replay: Option<PathBuf> = None;
     let mut diff: Vec<PathBuf> = Vec::new();
+    let mut overlay = false;
+    let mut select: Option<u64> = None;
 
     while let Some(arg) = args.next() {
         match arg.as_str() {
@@ -64,6 +66,14 @@ fn main() -> ExitCode {
             "--window" => window = true,
             "--log" => log = true,
             "--record" => record = true,
+            "--overlay" => overlay = true,
+            "--select" => match args.next() {
+                Some(v) => match v.parse::<u64>() {
+                    Ok(id) => select = Some(id),
+                    Err(_) => return usage_error(&format!("--select inválido: {v}")),
+                },
+                None => return usage_error("--select exige um id de entidade"),
+            },
             "--full" => full = true,
             "--filter" => match args.next() {
                 Some(v) => filter = Some(v),
@@ -155,6 +165,9 @@ fn main() -> ExitCode {
     if cmd == "diff" && diff.len() != 2 {
         return usage_error("diff exige dois PNGs: engine diff a.png b.png");
     }
+    if select.is_some() && !overlay {
+        return usage_error("--select exige --overlay");
+    }
 
     let root = match env::current_dir() {
         Ok(p) => p,
@@ -189,6 +202,8 @@ fn main() -> ExitCode {
         record,
         replay,
         diff,
+        overlay,
+        select,
         window,
         vsync,
         stats,

@@ -18,6 +18,8 @@ pub struct Cli {
     pub record: bool,
     pub replay: Option<PathBuf>,
     pub diff: Vec<PathBuf>,
+    pub overlay: bool,
+    pub select: Option<u64>,
     pub window: bool,
     pub log: bool,
     pub vsync: bool,

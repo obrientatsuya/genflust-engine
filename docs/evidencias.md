@@ -2,7 +2,7 @@
 
 Onde está a prova de cada item da fase 1. Rode `cargo test --workspace`; fixtures golden regeneram com `GEN_FIXTURE=1`.
 
-Verificado em 2026-12-14: 151/151 testes verdes no working tree da fase 2 (150/150 no `main`), incluindo a fixture golden; `cargo fmt --check`, `clippy -D warnings`, `arch-check`, `token-budget`, `cargo test -p window --features desktop` (11/11) e `cargo check -p app --features desktop` verdes localmente (Windows) e na PR desta sessao (Ubuntu + Windows + Fedora).
+Verificado em 2026-12-14: 153/153 testes verdes no working tree da fase 2 (151/151 no `main`), incluindo a fixture golden; `cargo fmt --check`, `clippy -D warnings`, `arch-check`, `token-budget`, `cargo test -p window --features desktop` (11/11) e `cargo check -p app --features desktop` verdes localmente (Windows) e na PR desta sessao (Ubuntu + Windows + Fedora).
 
 | Item | Evidência |
 |---|---|
@@ -34,6 +34,7 @@ Verificado em 2026-12-14: 151/151 testes verdes no working tree da fase 2 (150/1
 | ENG-02-06 log JSONL | `crates/app/src/log.rs` (append-only `out/log.jsonl`, flush, rotação 1 MiB, filtros kind/tick, leitura), `run --log`/`engine log` em `commands.rs`, testes unitários + `log_writes_jsonl_and_reads_with_filter`/`log_missing_is_structured_error`; `fmt-json::line` |
 | ENG-02-07 replay | `crates/input` (`InputEvent`, captura por frame), `crates/app/src/capture.rs` (JSONL -> TOON), `replay_format.rs` (encoder/decoder), `replay.rs` (`engine replay`, seed/hash), `run --record`; testes `crates/app/tests/replay.rs` (mesmo hash, E108/E109) |
 | ENG-02-08 filmstrip/ascii | `crates/app/src/filmstrip.rs` (captura por frame + mosaico), `ascii.rs` (64x18 por lumin?ncia), `gfx::write_indexed_png`, getters `Project::framebuffer/palette`; testes `crates/app/tests/visual.rs` |
+| ENG-02-09 overlay | `crates/app/src/overlay.rs` (grade/caixas/IDs/tick em comandos), `Project::set_overlay`, CLI `--overlay [--select N]` em run/screenshot/filmstrip/ascii; testes `crates/app/tests/overlay.rs` (pixels mudam, mundo nao) |
 | ENG-02-09 profile/bench | `crates/app/src/profile.rs` (acumula ns por fase; tabela profile/bench), `Project::start_profiling/take_profile` e marcos `Instant` condicionais no `run_inner`; testes `crates/app/tests/profile.rs` (fases/hash e bench repet?vel) |
 | ENG-02-10 diff | `crates/app/src/diff.rs` (changed/total/percent/bbox + PNG visual), `gfx::read_rgb/write_rgb_png`, `engine diff a.png b.png [--out]`; testes `crates/app/tests/diff.rs` (igual/diferente/E111) |
 | ENG-02-01-S03/S04 input mouse/foco | `crates/window/src/lib.rs` (`Viewport::map_mouse`, `WindowInput::on_focus` limpa o `InputState`); testes de viewport/foco |
