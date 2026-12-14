@@ -41,6 +41,14 @@ impl ScriptHost {
                 .get(&message.target.index())
                 .cloned()
             else {
+                let mut payload = message.payload.clone();
+                payload.insert("reason".into(), ecs::PropValue::Str("no_controller".into()));
+                self.bus.lock().expect("poisoned").observe(
+                    "message_dropped",
+                    message.origin,
+                    &message.name,
+                    payload,
+                );
                 continue;
             };
             let module = self.module_table(&inst.module)?;
@@ -68,19 +76,26 @@ impl ScriptHost {
             let payload = payload_lua(&self.lua, &event.payload)
                 .map_err(|e| self.take_error("controllers", e))?;
             self.call_global("on_event", (event.name.clone(), payload.clone()));
-            let rows: Vec<(String, Table)> = self
+            let rows: Vec<(String, Table, u64)> = self
                 .instances
                 .borrow()
                 .iter()
                 .filter(|(_, inst)| inst.events.iter().any(|n| n == &event.name))
-                .map(|(_, inst)| (inst.module.clone(), inst.state.clone()))
+                .map(|(_, inst)| (inst.module.clone(), inst.state.clone(), inst.raw))
                 .collect();
-            for (module_name, state) in rows {
+            for (module_name, state, raw) in rows {
                 let module = self.module_table(&module_name)?;
                 let origin = event.origin.map(|e| e.raw()).unwrap_or(0);
                 self.current.set(event.origin.map(|e| e.raw()));
-                let result =
-                    self.call_event(&module, &state, origin, &event.name, &payload, &module_name);
+                let result = self.call_event(
+                    &module,
+                    &state,
+                    raw,
+                    origin,
+                    &event.name,
+                    &payload,
+                    &module_name,
+                );
                 self.current.set(None);
                 result?;
             }
@@ -164,10 +179,12 @@ impl ScriptHost {
             .map_err(|e| self.take_error(&file, e))
     }
 
+    #[allow(clippy::too_many_arguments)]
     fn call_event(
         &self,
         module: &Table,
         state: &Table,
+        raw: u64,
         origin: u64,
         name: &str,
         payload: &Table,
@@ -177,7 +194,7 @@ impl ScriptHost {
             return Ok(());
         };
         let file = format!("controllers/{module_name}.luau");
-        func.call::<()>((state.clone(), origin, name, payload.clone()))
+        func.call::<()>((state.clone(), raw, origin, name, payload.clone()))
             .map_err(|e| self.take_error(&file, e))
     }
 

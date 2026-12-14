@@ -137,7 +137,10 @@ impl Scene {
             let p = preset(&name).ok_or_else(|| {
                 EngineError::new(
                     "E033",
-                    format!("preset desconhecido: {name}"),
+                    format!(
+                        "entidade {}: preset desconhecido: {name}",
+                        entity.key
+                    ),
                     "use player, enemy, wall, brick, bomb, explosion, powerup, exit, static, speaker, empty ou relay",
                 )
             })?;
@@ -217,7 +220,7 @@ impl Scene {
             ecs::to_engine_error(e, id).at(file.clone(), 0)
         };
         for entity in &self.entities {
-            let id = world.spawn(entity.tags.first().cloned().unwrap_or_default(), None, None);
+            let id = world.spawn_with_tags(entity.tags.clone(), None, None);
             if let Some(t) = &entity.components.transform {
                 world
                     .add_transform(id, Transform { x: t.x, y: t.y })

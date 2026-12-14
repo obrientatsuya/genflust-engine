@@ -103,6 +103,7 @@ end
 
 function Player.unload(self: any, e: number)
   self.move = 0
+  scene.set("last_player", e)
 end
 
 return Player

@@ -34,7 +34,7 @@ function draw()
   end
   for _, e in ipairs(ent.each("bomb")) do
     local timer = ent.get(e, "timer") or 0
-    rect_for(e, if timer < 20 then 8 else 0, 2)
+    rect_for(e, if timer < 20 then 9 else 8, 2)
   end
   for _, e in ipairs(ent.each("explosion")) do
     rect_for(e, 10, 1)

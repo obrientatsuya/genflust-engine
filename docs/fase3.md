@@ -44,9 +44,9 @@ check: ok
 test: ok
 cycle: ok
 replay[1]{frames,hash}:
-  20,83058badb60b83b5
+  20,ecbc9ae4b6c813a1
 replay[1]{frames,hash}:
-  20,d386b1380b10df45
+  20,8b3a1d5dbb50a121
 ```
 
 `inputs.toon` vazio e com bomba no frame 0 produzem hashes diferentes:
@@ -57,8 +57,9 @@ Cenários executados por `engine test`:
 - `tests/movement.luau` — input move o jogador no grid e `Transform` acompanha.
 - `tests/bomb.luau` — bomba ocupa a célula, tem timer determinístico e não fica órfã.
 - `tests/collect.luau` — power-up aumenta alcance por mensagem e some sem órfão.
-- `tests/scene.luau` — `scene.load` remonta o mundo, invalida handles antigos e
-  recria exatamente um coordenador.
+- `tests/explosion.luau` — cruz destrói bloco, mata inimigo, para na parede e encadeia bomba.
+- `tests/scene.luau` — `scene.load` remonta o mundo, invalida handles antigos,
+  recria exatamente um coordenador e executa `unload` da cena anterior.
 
 Testes Rust em `crates/app/tests/fase3.rs` cobrem bomba/detonação, morte e
 reinício, determinismo com observação ligada/desligada e replay por input.
@@ -84,3 +85,13 @@ cd demo && engine cycle
   rollback completo seguem nas fases 4+ (contrato de snapshot já inclui props,
   collider, controlador, relação e sessão).
 - Sem áudio obrigatório, sprites finais, editor de níveis ou networking.
+
+## Correções da auditoria independente (2026-12-14)
+
+- Cena agora preserva **todas** as tags (spawn_with_tags), não só a primeira; teste em core/src/scene_tests.rs.
+- engine cycle sem 	ests/ roda o projeto por N frames (smoke) e falha se update/load quebrar; teste em pp/tests/fase3_tools.rs.
+- Preset inválido inclui a key da entidade no E033, além do arquivo; teste de cena cobre o nome.
+- Troca de cena executa unload com handle ainda válido antes de limpar o mundo; remoção de entidade descarrega controlador antes da barreira; scene_changed é publicado. 	ests/scene.luau e 	ests/bomb.luau verificam via scene.get.
+- Mensagem para entidade viva sem controlador gera message_dropped com eason=no_controller; teste em pp/tests/fase3.rs.
+- Corrigidos na revisão: on_event recebia a assinatura errada (não entregava nome/payload), paredes não tinham gx/gy (explosão atravessava), spawn de jogador coincidia com pilar e bomba era desenhada na cor do fundo. Cobertos por 	ests/explosion.luau e pelo teste de replay.
+- Testes novos: core/tests/game_bus.rs (fila/overflow/payload), pp/tests/fase3_tools.rs (cycle/test/new) e cenário de explosão em cruz com bloco, inimigo, parede e encadeamento.

@@ -101,30 +101,6 @@ impl World {
         }
     }
 
-    /// Reserva um ID pendente durante o tick; ativa na barreira.
-    pub fn spawn(&mut self, tag: impl Into<String>, x: Option<f32>, y: Option<f32>) -> EntityId {
-        let id = self.alloc();
-        let index = id.index();
-        let slot = &mut self.slots[index as usize];
-        slot.lifecycle = Lifecycle::Pending;
-        slot.tags = vec![tag.into()];
-        if x.is_some() || y.is_some() {
-            self.transforms.insert(
-                index,
-                Transform {
-                    x: x.unwrap_or(0.0),
-                    y: y.unwrap_or(0.0),
-                },
-            );
-        }
-        self.pending.push_back(Op::Spawn {
-            tag: self.slots[index as usize].tags[0].clone(),
-            x,
-            y,
-        });
-        id
-    }
-
     /// Agenda remoção na próxima barreira; já marca e bloqueia comandos.
     /// Matar uma pendente cancela a criação na barreira (§3.7: a mesma fila
     /// pode montar e desmontar o ID pendente).

@@ -15,4 +15,6 @@ function test()
   assert(player ~= old_player, "handle da cena anterior não é reutilizado")
   assert(#ent.each("wall") > 0, "grid remontado")
   assert(#ent.each("game") == 1, "um coordenador por cena")
+  assert(scene.get("last_player") ~= nil, "unload da cena anterior executou")
+  assert(scene.get("last_player") ~= player, "unload recebeu o handle antigo")
 end

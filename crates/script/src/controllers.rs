@@ -12,6 +12,7 @@ pub(crate) struct Instance {
     pub(crate) module: String,
     pub(crate) state: Table,
     pub(crate) events: Vec<String>,
+    pub(crate) raw: u64,
 }
 
 impl ScriptHost {
@@ -87,6 +88,7 @@ impl ScriptHost {
                 module: config.module.clone(),
                 state: state.clone(),
                 events: config.events.clone(),
+                raw: entity.raw(),
             },
         );
         if let Err(e) = self.call2(&module, &state, "load", entity.raw(), &config.module) {
@@ -100,15 +102,7 @@ impl ScriptHost {
         let Some(inst) = self.instances.borrow_mut().remove(&index) else {
             return Ok(());
         };
-        let raw = {
-            let world = self.world.lock().expect("poisoned");
-            world
-                .active()
-                .into_iter()
-                .find(|e| e.index() == index)
-                .map(|e| e.raw())
-                .unwrap_or(0)
-        };
+        let raw = inst.raw;
         let module = self.module_table(&inst.module)?;
         let result = self.call2(&module, &inst.state, "unload", raw, &inst.module);
         // A limpeza do host não depende do sucesso do unload (§3.8).
@@ -128,8 +122,11 @@ impl ScriptHost {
             .map(|(index, inst)| (*index, inst.module.clone(), inst.state.clone()))
             .collect();
         for (index, module_name, state) in rows {
-            let module = self.module_table(&module_name)?;
             let raw = self.raw_for(index);
+            if raw == 0 {
+                continue;
+            }
+            let module = self.module_table(&module_name)?;
             self.budget.store(0, std::sync::atomic::Ordering::Relaxed);
             self.current.set(Some(raw));
             let result = self.call_controller_update(&module, &state, raw, dt, &module_name);

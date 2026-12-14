@@ -55,13 +55,23 @@ local function clear_bricks(x: number, y: number)
   end
 end
 
+local function clear_wall(x: number, y: number)
+  for _, w in ipairs(ent.each("wall")) do
+    if ent.get(w, "gx") == x and ent.get(w, "gy") == y then
+      ent.kill(w)
+    end
+  end
+end
+
 local function reset_board()
   for y = 1, ROWS do
     for x = 1, COLS do
       local border = x == 1 or y == 1 or x == COLS or y == ROWS
       local pillar = x % 2 == 0 and y % 2 == 0
       if border or pillar then
-        ent.spawn("wall", OX + (x - 1) * TILE, OY + (y - 1) * TILE)
+        local wall = ent.spawn("wall", OX + (x - 1) * TILE, OY + (y - 1) * TILE)
+        ent.set(wall, "gx", x)
+        ent.set(wall, "gy", y)
       elseif rnd(100) < 42 then
         local brick = ent.spawn("brick", OX + (x - 1) * TILE, OY + (y - 1) * TILE)
         ent.set(brick, "gx", x)
@@ -76,9 +86,13 @@ local function reset_board()
         clear_bricks(x, y)
       end
     end
+    clear_wall(cell[1], cell[2])
   end
   for _, e in ipairs(ent.each("exit")) do
-    clear_bricks(ent.get(e, "gx"), ent.get(e, "gy"))
+    local gx = ent.get(e, "gx")
+    local gy = ent.get(e, "gy")
+    clear_bricks(gx, gy)
+    clear_wall(gx, gy)
   end
 end
 

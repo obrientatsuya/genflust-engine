@@ -2,8 +2,10 @@
 //! quando o índice é reutilizado (§3.7/ENG-03-05).
 
 use crate::EntityId;
+use crate::Lifecycle;
+use crate::Transform;
 use crate::soa::SoA;
-use crate::world::{Slot, World};
+use crate::world::{Op, Slot, World};
 
 impl World {
     /// Esvazia o mundo para troca de cena: invalida TODOS os handles antigos
@@ -29,6 +31,50 @@ impl World {
         self.sprites.grow(self.slots.len());
         self.velocities.grow(self.slots.len());
         self.colliders.grow(self.slots.len());
+    }
+
+    /// Reserva um ID pendente durante o tick; ativa na barreira.
+    pub fn spawn(&mut self, tag: impl Into<String>, x: Option<f32>, y: Option<f32>) -> EntityId {
+        let tag = tag.into();
+        let tags = if tag.is_empty() {
+            Vec::new()
+        } else {
+            vec![tag]
+        };
+        self.spawn_with_tags(tags, x, y)
+    }
+
+    /// Reserva uma entidade com a lista completa de tags (cena/preset).
+    pub fn spawn_with_tags(
+        &mut self,
+        tags: Vec<String>,
+        x: Option<f32>,
+        y: Option<f32>,
+    ) -> EntityId {
+        let id = self.alloc();
+        let index = id.index();
+        let slot = &mut self.slots[index as usize];
+        slot.lifecycle = Lifecycle::Pending;
+        slot.tags = tags;
+        if x.is_some() || y.is_some() {
+            self.transforms.insert(
+                index,
+                Transform {
+                    x: x.unwrap_or(0.0),
+                    y: y.unwrap_or(0.0),
+                },
+            );
+        }
+        self.pending.push_back(Op::Spawn {
+            tag: self.slots[index as usize]
+                .tags
+                .first()
+                .cloned()
+                .unwrap_or_default(),
+            x,
+            y,
+        });
+        id
     }
 
     pub(crate) fn alloc(&mut self) -> EntityId {

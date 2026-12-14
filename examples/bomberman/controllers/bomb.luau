@@ -22,4 +22,8 @@ function Bomb.update(self: any, e: number, dt: number)
   ent.kill(e)
 end
 
+function Bomb.unload(self: any, e: number)
+  scene.set("last_bomb", e)
+end
+
 return Bomb

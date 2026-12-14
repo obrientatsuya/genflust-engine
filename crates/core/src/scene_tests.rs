@@ -34,6 +34,17 @@ fn loads_and_mounts_with_preset() {
 }
 
 #[test]
+fn mounts_all_scene_tags() {
+    let scene: Scene =
+        toml::from_str("schema = 1\n[[entities]]\nkey = \"both\"\ntags = [\"alpha\", \"beta\"]\n")
+            .unwrap();
+    let mut w = World::new();
+    scene.mount(&mut w, Path::new("scene.toml")).unwrap();
+    assert_eq!(w.by_tag("alpha").len(), 1);
+    assert_eq!(w.by_tag("beta").len(), 1, "tags não podem ser descartadas");
+}
+
+#[test]
 fn sprite_without_transform_fails_load() {
     let scene: Scene = toml::from_str(
         r#"

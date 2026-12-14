@@ -86,7 +86,7 @@ pub fn collect(
 fn scenarios(root: &Path, frames: u64, out: Option<&Path>) -> Result<Vec<Failure>, EngineError> {
     let dir = root.join("tests");
     if !dir.is_dir() {
-        return Ok(Vec::new());
+        return smoke(root, frames, out);
     }
     let mut files: Vec<PathBuf> = std::fs::read_dir(&dir)
         .map_err(|e| {
@@ -100,6 +100,9 @@ fn scenarios(root: &Path, frames: u64, out: Option<&Path>) -> Result<Vec<Failure
         .filter(|path| path.extension().is_some_and(|ext| ext == "luau"))
         .collect();
     files.sort();
+    if files.is_empty() {
+        return smoke(root, frames, out);
+    }
     let mut failures = Vec::new();
     for file in files {
         let mut project = Project::build(root, core::DEFAULT_SEED)?;
@@ -119,6 +122,23 @@ fn scenarios(root: &Path, frames: u64, out: Option<&Path>) -> Result<Vec<Failure
         }
     }
     Ok(failures)
+}
+
+fn smoke(root: &Path, frames: u64, out: Option<&Path>) -> Result<Vec<Failure>, EngineError> {
+    let mut project = Project::build(root, core::DEFAULT_SEED)?;
+    match project.run_frames(frames.max(1)) {
+        Ok(()) => Ok(Vec::new()),
+        Err(e) => {
+            let frame = project.clock.frame;
+            Ok(vec![Failure {
+                test: "smoke".into(),
+                frame,
+                expected: "run ok".into(),
+                actual: format!("{}: {}", e.code, e.msg),
+                screenshot: out.and_then(|path| save(&project, path, frame)),
+            }])
+        }
+    }
 }
 
 fn save(project: &Project, out: &Path, frame: u64) -> Option<String> {

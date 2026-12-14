@@ -91,6 +91,27 @@ fn same_seed_same_hash_and_observations_do_not_change_it() {
 }
 
 #[test]
+fn message_without_controller_is_diagnosed_not_silent() {
+    let dir = std::env::temp_dir().join(format!("genflust-msgdrop-{}", std::process::id()));
+    std::fs::create_dir_all(&dir).unwrap();
+    std::fs::write(dir.join("engine.toml"), "name = \"msgdrop\"\n").unwrap();
+    std::fs::write(
+        dir.join("main.luau"),
+        "local e\nlocal sent = false\nfunction load() e = ent.new(\"empty\", 0, 0) end\nfunction update(dt)\n  if not sent then sent = true; msg.send(e, \"x\", {}) end\nend\nfunction draw() end\n",
+    )
+    .unwrap();
+    let mut p = Project::build(&dir, 42).expect("projeto");
+    let sub = p.events.subscribe();
+    p.run_frames(3).expect("run");
+    let events = p.events.drain(sub);
+    assert!(
+        events.iter().any(|e| e.kind == "message_dropped"),
+        "mensagem sem controlador precisa de diagnóstico"
+    );
+    std::fs::remove_dir_all(&dir).ok();
+}
+
+#[test]
 fn replay_hash_is_reproducible() {
     let mut a = project(42);
     a.run_frames(20).expect("run a");

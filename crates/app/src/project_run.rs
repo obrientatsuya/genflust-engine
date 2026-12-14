@@ -41,6 +41,7 @@ impl Project {
             }
             let t1 = profiling.then(Instant::now);
             self.tick.frame(&mut self.trace)?;
+            self.sync_controllers()?;
             self.publish_observed();
             let t2 = profiling.then(Instant::now);
             if let Some(overlay) = self.overlay {
@@ -108,6 +109,8 @@ impl Project {
         let scene = Scene::load(&path)?;
         let mut probe = World::new();
         scene.mount(&mut probe, &path)?;
+        // `unload` roda com os handles ainda válidos, antes de limpar o mundo.
+        self.host.sync_controllers(&[])?;
         // Só depois do probe válido o mundo em execução é limpo. Reutiliza o
         // mesmo `World` para incrementar gerações e invalidar handles antigos.
         let mut world = self.world.lock().expect("poisoned");
@@ -117,6 +120,14 @@ impl Project {
         self.bus.lock().expect("poisoned").clear();
         self.host.clear_controllers();
         self.last_entities.clear();
+        self.events.publish(
+            "scene_changed",
+            "engine",
+            api::Value::map(vec![
+                ("name".into(), api::Value::s(name)),
+                ("tick".into(), api::Value::i(self.clock.frame as i64)),
+            ]),
+        );
         Ok(())
     }
 
