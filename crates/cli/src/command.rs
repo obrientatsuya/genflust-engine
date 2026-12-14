@@ -8,6 +8,7 @@ pub struct Cli {
     pub seed: u64,
     pub frames: u64,
     pub out: PathBuf,
+    pub window: bool,
     pub command: Command,
 }
 

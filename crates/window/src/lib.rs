@@ -9,6 +9,17 @@ use api::EngineError;
 use gfx::Palette;
 use input::InputState;
 
+#[cfg(feature = "desktop")]
+pub mod desktop;
+
+/// Fonte de frames para o backend de janela: o `app` implementa sobre o
+/// `Project`; a janela só chama tick/present/input (R9).
+pub trait FrameSource {
+    fn tick(&mut self) -> Result<(), EngineError>;
+    fn present(&self, window_w: u32, window_h: u32) -> Result<Vec<u32>, EngineError>;
+    fn input(&self) -> std::sync::Arc<std::sync::Mutex<InputState>>;
+}
+
 /// Área do framebuffer na janela, com escala inteira e centralização.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct Viewport {

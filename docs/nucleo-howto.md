@@ -22,6 +22,14 @@ engine run --frames 60 --seed 42              # roda headless; silêncio = suces
 engine screenshot --frames 60 --seed 42 --out out/demo.png
 ```
 
+Janela pixel-perfect (feature opcional; não entra no build headless):
+
+```bash
+cargo run -p app --features desktop -- run --window
+```
+
+O binário instalado sem a feature responde `E105` com a correção. Feche a janela para encerrar; o loop roda o tick a ~60 Hz e apresenta o framebuffer indexado via `window_buffer`.
+
 Saídas esperadas:
 
 - `check` → `check: ok` (exit 0). Placeholders aparecem como aviso, nunca erro:

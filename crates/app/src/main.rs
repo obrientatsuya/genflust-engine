@@ -9,7 +9,7 @@ use core::DEFAULT_SEED;
 
 fn usage() {
     eprintln!(
-        "engine <run|check|screenshot> [--frames N] [--seed S] [--out ARQUIVO] [--format toon|json]"
+        "engine <run|check|screenshot> [--window] [--frames N] [--seed S] [--out ARQUIVO] [--format toon|json]"
     );
 }
 
@@ -27,10 +27,12 @@ fn main() -> ExitCode {
     let mut seed = DEFAULT_SEED;
     let mut frames = 1u64;
     let mut out = PathBuf::from("out/screenshot.png");
+    let mut window = false;
 
     while let Some(arg) = args.next() {
         match arg.as_str() {
             "run" | "check" | "screenshot" => command = Some(arg),
+            "--window" => window = true,
             "--format" => match args.next().as_deref() {
                 Some("toon") => format = "toon".into(),
                 Some("json") => format = "json".into(),
@@ -77,6 +79,7 @@ fn main() -> ExitCode {
         seed,
         frames,
         out,
+        window,
         command,
     };
     ExitCode::from(app::execute(cli, root) as u8)

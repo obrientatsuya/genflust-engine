@@ -6,7 +6,7 @@ Atualizado: 2026-12-13. Leia antes de começar e atualize no fim da sessão.
 
 - Fase 1 (núcleo executável) mergeada em `main` (`70f50c2`, 91/91 testes; CI Ubuntu + Windows + Fedora verde).
 - Sessão 2026-12-12/13 (pós-#95): #21 coberto por suíte compartilhada (`crates/contract-suite`) rodando contra fakes e `SoftwareRenderer`/`Registry`; #50 com `core::Fixed` Q16.16 implementado/medido; #86 medido em `docs/medicoes.md`; erros de script com `file`/`line` reais; composition root em `app`; #83 com `luau-analyze` 0.750 vendorizado. 91/91 testes; PR #96 mergeada em `main` (`70f50c2`) com CI verde (Ubuntu/Windows/Fedora).
-- Fase 2 iniciada em `eng/fase-2-input`: crate `input` com `InputState` (down/pressed/released/axis por tick), ações `[input]` no `engine.toml`, bindings Luau `input.*`, fase `input` no tick e no trace; `crates/window` com viewport escala inteira/letterbox, mouse lógico e foco. 107/107 testes; PR #104 com CI verde.
+- Fase 2 iniciada em `eng/fase-2-input`: crate `input` com `InputState` (down/pressed/released/axis por tick), ações `[input]` no `engine.toml`, bindings Luau `input.*`, fase `input` no tick e no trace; `crates/window` com viewport escala inteira/letterbox, mouse lógico, foco e backend `winit`+`softbuffer` atrás da feature `desktop` (`engine run --window`). 108/108 testes; PR #104 com CI verde.
 - Docs reconciliados no PR #93. `ENGINE_BACKLOG.toon` é o snapshot de planejamento de 2026-10-16, **não** o board.
 - Board real: GitHub issues/Projects. Fase 1 aberta: #7, #11, #47, #50, #92. Fase 2: #97 (epic), #98 (input), #105 (janela), #106 (backend), #108/#109 (pacing/suspensão), #103 (milestone). Fechadas nesta sessão: #8, #17, #21, #82, #83, #86, #99, #100, #101, #102, #107.
 - #9/#10 fechadas com evidência. #47/#92 seguem abertas por roll-up; #7/#11/#50 idem.
@@ -22,18 +22,19 @@ Atualizado: 2026-12-13. Leia antes de começar e atualize no fim da sessão.
 - **Board:** GitHub é a fonte; `ENGINE_BACKLOG.toon` é histórico de planejamento.
 - **Ferramentas:** `luau-analyze` 0.750 é vendorizado em `tools/luau-analyze/` (sidecar; VERSION + SHA256 + LICENSE). `LUAU_ANALYZE` sobrescreve; plataforma sem binário = E026 com correção.
 - **Input:** ações em `engine.toml [input]` (nome `lower_snake_case` → teclas); `input.down/pressed/released/axis` resolve ação primeiro e cai na tecla crua; ação tem precedência. Eixos opostos = 0.
+- **Janela:** `winit` + `softbuffer` atrás da feature Cargo `desktop` (X11 dlopen); `engine run --window` apresenta o framebuffer com escala inteira/letterbox. Build headless não compila a janela e `--window` responde E105 com a correção.
 
 ## Próxima task
 
-**Fase 2:** input completo (S01/S02) e S02/S03/S04 lógicos fechados; viewport/mouse/foco em `crates/window`. Próximo: #106 (backend OS softbuffer/miniquad), depois #108/#109 (pacing/suspensão) e events/state/log/replay.
+**Fase 2:** #99/#100/#101/#102/#106/#107 concluídas; input completo e janela OS (`run --window`) prontos. Próximo: #108/#109 (pacing/suspensão) e depois events/state/log/replay.
 **Fase 1:** restam #50 (migração de componentes/`atan2`, fase 3), #11 (ponte de buffers, fase 6) e roll-ups #7/#47/#92.
 
 ## Gaps conhecidos
 
 - `Project` agora vive em `app` e é o único lugar que instancia `SoftwareRenderer`/`Registry`/`ScriptHost`; `cli` não importa backends.
-- `InputSource` tem implementação real (`crates/input`); `AudioSink` ainda só tem fake; janela/replay não existem.
+- `InputSource` tem implementação real (`crates/input`); `AudioSink` ainda só tem fake; replay não existe.
 - Snapshot cobre entidades persistentes; faltam controladores, filas, cena, tick e RNG para rollback.
-- Sem backend OS de janela (viewport/mouse/foco existem em `crates/window`); `engine run` continua headless. Pacing/suspensão (#108/#109) e replay ainda faltam.
+- Janela OS existe atrás da feature `desktop` (`run --window`); build padrão segue headless. Pacing/suspensão (#108/#109) e replay ainda faltam.
 - Script: `check` roda typecheck strict via `luau-analyze` 0.750 vendorizado (E052 com `file`/`line`); lints (variável não usada etc.) ainda não falham o check. Runtime/binding também apontam linha (`crates/script/tests/errors.rs`).
 - Medição do `check` com typecheck registrada (#86/#83, `docs/medicoes.md`: mediana 24,47 ms); ponte de dados pendente (#11).
 - `core::Fixed` Q16.16 existe e tem golden hash cross-OS; `Transform`/`Velocity`/cena ainda usam f32 e o snapshot ainda não foi versionado para Fixed (#50/#47).
@@ -42,6 +43,8 @@ Atualizado: 2026-12-13. Leia antes de começar e atualize no fim da sessão.
 
 ```bash
 cargo test --workspace
+cargo test -p window --features desktop
+cargo check -p app --features desktop
 cargo fmt --check
 cargo clippy --all-targets -- -D warnings
 cargo xtask arch-check
@@ -55,6 +58,12 @@ cd examples/hello
 ../../target/debug/engine.exe check
 ../../target/debug/engine.exe run --frames 2
 ../../target/debug/engine.exe screenshot --frames 2 --out out/smoke.png
+```
+
+Janela (manual, requer a feature):
+
+```bash
+cargo run -p app --features desktop -- run --window
 ```
 
 ## Como continuar

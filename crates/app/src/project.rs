@@ -59,7 +59,7 @@ impl Project {
     /// Monta o projeto em `root` (cwd). Seed fixa por padrão (R7).
     pub fn build(root: &Path, seed: u64) -> BuildResult {
         let config = EngineConfig::load(root)?;
-        config.validate_features()?;
+        config.validate_features(&available_features())?;
 
         let palette = match &config.palette {
             Some(p) => Palette::load(&project_path(root, p)?)?,
@@ -166,6 +166,31 @@ impl Project {
             viewport,
         )
     }
+}
+
+impl window::FrameSource for Project {
+    fn tick(&mut self) -> Result<(), EngineError> {
+        self.run_frames(1)
+    }
+
+    fn present(&self, window_w: u32, window_h: u32) -> Result<Vec<u32>, EngineError> {
+        self.window_buffer(window_w, window_h)
+    }
+
+    fn input(&self) -> Arc<Mutex<InputState>> {
+        self.input.clone()
+    }
+}
+
+/// Capacidades opcionais compiladas neste binário (features Cargo).
+#[cfg(feature = "desktop")]
+fn available_features() -> Vec<&'static str> {
+    vec!["window"]
+}
+
+#[cfg(not(feature = "desktop"))]
+fn available_features() -> Vec<&'static str> {
+    Vec::new()
 }
 
 /// Carrega a cena (se houver) ANTES do primeiro tick; sem cena = implícita.

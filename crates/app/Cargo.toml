@@ -8,6 +8,9 @@ rust-version.workspace = true
 name = "engine"
 path = "src/main.rs"
 
+[features]
+desktop = ["window/desktop"]
+
 [dependencies]
 api = { workspace = true }
 cli = { workspace = true }

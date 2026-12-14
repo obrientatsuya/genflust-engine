@@ -60,6 +60,18 @@ x64 já vêm no repositório; não há passo de instalação. Em outra plataform
 com o `engine` instalado fora do repo, defina `LUAU_ANALYZE` para o binário
 oficial do Luau. Se faltar, o `check` falha com `E026` e a correção.
 
+## Janela (feature `desktop`)
+
+```bash
+cargo check -p app --features desktop
+cargo test -p window --features desktop   # mapeamento de teclas, sem abrir janela
+cargo run -p app --features desktop -- run --window
+```
+
+`winit` + `softbuffer` usam X11 via dlopen; nenhuma lib de desenvolvimento é
+exigida no build/CI, mas o runtime Linux precisa de X11/xkbcommon (um desktop
+normal tem). O build padrão não compila janela e continua headless.
+
 ## Por quê (curto)
 
 - **LF em tudo** (`* text=auto eol=lf`): CRLF muda os bytes do arquivo → quebra o hash dos goldens e o diff dos TOML.

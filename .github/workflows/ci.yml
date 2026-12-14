@@ -30,6 +30,11 @@ jobs:
       - name: Clippy
         run: cargo clippy --all-targets -- -D warnings
 
+      # Feature opcional: compila winit/softbuffer e testa o mapeamento de
+      # teclas sem abrir janela (CI headless).
+      - name: Desktop feature
+        run: cargo test -p window --features desktop
+
       # Inclui os golden hashes: a suíte compara contra o MESMO arquivo
       # commitado, então Linux e Windows precisam bater (R7).
       - name: Test

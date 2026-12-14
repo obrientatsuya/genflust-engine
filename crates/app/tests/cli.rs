@@ -238,6 +238,27 @@ fn check_rejects_invalid_input_action() {
     std::fs::remove_dir_all(&dir).ok();
 }
 
+#[cfg(not(feature = "desktop"))]
+#[test]
+fn window_without_desktop_feature_is_structured_error() {
+    let dir = scratch("nowindow");
+    std::fs::write(dir.join("engine.toml"), "name = \"nowindow\"\n").unwrap();
+    std::fs::write(dir.join("main.luau"), "function update(dt) end\n").unwrap();
+
+    let out = Command::new(engine())
+        .args(["run", "--window"])
+        .current_dir(&dir)
+        .output()
+        .unwrap();
+    assert_eq!(out.status.code(), Some(1));
+    let err = String::from_utf8_lossy(&out.stderr);
+    assert!(
+        err.contains("E105"),
+        "build sem janela é erro explícito: {err}"
+    );
+    std::fs::remove_dir_all(&dir).ok();
+}
+
 #[test]
 fn missing_analyzer_is_structured_error() {
     let dir = scratch("noanalyzer");

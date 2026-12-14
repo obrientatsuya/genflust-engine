@@ -37,12 +37,9 @@ pub const KNOWN_FEATURES: &[&str] = &[
     "editor",
 ];
 
-/// Capacidades compiladas nesta distribuição (fase 1: nenhuma opcional).
-pub const AVAILABLE_FEATURES: &[&str] = &[];
-
 impl EngineConfig {
-    /// Valida as capacidades declaradas contra o build atual.
-    pub fn validate_features(&self) -> Result<(), EngineError> {
+    /// Valida as capacidades declaradas contra a distribuição atual.
+    pub fn validate_features(&self, available: &[&str]) -> Result<(), EngineError> {
         for f in &self.features {
             if !KNOWN_FEATURES.contains(&f.as_str()) {
                 return Err(EngineError::new(
@@ -52,7 +49,7 @@ impl EngineConfig {
                 )
                 .at("engine.toml", 0));
             }
-            if !AVAILABLE_FEATURES.contains(&f.as_str()) {
+            if !available.contains(&f.as_str()) {
                 return Err(EngineError::new(
                     "E025",
                     format!("capacidade indisponível nesta distribuição: {f}"),
