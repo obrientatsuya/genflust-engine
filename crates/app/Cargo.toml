@@ -13,6 +13,8 @@ desktop = ["window/desktop"]
 
 [dependencies]
 api = { workspace = true }
+schema = { workspace = true }
+registry = { workspace = true }
 cli = { workspace = true }
 core = { workspace = true }
 ecs = { workspace = true }

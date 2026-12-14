@@ -34,6 +34,22 @@ pub fn run(root: &Path, fmt: &dyn Formatter, specs: &[String], frames: u64) -> i
     match crate::testcmd::collect(root, specs, frames, Some(Path::new("out/cycle.png"))) {
         Ok(failures) if failures.is_empty() => {
             println!("cycle: ok");
+            let enabled = cli::EngineConfig::load(root)
+                .map(|c| c.auto.checkpoint)
+                .unwrap_or(true);
+            match crate::gitcheckpoint::checkpoint(root, enabled) {
+                Ok(crate::gitcheckpoint::CheckpointOutcome::Committed { commit, branch }) => {
+                    let short = commit.chars().take(8).collect::<String>();
+                    println!("checkpoint: {branch} {short}");
+                }
+                Ok(crate::gitcheckpoint::CheckpointOutcome::Skipped { reason, detail })
+                    if matches!(reason, "branch_busy" | "conflict") =>
+                {
+                    eprintln!("checkpoint: pulado ({reason}: {detail})");
+                }
+                Ok(_) => {}
+                Err(e) => eprintln!("checkpoint: pulado ({}: {})", e.code, e.msg),
+            }
             0
         }
         Ok(failures) => {

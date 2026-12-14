@@ -55,6 +55,12 @@ pub fn collect_check(
 
     errors.extend(asset_errors(root));
 
+    let config = EngineConfig::load(root).ok();
+    if let Some(config) = &config
+        && let Ok(graph) = crate::datagraph::validate(root, config)
+    {
+        errors.extend(graph.errors);
+    }
     let mut script_failed = false;
     match Project::build(root, seed) {
         Ok(project) => {
@@ -62,6 +68,15 @@ pub fn collect_check(
             let world = project.world.lock().expect("poisoned");
             let registry = project.registry.lock().expect("poisoned");
             missing = crate::observe::missing_assets(&world, &registry);
+            if let Some(config) = &config
+                && let Ok(graph) = crate::datagraph::validate(root, config)
+            {
+                for asset in graph.sprite_assets {
+                    if registry.resolve(&asset).is_none() {
+                        missing.push(asset);
+                    }
+                }
+            }
         }
         Err(e) if e.code == "E050" => {
             script_failed = true;
@@ -72,7 +87,9 @@ pub fn collect_check(
     }
     if !script_failed {
         errors.extend(crate::analyze::type_errors(root));
+        errors.extend(crate::lints::lint_errors(root));
     }
+    dedup_check_errors(&mut errors);
 
     missing.sort();
     missing.dedup();
@@ -111,6 +128,11 @@ pub fn collect_check(
     }
 
     Ok((errors, missing))
+}
+
+fn dedup_check_errors(errors: &mut Vec<EngineError>) {
+    let mut seen = std::collections::BTreeSet::new();
+    errors.retain(|e| seen.insert((e.code, e.file.clone(), e.line, e.msg.clone())));
 }
 
 /// Todos os erros de arquivo em `assets/` (não para no primeiro) — R18: o

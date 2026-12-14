@@ -21,7 +21,7 @@ pub use presets::Preset;
 pub use rng::Rng;
 pub use scene::{
     Scene, SceneCollider, SceneComponents, SceneController, SceneEntity, SceneSprite,
-    SceneTransform,
+    SceneTransform, SceneVelocity,
 };
 pub use tick::{Step, Tick};
 

@@ -22,6 +22,120 @@ pub struct EngineConfig {
     /// `input.down("jump")` resolve a ação; teclas cruas continuam válidas.
     #[serde(default)]
     pub input: BTreeMap<String, Vec<String>>,
+    /// Plugins Luau habilitados (`plugins/<nome>/plugin.toml`).
+    #[serde(default)]
+    pub plugins: PluginsConfig,
+    /// Retenção de snapshots em diretório (padrão 5).
+    #[serde(default)]
+    pub snapshot: SnapshotConfig,
+    /// Buffer de rewind (checkpoint a cada N frames, orçamento de checkpoints).
+    #[serde(default)]
+    pub rewind: RewindConfig,
+    /// Limites de playtest (softlock/vazamento).
+    #[serde(default)]
+    pub playtest: PlaytestConfig,
+    /// Checkpoint Git automático em engine/auto após cycle ok (opt-out).
+    #[serde(default)]
+    pub auto: AutoConfig,
+}
+
+#[derive(Debug, Deserialize)]
+pub struct AutoConfig {
+    #[serde(default = "default_auto_checkpoint")]
+    pub checkpoint: bool,
+}
+
+impl Default for AutoConfig {
+    fn default() -> Self {
+        Self {
+            checkpoint: default_auto_checkpoint(),
+        }
+    }
+}
+
+fn default_auto_checkpoint() -> bool {
+    true
+}
+
+#[derive(Debug, Default, Deserialize)]
+pub struct PluginsConfig {
+    #[serde(default)]
+    pub enabled: Vec<String>,
+}
+
+#[derive(Debug, Deserialize)]
+pub struct SnapshotConfig {
+    #[serde(default = "default_snapshot_keep")]
+    pub keep: usize,
+}
+
+impl Default for SnapshotConfig {
+    fn default() -> Self {
+        Self {
+            keep: default_snapshot_keep(),
+        }
+    }
+}
+
+fn default_snapshot_keep() -> usize {
+    5
+}
+
+#[derive(Debug, Deserialize)]
+pub struct RewindConfig {
+    #[serde(default = "default_rewind_every")]
+    pub every: u64,
+    #[serde(default = "default_rewind_max")]
+    pub max_checkpoints: usize,
+}
+
+impl Default for RewindConfig {
+    fn default() -> Self {
+        Self {
+            every: default_rewind_every(),
+            max_checkpoints: default_rewind_max(),
+        }
+    }
+}
+
+fn default_rewind_every() -> u64 {
+    5
+}
+
+fn default_rewind_max() -> usize {
+    64
+}
+
+#[derive(Debug, Deserialize)]
+pub struct PlaytestConfig {
+    #[serde(default = "default_stall_frames")]
+    pub stall_frames: u64,
+    #[serde(default = "default_leak_limit")]
+    pub leak_limit: usize,
+    #[serde(default = "default_leak_growth")]
+    pub leak_growth: usize,
+}
+
+impl Default for PlaytestConfig {
+    fn default() -> Self {
+        Self {
+            stall_frames: default_stall_frames(),
+            leak_limit: default_leak_limit(),
+            leak_growth: default_leak_growth(),
+        }
+    }
+}
+
+fn default_stall_frames() -> u64 {
+    600
+}
+
+fn default_leak_limit() -> usize {
+    2000
+}
+
+fn default_leak_growth() -> usize {
+    500
 }
 
 /// Capacidades previstas pelo doc (§3.3); nomes fora disso são erro.

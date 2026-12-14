@@ -3,6 +3,7 @@
 local TILE = 14
 local OX = 69
 local OY = 24
+local DIRS = { { 1, 0 }, { -1, 0 }, { 0, 1 }, { 0, -1 } }
 
 local Enemy = {}
 
@@ -59,8 +60,7 @@ function Enemy.update(self: any, e: number, dt: number)
   self.t = 0
   local x = ent.get(e, "gx") or 1
   local y = ent.get(e, "gy") or 1
-  local dirs = { { 1, 0 }, { -1, 0 }, { 0, 1 }, { 0, -1 } }
-  local dir = dirs[rnd(4) + 1]
+  local dir = DIRS[rnd(4) + 1]
   local nx, ny = x + dir[1], y + dir[2]
   if not blocked(nx, ny) and phys.sweep(e, dir[1] * TILE, dir[2] * TILE) then
     self.moving = true

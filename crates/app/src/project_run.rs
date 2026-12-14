@@ -9,6 +9,10 @@ use crate::Project;
 use crate::project::project_path;
 use crate::project::prop_value;
 
+fn invariance_due(set: &crate::invariants::InvariantSet) -> bool {
+    !set.is_empty()
+}
+
 impl Project {
     pub(crate) fn run_inner(&mut self, frames: u64) -> Result<(), EngineError> {
         if !self.loaded {
@@ -17,6 +21,7 @@ impl Project {
             self.world.lock().expect("poisoned").barrier();
             self.sync_controllers()?;
             self.loaded = true;
+            self.rewind_on_loaded()?;
             crate::observe::run_started(&mut self.events, self.clock.frame, self.seed, frames);
         }
         let profiling = self.profile.is_some();
@@ -69,10 +74,16 @@ impl Project {
                     crate::profile::since(t3, t4),
                 );
             }
+            if invariance_due(&self.invariants) {
+                let world = self.world.lock().expect("poisoned");
+                let tick = self.clock.frame + 1;
+                self.invariants.check(&world, tick)?;
+            }
             if let Some(capture) = self.capture.as_mut() {
                 capture.flush()?;
             }
             self.clock.advance();
+            self.rewind_after_tick()?;
         }
         crate::observe::run_finished(&mut self.events, self.clock.frame, frames, self.frame_hash);
         Ok(())

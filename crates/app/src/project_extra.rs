@@ -1,0 +1,78 @@
+//! Métodos de fase 4 do `Project` (hot reload, eval, identidade, plugins):
+//! separados para manter `project.rs` <=300 linhas (R1).
+
+use std::path::Path;
+use std::rc::Rc;
+
+use api::{EngineError, Value};
+
+use super::Project;
+
+impl Project {
+    /// Hot reload seguro: recompila `main.luau` em VM nova preservando mundo,
+    /// RNG, props, tick e filas; falha mantém a VM anterior intacta (§4.4).
+    pub fn hot_reload(&mut self) -> Result<(), EngineError> {
+        let new_host = self.host.reload()?;
+        let _ = self.host.sync_controllers(&[]);
+        self.host = Rc::new(new_host);
+        self.tick = crate::project_mount::wire_tick(
+            &self.host,
+            &self.commands,
+            &self.input,
+            &self.world,
+            &self.bus,
+        );
+        self.sync_controllers()?;
+        let (code_hash, assets_hash) = crate::fingerprint::project_hashes(self.root_path());
+        self.code_hash = code_hash;
+        self.assets_hash = assets_hash;
+        Ok(())
+    }
+
+    /// `engine eval`: executa Luau controlado entre ticks; em erro restaura o
+    /// snapshot anterior (nunca deixa mutação parcial).
+    pub fn eval(&mut self, code: &str) -> Result<Value, EngineError> {
+        if !self.loaded {
+            self.run_frames(0)?;
+        }
+        let backup = self.snapshot()?;
+        match self.host.eval(code) {
+            Ok(value) => {
+                self.world.lock().expect("poisoned").barrier();
+                self.sync_controllers()?;
+                Ok(value)
+            }
+            Err(err) => {
+                let _ = self.restore(&backup);
+                Err(err)
+            }
+        }
+    }
+
+    /// Identidade atual do código (hex) para diagnóstico/snapshot.
+    pub fn code_hash(&self) -> &str {
+        &self.code_hash
+    }
+
+    /// Raiz do projeto carregado (diagnóstico read-only).
+    pub fn root_path(&self) -> &Path {
+        &self.root
+    }
+
+    /// Hash canônico do estado completo (snapshot TOML determinístico):
+    /// independente de SO/ordem de hash map; base para invariantes/rewind.
+    pub fn state_hash(&self) -> Result<u64, EngineError> {
+        let snapshot = self.snapshot()?;
+        Ok(crate::fingerprint::fnv1a(snapshot.to_toml().as_bytes()))
+    }
+
+    /// Plugins Luau carregados com sucesso nesta sessão.
+    pub fn loaded_plugins(&self) -> &[String] {
+        &self.plugins.loaded
+    }
+
+    /// Plugins opcionais desativados por falha (nome, diagnóstico).
+    pub fn disabled_plugins(&self) -> &[(String, String)] {
+        &self.plugins.disabled
+    }
+}
