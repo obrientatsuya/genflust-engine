@@ -9,7 +9,7 @@ use core::DEFAULT_SEED;
 
 fn usage() {
     eprintln!(
-        "engine <run|check|screenshot> [--frames N] [--seed S] [--out ARQUIVO] [--format toon|json]"
+        "engine <run|check|screenshot> [--window] [--vsync on|off] [--stats] [--frames N] [--seed S] [--out ARQUIVO] [--format toon|json]"
     );
 }
 
@@ -26,11 +26,23 @@ fn main() -> ExitCode {
     let mut format = String::from("toon");
     let mut seed = DEFAULT_SEED;
     let mut frames = 1u64;
+    let mut frames_set = false;
     let mut out = PathBuf::from("out/screenshot.png");
+    let mut window = false;
+    let mut vsync = true;
+    let mut stats = false;
 
     while let Some(arg) = args.next() {
         match arg.as_str() {
             "run" | "check" | "screenshot" => command = Some(arg),
+            "--window" => window = true,
+            "--vsync" => match args.next().as_deref() {
+                Some("on") => vsync = true,
+                Some("off") => vsync = false,
+                Some(other) => return usage_error(&format!("--vsync inválido: {other}")),
+                None => return usage_error("--vsync exige on|off"),
+            },
+            "--stats" => stats = true,
             "--format" => match args.next().as_deref() {
                 Some("toon") => format = "toon".into(),
                 Some("json") => format = "json".into(),
@@ -46,7 +58,10 @@ fn main() -> ExitCode {
             },
             "--frames" => match args.next() {
                 Some(v) => match v.parse::<u64>() {
-                    Ok(n) if n >= 1 => frames = n,
+                    Ok(n) if n >= 1 => {
+                        frames = n;
+                        frames_set = true;
+                    }
                     _ => return usage_error(&format!("--frames inválido: {v}")),
                 },
                 None => return usage_error("--frames exige um valor"),
@@ -76,7 +91,11 @@ fn main() -> ExitCode {
         format,
         seed,
         frames,
+        frames_set,
         out,
+        window,
+        vsync,
+        stats,
         command,
     };
     ExitCode::from(app::execute(cli, root) as u8)

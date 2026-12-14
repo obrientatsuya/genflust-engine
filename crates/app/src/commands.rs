@@ -16,9 +16,48 @@ use crate::{
 /// Executa o comando parseado; devolve o exit code (0 ok, 1 erro, 2 uso).
 pub fn execute(cli: Cli, root: PathBuf) -> i32 {
     let fmt = formatter(&cli.format);
+    if cli.window {
+        return match window_mode(cli, &root) {
+            Ok(code) => code,
+            Err(e) => report_error(&e, fmt.as_ref()),
+        };
+    }
     match run(cli, &root, fmt.as_ref()) {
         Ok(code) => code,
         Err(e) => report_error(&e, fmt.as_ref()),
+    }
+}
+
+/// Modo janela (feature `desktop`); sem a feature o build headless responde
+/// com correção, nunca abre nada em silêncio (R18).
+fn window_mode(cli: Cli, root: &Path) -> Result<i32, EngineError> {
+    if !matches!(cli.command, Command::Run) {
+        return Err(EngineError::new(
+            "E105",
+            "--window só é válido com run",
+            "use engine run --window (a janela roda até fechar)",
+        ));
+    }
+    #[cfg(feature = "desktop")]
+    {
+        let project = Project::build(root, cli.seed)?;
+        let options = window::WindowOptions {
+            vsync: cli.vsync,
+            stats: cli.stats,
+            max_frames: cli.frames_set.then_some(cli.frames),
+            ..window::WindowOptions::default()
+        };
+        window::desktop::run_with(Box::new(project), "Genflust", options)?;
+        Ok(0)
+    }
+    #[cfg(not(feature = "desktop"))]
+    {
+        let _ = (cli, root);
+        Err(EngineError::new(
+            "E105",
+            "engine compilado sem backend de janela",
+            "rode cargo run -p app --features desktop -- run --window",
+        ))
     }
 }
 

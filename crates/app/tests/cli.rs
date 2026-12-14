@@ -190,6 +190,76 @@ fn script_type_error_is_detected_by_check() {
 }
 
 #[test]
+fn check_accepts_input_api() {
+    let dir = scratch("inputapi");
+    std::fs::write(
+        dir.join("engine.toml"),
+        "name = \"inputapi\"\n\n[input]\njump = [\"space\", \"z\"]\n",
+    )
+    .unwrap();
+    std::fs::write(
+        dir.join("main.luau"),
+        "--!strict\nfunction update(dt)\n  if input.pressed(\"jump\") then\n    print(\"ok\")\n  end\nend\n",
+    )
+    .unwrap();
+
+    let out = Command::new(engine())
+        .args(["check"])
+        .current_dir(&dir)
+        .output()
+        .unwrap();
+    assert_eq!(
+        out.status.code(),
+        Some(0),
+        "check: {}",
+        String::from_utf8_lossy(&out.stderr)
+    );
+    std::fs::remove_dir_all(&dir).ok();
+}
+
+#[test]
+fn check_rejects_invalid_input_action() {
+    let dir = scratch("badinput");
+    std::fs::write(
+        dir.join("engine.toml"),
+        "name = \"badinput\"\n\n[input]\nJump = [\"space\"]\n",
+    )
+    .unwrap();
+    std::fs::write(dir.join("main.luau"), "function update(dt) end\n").unwrap();
+
+    let out = Command::new(engine())
+        .args(["check"])
+        .current_dir(&dir)
+        .output()
+        .unwrap();
+    assert_eq!(out.status.code(), Some(1));
+    let err = String::from_utf8_lossy(&out.stderr);
+    assert!(err.contains("E028"), "ação inválida apontada: {err}");
+    std::fs::remove_dir_all(&dir).ok();
+}
+
+#[cfg(not(feature = "desktop"))]
+#[test]
+fn window_without_desktop_feature_is_structured_error() {
+    let dir = scratch("nowindow");
+    std::fs::write(dir.join("engine.toml"), "name = \"nowindow\"\n").unwrap();
+    std::fs::write(dir.join("main.luau"), "function update(dt) end\n").unwrap();
+
+    let out = Command::new(engine())
+        .args(["run", "--window"])
+        .current_dir(&dir)
+        .output()
+        .unwrap();
+    assert_eq!(out.status.code(), Some(1));
+    let err = String::from_utf8_lossy(&out.stderr);
+    assert!(
+        err.contains("E105"),
+        "build sem janela é erro explícito: {err}"
+    );
+    std::fs::remove_dir_all(&dir).ok();
+}
+
+#[test]
 fn missing_analyzer_is_structured_error() {
     let dir = scratch("noanalyzer");
     std::fs::write(dir.join("engine.toml"), "name = \"noanalyzer\"\n").unwrap();

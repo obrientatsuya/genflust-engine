@@ -32,11 +32,13 @@ pub trait AssetLoader {
 
 /// Entrada do frame: consultas sem efeito colateral.
 ///
-/// Garantias: `pressed` vale só no frame da transição; `axis` devolve -1, 0 ou
-/// 1 quando as duas teclas estão mapeadas, sem alterar o estado.
+/// Garantias: `pressed`/`released` valem só no frame da transição; `axis`
+/// devolve -1, 0 ou 1 quando as duas teclas estão mapeadas, sem alterar o
+/// estado.
 pub trait InputSource {
     fn down(&self, key: &str) -> bool;
     fn pressed(&self, key: &str) -> bool;
+    fn released(&self, key: &str) -> bool;
     fn axis(&self, neg: &str, pos: &str) -> f32;
 }
 

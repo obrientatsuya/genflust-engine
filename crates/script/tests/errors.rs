@@ -6,6 +6,7 @@ use std::sync::{Arc, Mutex};
 use assets::Registry;
 use core::Rng;
 use ecs::World;
+use input::InputState;
 use script::ScriptHost;
 
 fn host_with(source: &str, tag: &str) -> Result<ScriptHost, api::EngineError> {
@@ -21,6 +22,7 @@ fn host_with(source: &str, tag: &str) -> Result<ScriptHost, api::EngineError> {
         Arc::new(Mutex::new(Rng::new(42))),
         Arc::new(Mutex::new(Vec::new())),
         Arc::new(Mutex::new(Registry::new())),
+        Arc::new(Mutex::new(InputState::new())),
         Arc::new(AtomicBool::new(false)),
     );
     std::fs::remove_dir_all(&dir).ok();

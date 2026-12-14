@@ -4,10 +4,11 @@ Atualizado: 2026-12-13. Leia antes de começar e atualize no fim da sessão.
 
 ## Onde estamos
 
-- Fase 1 (núcleo executável) implementada e verificada no `main`: 73/73 testes, CI Ubuntu + Windows + Fedora verde.
+- Fase 1 (núcleo executável) mergeada em `main` (`70f50c2`, 91/91 testes; CI Ubuntu + Windows + Fedora verde).
 - Sessão 2026-12-12/13 (pós-#95): #21 coberto por suíte compartilhada (`crates/contract-suite`) rodando contra fakes e `SoftwareRenderer`/`Registry`; #50 com `core::Fixed` Q16.16 implementado/medido; #86 medido em `docs/medicoes.md`; erros de script com `file`/`line` reais; composition root em `app`; #83 com `luau-analyze` 0.750 vendorizado. 91/91 testes; PR #96 mergeada em `main` (`70f50c2`) com CI verde (Ubuntu/Windows/Fedora).
+- Fase 2 iniciada em `eng/fase-2-input`: crate `input` com `InputState` (down/pressed/released/axis por tick), ações `[input]` no `engine.toml`, bindings Luau `input.*`, fase `input` no tick e no trace; `crates/window` com viewport escala inteira/letterbox, mouse lógico, foco, backend `winit`+`softbuffer` (`desktop`, `run --window`) e pacer 60 Hz com catch-up limitado/stats (amostra release: tick 0,10 ms, present 0,89 ms, 60,1 fps). 112/112 testes; PR #104 com CI verde.
 - Docs reconciliados no PR #93. `ENGINE_BACKLOG.toon` é o snapshot de planejamento de 2026-10-16, **não** o board.
-- Board real: GitHub issues/Projects. Abertas: #7, #11, #47, #50, #92. Fechadas nesta sessão: #8, #17, #21, #82, #83, #86.
+- Board real: GitHub issues/Projects. Fase 1 aberta: #7, #11, #47, #50, #92. Fase 2: #97 (epic), #98 (input), #103 (milestone). Fechadas nesta sessão: #8, #17, #21, #82, #83, #86, #99, #100, #101, #102, #105, #106, #107, #108, #109.
 - #9/#10 fechadas com evidência. #47/#92 seguem abertas por roll-up; #7/#11/#50 idem.
 - #19 implementado: traits de fronteira + fakes + `SoftwareRenderer`/`Registry` reais; #21 fechou o S04 com a mesma suíte nos dois lados.
 - #17 fechado: `Project`/execução saíram de `cli` para `app` (composition root); `cli` só tem modelo de comando, config e formatação. `cargo xtask arch-check` agora falha se a direção de dependência (R4) for violada.
@@ -20,18 +21,21 @@ Atualizado: 2026-12-13. Leia antes de começar e atualize no fim da sessão.
 - **Arquitetura:** `api` só contratos; `app` é a composition root; núcleo não importa backend/ferramenta (R3/R4).
 - **Board:** GitHub é a fonte; `ENGINE_BACKLOG.toon` é histórico de planejamento.
 - **Ferramentas:** `luau-analyze` 0.750 é vendorizado em `tools/luau-analyze/` (sidecar; VERSION + SHA256 + LICENSE). `LUAU_ANALYZE` sobrescreve; plataforma sem binário = E026 com correção.
+- **Input:** ações em `engine.toml [input]` (nome `lower_snake_case` → teclas); `input.down/pressed/released/axis` resolve ação primeiro e cai na tecla crua; ação tem precedência. Eixos opostos = 0.
+- **Janela:** `winit` + `softbuffer` atrás da feature Cargo `desktop` (X11 dlopen); `engine run --window` apresenta o framebuffer com escala inteira/letterbox. Build headless não compila a janela e `--window` responde E105 com a correção.
+- **Pacing:** tick 60 Hz com acumulador, catch-up máximo 4 e gap >250 ms descartado (suspensão); `--vsync on|off` controla o limite de frame (softbuffer não tem vsync de hardware) e `--stats` imprime frames/ticks/dropped/tick_avg/present_avg/fps ao fechar.
 
 ## Próxima task
 
-**Fase 1:** #83/#82 fechados com o typecheck vendorizado; #8 fechado (embedding + typecheck com linha). Restam #50 (migração de componentes/`atan2`, fase 3), #11 (ponte de buffers, fase 6) e roll-ups #7/#47/#92.
-Próxima decisão: iniciar a fase 2 (input/janela/eventos) em branch nova; #96 já está em `main`.
+**Fase 2:** input completo e janela/pacing/suspensão concluídos (#98/#105). Próximo: events/state/log/replay (ENG-02-03..07) e depois filmstrip/ascii/profile.
+**Fase 1:** restam #50 (migração de componentes/`atan2`, fase 3), #11 (ponte de buffers, fase 6) e roll-ups #7/#47/#92.
 
 ## Gaps conhecidos
 
 - `Project` agora vive em `app` e é o único lugar que instancia `SoftwareRenderer`/`Registry`/`ScriptHost`; `cli` não importa backends.
-- `InputSource` e `AudioSink` só têm fakes; as capacidades de input/áudio ainda não existem.
+- `InputSource` tem implementação real (`crates/input`); `AudioSink` ainda só tem fake; replay não existe.
 - Snapshot cobre entidades persistentes; faltam controladores, filas, cena, tick e RNG para rollback.
-- Sem record/replay; sem janela/input/áudio/física; `engine run` é headless.
+- Janela OS existe atrás da feature `desktop` (`run --window`); build padrão segue headless. Pacing/catch-up/suspensão implementados e medidos no Windows (`--stats`); falta amostra Linux. Replay ainda falta.
 - Script: `check` roda typecheck strict via `luau-analyze` 0.750 vendorizado (E052 com `file`/`line`); lints (variável não usada etc.) ainda não falham o check. Runtime/binding também apontam linha (`crates/script/tests/errors.rs`).
 - Medição do `check` com typecheck registrada (#86/#83, `docs/medicoes.md`: mediana 24,47 ms); ponte de dados pendente (#11).
 - `core::Fixed` Q16.16 existe e tem golden hash cross-OS; `Transform`/`Velocity`/cena ainda usam f32 e o snapshot ainda não foi versionado para Fixed (#50/#47).
@@ -40,6 +44,8 @@ Próxima decisão: iniciar a fase 2 (input/janela/eventos) em branch nova; #96 j
 
 ```bash
 cargo test --workspace
+cargo test -p window --features desktop
+cargo check -p app --features desktop
 cargo fmt --check
 cargo clippy --all-targets -- -D warnings
 cargo xtask arch-check
@@ -53,6 +59,12 @@ cd examples/hello
 ../../target/debug/engine.exe check
 ../../target/debug/engine.exe run --frames 2
 ../../target/debug/engine.exe screenshot --frames 2 --out out/smoke.png
+```
+
+Janela (manual, requer a feature):
+
+```bash
+cargo run -p app --features desktop -- run --window
 ```
 
 ## Como continuar

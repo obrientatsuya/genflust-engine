@@ -7,7 +7,11 @@ pub struct Cli {
     pub format: String,
     pub seed: u64,
     pub frames: u64,
+    pub frames_set: bool,
     pub out: PathBuf,
+    pub window: bool,
+    pub vsync: bool,
+    pub stats: bool,
     pub command: Command,
 }
 

@@ -167,13 +167,15 @@ fn asset_suite_rejects_placeholder_recreated_every_call() {
 struct FakeInput {
     down: Vec<String>,
     pressed: Vec<String>,
+    released: Vec<String>,
 }
 
 impl FakeInput {
-    fn new(down: &[&str], pressed: &[&str]) -> Self {
+    fn new(down: &[&str], pressed: &[&str], released: &[&str]) -> Self {
         Self {
             down: down.iter().map(|s| s.to_string()).collect(),
             pressed: pressed.iter().map(|s| s.to_string()).collect(),
+            released: released.iter().map(|s| s.to_string()).collect(),
         }
     }
 }
@@ -187,6 +189,10 @@ impl InputSource for FakeInput {
         self.pressed.iter().any(|k| k == key)
     }
 
+    fn released(&self, key: &str) -> bool {
+        self.released.iter().any(|k| k == key)
+    }
+
     fn axis(&self, neg: &str, pos: &str) -> f32 {
         f32::from(self.down(pos) as u8) - f32::from(self.down(neg) as u8)
     }
@@ -194,8 +200,8 @@ impl InputSource for FakeInput {
 
 #[test]
 fn input_contract_holds_for_fake() {
-    let input = FakeInput::new(&["right"], &["jump"]);
-    contract_suite::input_contract(&input, "right", "jump");
+    let input = FakeInput::new(&["right"], &["jump"], &["left"]);
+    contract_suite::input_contract(&input, "right", "jump", "left");
 }
 
 #[derive(Default)]

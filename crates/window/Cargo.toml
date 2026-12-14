@@ -1,0 +1,17 @@
+[package]
+
+name = "window"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+
+[dependencies]
+
+api = { workspace = true }
+gfx = { workspace = true }
+input = { workspace = true }
+winit = { workspace = true, optional = true }
+softbuffer = { workspace = true, optional = true }
+
+[features]
+desktop = ["dep:winit", "dep:softbuffer"]

@@ -22,6 +22,24 @@ engine run --frames 60 --seed 42              # roda headless; silêncio = suces
 engine screenshot --frames 60 --seed 42 --out out/demo.png
 ```
 
+Janela pixel-perfect (feature opcional; não entra no build headless):
+
+```bash
+cargo run -p app --features desktop -- run --window
+```
+
+O binário instalado sem a feature responde `E105` com a correção. Feche a janela para encerrar; o loop roda o tick a ~60 Hz e apresenta o framebuffer indexado via `window_buffer`.
+
+Opções de pacing/medição:
+
+```bash
+cargo run -p app --features desktop -- run --window --vsync on  --stats
+cargo run -p app --features desktop -- run --window --vsync off
+cargo run -p app --features desktop -- run --window --frames 180 --stats
+```
+
+`--vsync on` limita o loop ao próximo tick (softbuffer não expõe vsync de hardware); `off` roda sem espera, ainda tickando a 60 Hz. `--stats` imprime ao fechar: `frames`, `ticks`, `dropped`, `tick_avg`, `present_avg` e `fps`. `--frames N` auto-fecha depois de N ticks (útil para medir sem interação).
+
 Saídas esperadas:
 
 - `check` → `check: ok` (exit 0). Placeholders aparecem como aviso, nunca erro:
@@ -33,7 +51,20 @@ Saídas esperadas:
 - `run` → nada (exit 0). Falha = tabela `errors[N]{code,file,line,msg,fix}` (exit 1).
 - `screenshot` → PNG 320×180 em `out/` (criado se faltar).
 
-## 3. Verificar a entrega (na raiz do repositório)
+## 3. Ações de input
+
+`engine.toml` pode mapear ações para teclas físicas:
+
+```toml
+[input]
+jump = ["space", "z"]
+left = ["a", "left"]
+right = ["d", "right"]
+```
+
+No Luau: `input.down("jump")`, `input.pressed("jump")`, `input.released("jump")` e `input.axis("left", "right")`. Teclas cruas continuam válidas; uma ação tem precedência sobre uma tecla de mesmo nome. Direção oposta pressionada ao mesmo tempo resulta em eixo 0.
+
+## 4. Verificar a entrega (na raiz do repositório)
 
 ```bash
 cargo test --workspace        # contratos do mundo + determinismo
