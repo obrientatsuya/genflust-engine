@@ -8,7 +8,7 @@ Atualizado: 2026-12-13. Leia antes de começar e atualize no fim da sessão.
 - Sessão 2026-12-12/13 (pós-#95): #21 coberto por suíte compartilhada (`crates/contract-suite`) rodando contra fakes e `SoftwareRenderer`/`Registry`; #50 com `core::Fixed` Q16.16 implementado/medido; #86 medido em `docs/medicoes.md`; erros de script com `file`/`line` reais; composition root em `app`; #83 com `luau-analyze` 0.750 vendorizado. 91/91 testes; PR #96 mergeada em `main` (`70f50c2`) com CI verde (Ubuntu/Windows/Fedora).
 - Fase 2 iniciada em `eng/fase-2-input`: crate `input` com `InputState` (down/pressed/released/axis por tick), ações `[input]` no `engine.toml`, bindings Luau `input.*`, fase `input` no tick e no trace; `crates/window` com viewport escala inteira/letterbox, mouse lógico, foco, backend `winit`+`softbuffer` (`desktop`, `run --window`) e pacer 60 Hz com catch-up limitado/stats (amostra release: tick 0,10 ms, present 0,89 ms, 60,1 fps); `crates/events` com envelopes/assinantes e instrumentação de spawn/remoção/state/check/run/erro/asset; ciclo `ecs components ↔ world` removido com `component_access`; formats (`toon/json/text`, tabelas, JSONL) e `engine state` com filtros/`--full`; log JSONL opt-in (`run --log`, `engine log` com filtros); replay deterministico (`run --record` -> `inputs.toon`, `engine replay` com seed/hash); filmstrip em um PNG e ascii 64x18; profile/bench headless com hash estavel; diff de PNGs com bbox/percentual. 150/150 testes; PRs #126/#132/#138/#154/#155 mergeadas.
 - Docs reconciliados no PR #93. `ENGINE_BACKLOG.toon` é o snapshot de planejamento de 2026-10-16, **não** o board.
-- Board real: GitHub issues/Projects. Fase 1 aberta: #7, #11, #47, #50, #92. Fase 2: #97 (epic), #98 (input), #103 (milestone), #127 (log), #131 (trilha causal), #133 (replay, fechada), #139 (filmstrip/ascii, fechada), #144 (profile/bench, fechada), #149 (diff de imagens). Fechadas nesta sessão: #8, #17, #21, #82, #83, #86, #99, #100, #101, #102, #105, #106, #107, #108, #109, #110, #111, #112, #113, #114, #116, #117, #118, #119, #120, #121, #122, #123, #124, #125, #128, #129, #130.
+- Board real: GitHub issues/Projects. Fase 1 aberta: #7, #11, #47, #50, #92. Fase 2 concluida: #97/#103 (epic/aceite), #98 (input), #127/#131 (log; causal adiada para msg/evt da fase 3), #133/#139/#144/#149 (tasks fechadas). Fechadas nesta sessão: #8, #17, #21, #82, #83, #86, #99, #100, #101, #102, #105, #106, #107, #108, #109, #110, #111, #112, #113, #114, #116, #117, #118, #119, #120, #121, #122, #123, #124, #125, #128, #129, #130, #133, #134, #135, #136, #137, #139, #140, #141, #142, #143, #144, #145, #146, #147, #148, #149, #150, #151, #152, #153.
 - #9/#10 fechadas com evidência. #47/#92 seguem abertas por roll-up; #7/#11/#50 idem.
 - #19 implementado: traits de fronteira + fakes + `SoftwareRenderer`/`Registry` reais; #21 fechou o S04 com a mesma suíte nos dois lados.
 - #17 fechado: `Project`/execução saíram de `cli` para `app` (composition root); `cli` só tem modelo de comando, config e formatação. `cargo xtask arch-check` agora falha se a direção de dependência (R4) for violada.
@@ -29,7 +29,7 @@ Atualizado: 2026-12-13. Leia antes de começar e atualize no fim da sessão.
 
 ## Próxima task
 
-**Fase 2:** input/janela/pacing/events/formatos/state/log (S01-S03), replay, filmstrip/ascii, profile/bench e diff concluidos; restam #127/#131 (trilha causal) e o aceite #103.
+**Fase 2:** aceita (#103); input, events, formatos, state, log, replay, filmstrip/ascii, profile/bench e diff concluidos. **Fase 3:** proximo e o jogo de referencia; #50/#11 e roll-ups seguem conforme a fase.
 **Fase 1:** restam #50 (migração de componentes/`atan2`, fase 3), #11 (ponte de buffers, fase 6) e roll-ups #7/#47/#92.
 
 ## Gaps conhecidos
@@ -38,7 +38,7 @@ Atualizado: 2026-12-13. Leia antes de começar e atualize no fim da sessão.
 - `InputSource` tem implementação real (`crates/input`); `AudioSink` ainda só tem fake; replay implementado (captura por frame + `inputs.toon`).
 - Snapshot cobre entidades persistentes; faltam controladores, filas, cena, tick e RNG para rollback.
 - Janela OS existe atrás da feature `desktop` (`run --window`); build padrão segue headless. Pacing/catch-up/suspensão implementados e medidos no Windows (`--stats`); falta amostra Linux. Replay usa a mesma captura de input.
-- Barramento de eventos cobre spawn/remoção/state/run/check/erro/asset; o consumidor real é `engine log` (JSONL). Trilha causal explícita ainda falta (#131).
+- Barramento de eventos cobre spawn/remocao/state/run/check/erro/asset; o consumidor real e `engine log` (JSONL). Trilha causal explicita fica para msg/evt (fase 3); origin + sequence preservam a ordem atual.
 - Log JSONL: opt-in `run --log` grava `out/log.jsonl` (fila de 100k eventos); `engine log` filtra `kind:`/`tick:`; rotação em 1 MiB (`*.1`).
 - Replay: `run --record` grava `out/inputs.jsonl` e converte para `out/inputs.toon`; `engine replay` reaplica por frame e falha com E108/E109.
 - Visual: `filmstrip` captura frames selecionados em um mosaico PNG; `ascii` imprime 64x18 por luminancia (E110 para lista invalida).

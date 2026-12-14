@@ -48,6 +48,13 @@ Verificado em 2026-12-14: 150/150 testes verdes no working tree da fase 2 (147/1
 | ENG-01-17-S02/S03 check | `crates/app/tests/cli.rs::check_ok_on_example`, `corrupt_asset_is_effective_error_not_silence`, `script_syntax_error_is_effective_error` |
 | ENG-01-18 headless/screenshot | `crates/app/tests/evidence.rs::screenshot_png_dimensions_and_hash_fixture` (+ `crates/app/tests/fixtures/hello_f60_seed42.txt`); `crates/app/tests/cli.rs::screenshot_writes_artifacts_where_told` |
 
+## Aceite da fase 2 (2026-12-14)
+
+- **Inputs repetem estado/imagem:** `cargo test -p app --test replay recorded_inputs_replay_to_same_hash` (1/1) grava down/up em 3 frames, gera `inputs.toon` e `engine replay` reproduz o mesmo hash; `run_record_flags_write_and_replay_default_path` cobre o fluxo CLI.
+- **Observa??o n?o altera gameplay:** `cargo test -p app --test events observation_does_not_change_the_frame_hash` (1/1) compara o hash com/sem assinante; `cargo test -p app --test determinism` passa 4/4.
+- **Cobertura:** 150/150 no workspace, 11/11 em `cargo test -p window --features desktop`; fmt/clippy/arch-check/token-budget verdes.
+- **Condicional:** trilha causal explicita fica para msg/evt (fase 3), pois nao ha eventos derivados no runtime da fase 2; `origin` + `sequence` preservam a ordem atual.
+
 ## Limites declarados
 
 - **#53 (ambiente strict):** `require`/imports **não existem** na fase 1 (sandbox bloqueia; proposta). A rejeição é provada; suporte a módulos entra com os kits (fase 3+).
