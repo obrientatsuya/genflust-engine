@@ -9,6 +9,8 @@ __pycache__/
 # Ferramentas de IA locais (não versionadas)
 .agents/
 .rtk/
+.claude/
+CLAUDE.md
 skills-lock.json
 
 # Handoff local do dono (não versionado)
