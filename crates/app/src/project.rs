@@ -1,6 +1,7 @@
 //! Projeto carregado: composition root das capacidades (ENGINE_VISION2
 //! §3.3 — só o `app` conhece impls concretas; aqui elas ficam reunidas).
 
+use std::collections::BTreeSet;
 use std::path::{Path, PathBuf};
 use std::rc::Rc;
 use std::sync::{Arc, Mutex};
@@ -9,6 +10,7 @@ use api::{Command, EngineError};
 use assets::Registry;
 use core::{Clock, Rng, Scene, Tick};
 use ecs::World;
+use events::EventBus;
 use gfx::{Framebuffer, Palette, Raster};
 use input::InputState;
 use script::ScriptHost;
@@ -41,6 +43,9 @@ pub struct Project {
     pub world: Arc<Mutex<World>>,
     pub registry: Arc<Mutex<Registry>>,
     pub input: Arc<Mutex<InputState>>,
+    /// Barramento de observação (subscritores só em ferramentas; R9).
+    pub events: EventBus,
+    last_entities: BTreeSet<u64>,
     host: Rc<ScriptHost>,
     pub clock: Clock,
     tick: Tick,
@@ -91,6 +96,8 @@ impl Project {
             world,
             registry,
             input,
+            events: EventBus::default(),
+            last_entities: BTreeSet::new(),
             host,
             clock: Clock::new(),
             tick,
@@ -114,6 +121,15 @@ impl Project {
             self.trace.clear();
             self.trace.push("barrier");
             self.world.lock().expect("poisoned").barrier();
+            if self.events.has_subscribers() {
+                let world = self.world.lock().expect("poisoned");
+                crate::observe::entities(
+                    &mut self.events,
+                    &world,
+                    &mut self.last_entities,
+                    self.clock.frame,
+                )?;
+            }
             self.tick.frame(&mut self.trace)?;
             self.trace.push("raster");
             {
@@ -124,6 +140,7 @@ impl Project {
             }
             self.trace.push("hash");
             self.frame_hash = gfx::frame_hash(&self.framebuffer);
+            crate::observe::state_changed(&mut self.events, self.clock.frame, self.frame_hash)?;
             self.clock.advance();
         }
         Ok(())

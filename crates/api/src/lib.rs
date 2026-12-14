@@ -9,7 +9,7 @@ mod formatter;
 mod sprite;
 
 pub use command::Command;
-pub use contracts::{AssetLoader, AudioSink, InputSource, Renderer};
+pub use contracts::{AssetLoader, AudioSink, EventSink, InputSource, Renderer};
 pub use error::EngineError;
 pub use formatter::{Formatter, Value};
 pub use sprite::Sprite;

@@ -3,6 +3,7 @@
 
 mod analyze;
 mod commands;
+mod observe;
 mod project;
 
 pub use commands::execute;

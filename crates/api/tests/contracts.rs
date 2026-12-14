@@ -4,7 +4,9 @@
 
 use std::path::Path;
 
-use api::{AssetLoader, AudioSink, Command, EngineError, InputSource, Renderer, Sprite};
+use api::{
+    AssetLoader, AudioSink, Command, EngineError, EventSink, InputSource, Renderer, Sprite, Value,
+};
 
 #[derive(Default)]
 struct FakeRenderer {
@@ -227,4 +229,26 @@ fn audio_contract_holds_for_fake() {
     contract_suite::audio_contract(&mut audio);
     assert_eq!(audio.played, vec![("coin".to_string(), 0.5)]);
     assert_eq!(audio.stopped, 2);
+}
+
+#[derive(Default)]
+struct FakeEventSink {
+    events: Vec<(String, Value)>,
+}
+
+impl EventSink for FakeEventSink {
+    fn emit(&mut self, kind: &str, payload: Value) -> Result<(), EngineError> {
+        self.events.push((kind.to_string(), payload));
+        Ok(())
+    }
+}
+
+#[test]
+fn event_sink_contract_preserves_kind_and_payload() {
+    let mut sink = FakeEventSink::default();
+    sink.emit("state_changed", Value::s("ok")).expect("fake");
+    assert_eq!(
+        sink.events,
+        vec![("state_changed".to_string(), Value::s("ok"))]
+    );
 }
