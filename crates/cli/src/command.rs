@@ -9,6 +9,8 @@ pub struct Cli {
     pub frames: u64,
     pub out: PathBuf,
     pub window: bool,
+    pub vsync: bool,
+    pub stats: bool,
     pub command: Command,
 }
 

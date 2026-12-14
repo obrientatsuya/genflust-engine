@@ -9,7 +9,7 @@ use core::DEFAULT_SEED;
 
 fn usage() {
     eprintln!(
-        "engine <run|check|screenshot> [--window] [--frames N] [--seed S] [--out ARQUIVO] [--format toon|json]"
+        "engine <run|check|screenshot> [--window] [--vsync on|off] [--stats] [--frames N] [--seed S] [--out ARQUIVO] [--format toon|json]"
     );
 }
 
@@ -28,11 +28,20 @@ fn main() -> ExitCode {
     let mut frames = 1u64;
     let mut out = PathBuf::from("out/screenshot.png");
     let mut window = false;
+    let mut vsync = true;
+    let mut stats = false;
 
     while let Some(arg) = args.next() {
         match arg.as_str() {
             "run" | "check" | "screenshot" => command = Some(arg),
             "--window" => window = true,
+            "--vsync" => match args.next().as_deref() {
+                Some("on") => vsync = true,
+                Some("off") => vsync = false,
+                Some(other) => return usage_error(&format!("--vsync inválido: {other}")),
+                None => return usage_error("--vsync exige on|off"),
+            },
+            "--stats" => stats = true,
             "--format" => match args.next().as_deref() {
                 Some("toon") => format = "toon".into(),
                 Some("json") => format = "json".into(),
@@ -80,6 +89,8 @@ fn main() -> ExitCode {
         frames,
         out,
         window,
+        vsync,
+        stats,
         command,
     };
     ExitCode::from(app::execute(cli, root) as u8)

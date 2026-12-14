@@ -41,7 +41,12 @@ fn window_mode(cli: Cli, root: &Path) -> Result<i32, EngineError> {
     #[cfg(feature = "desktop")]
     {
         let project = Project::build(root, cli.seed)?;
-        window::desktop::run(Box::new(project), "Genflust")?;
+        let options = window::WindowOptions {
+            vsync: cli.vsync,
+            stats: cli.stats,
+            ..window::WindowOptions::default()
+        };
+        window::desktop::run_with(Box::new(project), "Genflust", options)?;
         Ok(0)
     }
     #[cfg(not(feature = "desktop"))]

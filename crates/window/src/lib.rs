@@ -9,8 +9,24 @@ use api::EngineError;
 use gfx::Palette;
 use input::InputState;
 
+mod pacing;
+pub use pacing::{FrameStats, Pacer, StatsSummary, TICK, WindowOptions};
+
+#[cfg(feature = "desktop")]
+mod keys;
+
 #[cfg(feature = "desktop")]
 pub mod desktop;
+
+/// Erro de backend de janela (E105), com correção.
+#[cfg(feature = "desktop")]
+pub(crate) fn backend(context: &str, error: impl std::fmt::Display) -> EngineError {
+    EngineError::new(
+        "E105",
+        format!("janela: {context}: {error}"),
+        "verifique o backend de janela e as libs do sistema (feature desktop)",
+    )
+}
 
 /// Fonte de frames para o backend de janela: o `app` implementa sobre o
 /// `Project`; a janela só chama tick/present/input (R9).

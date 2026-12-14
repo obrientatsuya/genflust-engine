@@ -1,10 +1,10 @@
-//! Backend softbuffer + winit (feature `desktop`): apresenta o buffer RGBA e
-//! traduz teclado/mouse/foco para o input por tick. A rasterização continua na
-//! CPU; a janela só faz upload do framebuffer (ENGINE_VISION2 §2.3/§3.1).
+//! Backend softbuffer + winit (feature `desktop`): apresenta o buffer RGBA,
+//! traduz teclado/mouse/foco e faz o pacing 60 Hz com catch-up limitado.
+//! A rasterização continua na CPU; a janela só faz upload do framebuffer.
 
 use std::num::NonZeroU32;
 use std::sync::{Arc, Mutex};
-use std::time::{Duration, Instant};
+use std::time::Instant;
 
 use api::EngineError;
 use input::InputState;
@@ -12,20 +12,33 @@ use winit::application::ApplicationHandler;
 use winit::dpi::{LogicalSize, PhysicalSize};
 use winit::event::{ElementState, WindowEvent};
 use winit::event_loop::{ActiveEventLoop, ControlFlow, EventLoop};
-use winit::keyboard::{Key, NamedKey};
 use winit::window::{Window, WindowId};
 
+use crate::backend;
+use crate::keys::key_name;
+use crate::pacing::{FrameStats, Pacer, WindowOptions};
 use crate::{FrameSource, Viewport, WindowInput};
 
-/// Abre a janela e roda o loop até fechar. Erros de tick/present são
-/// propagados e encerram o loop.
+/// Abre a janela com as opções padrão e roda até fechar.
 pub fn run(source: Box<dyn FrameSource>, title: &str) -> Result<(), EngineError> {
+    run_with(source, title, WindowOptions::default())
+}
+
+/// Abre a janela e roda o loop com pacing/estatísticas configurados.
+pub fn run_with(
+    source: Box<dyn FrameSource>,
+    title: &str,
+    options: WindowOptions,
+) -> Result<(), EngineError> {
     let event_loop = EventLoop::new().map_err(|e| backend("criar event loop", e))?;
-    let mut app = DesktopApp::new(source, title);
+    let mut app = DesktopApp::new(source, title, options);
     event_loop
         .run_app(&mut app)
         .map_err(|e| backend("rodar event loop", e))?;
-    match app.error {
+    if options.stats {
+        eprintln!("{}", app.stats.summary());
+    }
+    match app.error.take() {
         Some(error) => Err(error),
         None => Ok(()),
     }
@@ -36,24 +49,39 @@ struct DesktopApp {
     input: Arc<Mutex<InputState>>,
     window_input: WindowInput,
     title: String,
+    options: WindowOptions,
     window: Option<Arc<Window>>,
     /// Mantém o contexto vivo enquanto a surface existir.
     _context: Option<softbuffer::Context<Arc<Window>>>,
     surface: Option<softbuffer::Surface<Arc<Window>, Arc<Window>>>,
+    pacer: Pacer,
+    stats: FrameStats,
+    last_frame: Instant,
+    next_redraw: Instant,
+    occluded: bool,
+    needs_present: bool,
     error: Option<EngineError>,
 }
 
 impl DesktopApp {
-    fn new(source: Box<dyn FrameSource>, title: &str) -> Self {
+    fn new(source: Box<dyn FrameSource>, title: &str, options: WindowOptions) -> Self {
         let input = source.input();
+        let now = Instant::now();
         Self {
             source,
             input,
             window_input: WindowInput::new(Viewport::fit(640, 360, 320, 180)),
             title: title.to_string(),
+            options,
             window: None,
             _context: None,
             surface: None,
+            pacer: Pacer::from_options(options),
+            stats: FrameStats::default(),
+            last_frame: now,
+            next_redraw: now,
+            occluded: false,
+            needs_present: true,
             error: None,
         }
     }
@@ -70,19 +98,7 @@ impl DesktopApp {
             .set_viewport(Viewport::fit(width, height, 320, 180));
     }
 
-    fn redraw(&mut self) -> Result<(), EngineError> {
-        let window = self
-            .window
-            .as_ref()
-            .ok_or_else(|| backend("desenhar", "janela ausente"))?;
-        let size = window.inner_size();
-        let width = size.width.max(1);
-        let height = size.height.max(1);
-        self.resize_viewport(size);
-
-        self.source.tick()?;
-        let pixels = self.source.present(width, height)?;
-
+    fn present(&mut self, width: u32, height: u32, pixels: &[u32]) -> Result<(), EngineError> {
         let surface = self
             .surface
             .as_mut()
@@ -101,9 +117,53 @@ impl DesktopApp {
                 format!("buffer {} != janela {}x{}", pixels.len(), width, height),
             ));
         }
-        frame.copy_from_slice(&pixels);
-        frame.present().map_err(|e| backend("apresentar", e))?;
+        frame.copy_from_slice(pixels);
+        frame.present().map_err(|e| backend("apresentar", e))
+    }
+
+    fn redraw(&mut self) -> Result<(), EngineError> {
+        if self.occluded {
+            return Ok(());
+        }
+        let size = {
+            let window = self
+                .window
+                .as_ref()
+                .ok_or_else(|| backend("desenhar", "janela ausente"))?;
+            window.inner_size()
+        };
+        let width = size.width.max(1);
+        let height = size.height.max(1);
+        self.resize_viewport(size);
+
+        let now = Instant::now();
+        let elapsed = now.saturating_duration_since(self.last_frame);
+        self.last_frame = now;
+        let ticks = self.pacer.advance(elapsed);
+        self.stats.record_dropped(self.pacer.dropped_last());
+        if ticks == 0 && !self.needs_present {
+            return Ok(());
+        }
+
+        for _ in 0..ticks {
+            let start = Instant::now();
+            self.source.tick()?;
+            self.stats.record_tick(start.elapsed());
+        }
+
+        let start = Instant::now();
+        let pixels = self.source.present(width, height)?;
+        self.present(width, height, &pixels)?;
+        self.stats.record_present(start.elapsed());
+        self.stats.record_frame(elapsed);
+        self.needs_present = false;
         Ok(())
+    }
+
+    fn print_stats(&self) {
+        if self.options.stats {
+            eprintln!("{}", self.stats.summary());
+        }
     }
 }
 
@@ -129,6 +189,10 @@ impl ApplicationHandler for DesktopApp {
             Err(e) => return self.fail(event_loop, backend("criar surface", e)),
         };
         self.resize_viewport(window.inner_size());
+        let now = Instant::now();
+        self.last_frame = now;
+        self.next_redraw = now;
+        self.needs_present = true;
         self.window = Some(window.clone());
         self._context = Some(context);
         self.surface = Some(surface);
@@ -142,7 +206,10 @@ impl ApplicationHandler for DesktopApp {
         event: WindowEvent,
     ) {
         match event {
-            WindowEvent::CloseRequested => event_loop.exit(),
+            WindowEvent::CloseRequested => {
+                self.print_stats();
+                event_loop.exit();
+            }
             WindowEvent::RedrawRequested => {
                 if let Err(e) = self.redraw() {
                     self.fail(event_loop, e);
@@ -150,8 +217,25 @@ impl ApplicationHandler for DesktopApp {
             }
             WindowEvent::Resized(size) => {
                 self.resize_viewport(size);
+                self.needs_present = true;
                 if let Some(window) = &self.window {
                     window.request_redraw();
+                }
+            }
+            WindowEvent::Occluded(occluded) => {
+                self.occluded = occluded;
+                self.pacer.reset();
+                let now = Instant::now();
+                self.last_frame = now;
+                self.next_redraw = now;
+                if occluded {
+                    let mut input = self.input.lock().expect("poisoned");
+                    input.clear();
+                } else {
+                    self.needs_present = true;
+                    if let Some(window) = &self.window {
+                        window.request_redraw();
+                    }
                 }
             }
             WindowEvent::Focused(focused) => {
@@ -178,69 +262,21 @@ impl ApplicationHandler for DesktopApp {
     }
 
     fn about_to_wait(&mut self, event_loop: &ActiveEventLoop) {
-        if let Some(window) = &self.window {
-            window.request_redraw();
+        if self.occluded {
+            event_loop.set_control_flow(ControlFlow::Wait);
+            return;
         }
-        event_loop.set_control_flow(ControlFlow::WaitUntil(
-            Instant::now() + Duration::from_millis(16),
-        ));
-    }
-}
-
-fn key_name(key: &Key) -> Option<String> {
-    match key {
-        Key::Character(text) => Some(text.to_lowercase()),
-        Key::Named(named) => Some(
-            match named {
-                NamedKey::ArrowLeft => "left",
-                NamedKey::ArrowRight => "right",
-                NamedKey::ArrowUp => "up",
-                NamedKey::ArrowDown => "down",
-                NamedKey::Space => "space",
-                NamedKey::Enter => "enter",
-                NamedKey::Escape => "escape",
-                NamedKey::Tab => "tab",
-                NamedKey::Backspace => "backspace",
-                NamedKey::Delete => "delete",
-                NamedKey::Shift => "shift",
-                NamedKey::Control => "control",
-                NamedKey::Alt => "alt",
-                _ => return None,
+        let now = Instant::now();
+        if self.needs_present || now >= self.next_redraw {
+            if let Some(window) = &self.window {
+                window.request_redraw();
             }
-            .to_string(),
-        ),
-        _ => None,
-    }
-}
-
-fn backend(context: &str, error: impl std::fmt::Display) -> EngineError {
-    EngineError::new(
-        "E105",
-        format!("janela: {context}: {error}"),
-        "verifique o backend de janela e as libs do sistema (feature desktop)",
-    )
-}
-
-#[cfg(test)]
-mod tests {
-    use super::key_name;
-    use winit::keyboard::{Key, NamedKey};
-
-    #[test]
-    fn maps_common_keys_to_canonical_names() {
-        assert_eq!(key_name(&Key::Character("A".into())).as_deref(), Some("a"));
-        assert_eq!(
-            key_name(&Key::Named(NamedKey::ArrowLeft)).as_deref(),
-            Some("left")
-        );
-        assert_eq!(
-            key_name(&Key::Named(NamedKey::Space)).as_deref(),
-            Some("space")
-        );
-        assert_eq!(
-            key_name(&Key::Named(NamedKey::Escape)).as_deref(),
-            Some("escape")
-        );
-        assert_eq!(key_name(&Key::Dead(None)), None);
+            self.next_redraw = now + self.pacer.next_wait();
+        }
+        if self.options.vsync {
+            event_loop.set_control_flow(ControlFlow::WaitUntil(self.next_redraw));
+        } else {
+            event_loop.set_control_flow(ControlFlow::Poll);
+        }
     }
 }

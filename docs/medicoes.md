@@ -69,3 +69,23 @@ MOBA (~15 mil unidades) com folga em ±32768 e mantém `Transform` em 8 bytes.
 A migração de `Transform`/`Velocity`/cena e o `atan2` ficam para a física
 (fase 3); o número acima mede o núcleo matemático, não o custo no jogo.
 
+## Janela (#108)
+
+O backend `desktop` mede `tick` e `present` com `Instant` e imprime ao fechar:
+
+```text
+window: frames=N ticks=N dropped=N tick_avg=Xms present_avg=Yms fps=Z
+```
+
+Reproduzir:
+
+```bash
+cargo run -p app --features desktop -- run --window --vsync on --stats
+```
+
+**Limite:** o ambiente desta sessão é headless; o mecanismo está implementado
+e testado, mas a amostra de uma janela real (vsync on/off, máquina declarada)
+fica para uma execução em desktop. `softbuffer` não controla vsync de
+hardware; `--vsync on` limita o loop ao próximo tick e `off` remove a espera.
+
+
