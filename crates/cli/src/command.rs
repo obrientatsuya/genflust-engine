@@ -9,6 +9,8 @@ pub struct Cli {
     pub seed_set: bool,
     pub frames: u64,
     pub frames_set: bool,
+    pub frame_list: Option<Vec<u64>>,
+    pub frame: Option<u64>,
     pub filter: Option<String>,
     pub full: bool,
     pub out: PathBuf,
@@ -28,6 +30,8 @@ pub enum Command {
     State,
     Log,
     Replay,
+    Filmstrip,
+    Ascii,
     Screenshot,
     Check,
 }

@@ -28,6 +28,8 @@ engine log --filter kind:entity_spawned       # kind:x | tick:N | tick:a-b
 engine run --frames 60 --record                # grava inputs em out/inputs.jsonl + inputs.toon
 engine replay out/inputs.toon                  # reaplica com a seed e confere o hash
 engine replay out/inputs.toon --seed 42        # seed precisa bater com o transcript (E108)
+engine filmstrip --frames 0,10,20 --out out/strip.png  # um PNG com os frames lado a lado
+engine ascii --frame 20                        # frame em texto 64x18
 engine screenshot --frames 60 --seed 42 --out out/demo.png
 ```
 
@@ -100,5 +102,6 @@ O CI roda exatamente isso em ubuntu-latest + windows-latest, mais `fmt --check` 
 | `E107` | log ausente/corrompido ou falha de arquivo | rode `engine run --log`; confira `out/log.jsonl` |
 | `E108` | transcript de replay ausente/invalido ou seed/frames divergentes | gere com `engine run --record` e use a mesma seed |
 | `E109` | hash do replay diferente do gravado | confira seed, assets e versao do codigo; regere o transcript |
+| `E110` | frame/filmstrip invalido | use `engine filmstrip --frames 0,10,20` em ordem crescente ou `engine ascii --frame N` |
 
 Onde ficam os testes: `crates/ecs/tests/world.rs` (contratos do mundo) e `crates/app/tests/determinism.rs` (mesma seed → mesmo hash).

@@ -22,8 +22,31 @@ pub fn frame_hash(fb: &Framebuffer) -> u64 {
 /// Escreve o framebuffer como PNG 8-bit RGB (conversão de paleta só aqui,
 /// na saída — ENGINE_VISION2 §3.6-D).
 pub fn write_png(fb: &Framebuffer, palette: &Palette, path: &Path) -> Result<(), EngineError> {
-    let mut rgba = Vec::with_capacity(fb.pixels().len() * 3);
-    for &p in fb.pixels() {
+    write_indexed_png(fb.width, fb.height, fb.pixels(), palette, path)
+}
+
+/// Escreve pixels indexados de qualquer tamanho (mosaico/filmstrip).
+pub fn write_indexed_png(
+    width: usize,
+    height: usize,
+    pixels: &[u8],
+    palette: &Palette,
+    path: &Path,
+) -> Result<(), EngineError> {
+    if width == 0 || height == 0 || pixels.len() != width * height {
+        return Err(EngineError::new(
+            "E103",
+            format!(
+                "framebuffer inválido: {}x{} com {} pixels",
+                width,
+                height,
+                pixels.len()
+            ),
+            "garanta width*height == pixels.len()",
+        ));
+    }
+    let mut rgba = Vec::with_capacity(pixels.len() * 3);
+    for &p in pixels {
         let c = palette.rgba(p);
         rgba.extend_from_slice(&[c.r, c.g, c.b]);
     }
@@ -34,7 +57,7 @@ pub fn write_png(fb: &Framebuffer, palette: &Palette, path: &Path) -> Result<(),
             "verifique permissões de escrita do diretório de saída",
         )
     })?;
-    let mut enc = png::Encoder::new(file, fb.width as u32, fb.height as u32);
+    let mut enc = png::Encoder::new(file, width as u32, height as u32);
     enc.set_color(png::ColorType::Rgb);
     enc.set_depth(png::BitDepth::Eight);
     let mut writer = enc.write_header().map_err(|e| {

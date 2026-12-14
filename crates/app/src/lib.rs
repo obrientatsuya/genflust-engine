@@ -2,8 +2,10 @@
 //! concretas (`gfx`, `assets`, `script`) ao núcleo e aos comandos do CLI.
 
 mod analyze;
+mod ascii;
 mod capture;
 mod commands;
+mod filmstrip;
 mod log;
 mod observe;
 mod project;

@@ -197,6 +197,16 @@ impl Project {
         self.input.lock().expect("poisoned").queue(key, down);
     }
 
+    /// Framebuffer do último tick (observação read-only, R9).
+    pub fn framebuffer(&self) -> &Framebuffer {
+        &self.framebuffer
+    }
+
+    /// Paleta ativa do projeto (conversão de cor fica na ferramenta).
+    pub fn palette(&self) -> &Palette {
+        &self.palette
+    }
+
     /// Escreve o frame atual como PNG (cria o diretório de saída se faltar).
     pub fn save_png(&self, out: &Path) -> Result<(), EngineError> {
         if let Some(parent) = out.parent()

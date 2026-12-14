@@ -17,6 +17,26 @@ use crate::{
 /// Executa o comando parseado; devolve o exit code (0 ok, 1 erro, 2 uso).
 pub fn execute(cli: Cli, root: PathBuf) -> i32 {
     let fmt = formatter(&cli.format);
+    if cli.frame_list.is_some() && !matches!(cli.command, Command::Filmstrip) {
+        return report_error(
+            &EngineError::new(
+                "E110",
+                "--frames com lista só é válido com filmstrip",
+                "use --frames N para run/screenshot ou engine filmstrip --frames 0,10",
+            ),
+            fmt.as_ref(),
+        );
+    }
+    if cli.frame.is_some() && !matches!(cli.command, Command::Ascii) {
+        return report_error(
+            &EngineError::new(
+                "E110",
+                "--frame só é válido com ascii",
+                "use engine ascii --frame N ou --frames N",
+            ),
+            fmt.as_ref(),
+        );
+    }
     if cli.window {
         return match window_mode(cli, &root) {
             Ok(code) => code,
@@ -84,6 +104,10 @@ fn run(cli: Cli, root: &Path, fmt: &dyn Formatter) -> Result<i32, EngineError> {
         Command::Check => check(root, fmt),
         Command::State => crate::state::run(root, fmt, cli.filter.as_deref(), cli.full),
         Command::Log => log_command(root, fmt, cli.filter.as_deref()),
+        Command::Filmstrip => {
+            crate::filmstrip::run(root, cli.seed, cli.frame_list.as_deref(), &cli.out)
+        }
+        Command::Ascii => crate::ascii::run(root, cli.seed, cli.frame, cli.frames),
         Command::Replay => crate::replay::run(
             root,
             fmt,

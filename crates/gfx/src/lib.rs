@@ -8,7 +8,7 @@ mod palette;
 mod raster;
 mod renderer;
 
-pub use export::{frame_hash, write_png};
+pub use export::{frame_hash, write_indexed_png, write_png};
 pub use font::draw_text;
 pub use framebuffer::Framebuffer;
 pub use palette::{PALETTE_PICO8, Palette, Rgba};
