@@ -8,7 +8,7 @@ Atualizado: 2026-12-13. Leia antes de começar e atualize no fim da sessão.
 - Sessão 2026-12-12/13 (pós-#95): #21 coberto por suíte compartilhada (`crates/contract-suite`) rodando contra fakes e `SoftwareRenderer`/`Registry`; #50 com `core::Fixed` Q16.16 implementado/medido; #86 medido em `docs/medicoes.md`; erros de script com `file`/`line` reais; composition root em `app`; #83 com `luau-analyze` 0.750 vendorizado. 91/91 testes; PR #96 mergeada em `main` (`70f50c2`) com CI verde (Ubuntu/Windows/Fedora).
 - Fase 2 iniciada em `eng/fase-2-input`: crate `input` com `InputState` (down/pressed/released/axis por tick), ações `[input]` no `engine.toml`, bindings Luau `input.*`, fase `input` no tick e no trace; `crates/window` com viewport escala inteira/letterbox, mouse lógico, foco, backend `winit`+`softbuffer` (`desktop`, `run --window`) e pacer 60 Hz com catch-up limitado/stats (amostra release: tick 0,10 ms, present 0,89 ms, 60,1 fps). 120/120 testes; PR #104 mergeada em `main` (`d433376`).
 - Docs reconciliados no PR #93. `ENGINE_BACKLOG.toon` é o snapshot de planejamento de 2026-10-16, **não** o board.
-- Board real: GitHub issues/Projects. Fase 1 aberta: #7, #11, #47, #50, #92. Fase 2: #97 (epic), #98 (input), #103 (milestone), #110 (events), #113 (instrumentação). Fechadas nesta sessão: #8, #17, #21, #82, #83, #86, #99, #100, #101, #102, #105, #106, #107, #108, #109.
+- Board real: GitHub issues/Projects. Fase 1 aberta: #7, #11, #47, #50, #92. Fase 2: #97 (epic), #98 (input), #103 (milestone), #110 (events), #113 (instrumentação). Fechadas nesta sessão: #8, #17, #21, #82, #83, #86, #99, #100, #101, #102, #105, #106, #107, #108, #109, #111, #112, #114.
 - #9/#10 fechadas com evidência. #47/#92 seguem abertas por roll-up; #7/#11/#50 idem.
 - #19 implementado: traits de fronteira + fakes + `SoftwareRenderer`/`Registry` reais; #21 fechou o S04 com a mesma suíte nos dois lados.
 - #17 fechado: `Project`/execução saíram de `cli` para `app` (composition root); `cli` só tem modelo de comando, config e formatação. `cargo xtask arch-check` agora falha se a direção de dependência (R4) for violada.
@@ -28,7 +28,7 @@ Atualizado: 2026-12-13. Leia antes de começar e atualize no fim da sessão.
 
 ## Próxima task
 
-**Fase 2:** input/janela/pacing concluídos; barramento de eventos com spawn/remoção/state e assinantes limitados. Próximo: fechar S03 de #113 (check/run/erro/asset ausente), depois state/log/replay.
+**Fase 2:** input/janela/pacing e barramento de eventos (S01/S02/S04) concluídos; PR #115. Próximo: fechar #113 com log/CLI ou seguir para formats/state/replay; #110 fica por roll-up até #113.
 **Fase 1:** restam #50 (migração de componentes/`atan2`, fase 3), #11 (ponte de buffers, fase 6) e roll-ups #7/#47/#92.
 
 ## Gaps conhecidos
