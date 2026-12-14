@@ -703,7 +703,7 @@ O fluxo humano complementar é: abrir uma cena → inserir um preset → configu
 - Crates `editor-*` atrás da feature `editor`. O runtime do jogo continua <5MB; o editor é binário/feature separada.
 - Editor, CLI e jogo compartilham o crate `assets` (um parser, uma fonte da verdade).
 - `engine edit sprite player` abre direto no asset.
-- **UI, decisão em aberto:** (a) `egui`: rápido de construir, custo só no editor; (b) dogfooding: editor escrito na própria engine em Luau, com resolução de UI maior (prova a API, mais lento de fazer). Recomendo (a) no MVP.
+- **UI (decidido):** **GPUI** (framework do Zed), no binário/feature `editor` (ADR 0008); runtime do jogo não carrega GPUI. `egui` e dogfooding em Luau foram descartados no MVP.
 
 ---
 

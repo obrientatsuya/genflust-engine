@@ -45,7 +45,7 @@ o resultado. Não congelar antes de medir ([R19](../../AGENTS.md#1-regras-duras-
 - **Critério:** pausa <0,5ms/frame; se estourar, reavaliar padrões de
   alocação do Luau (lints do `check`).
 
-## H5. UI do editor: egui vs dogfooding em Luau
+## H5. UI do editor: egui vs dogfooding em Luau (resolvido: GPUI)
 
 - **Hipótese:** egui é mais rápido de construir e custa só no editor;
   dogfooding prova a API mas atrasa ([§6.4](../../ENGINE_VISION2.md#64-implementação), "decisão em aberto").
@@ -54,6 +54,8 @@ o resultado. Não congelar antes de medir ([R19](../../AGENTS.md#1-regras-duras-
 - **Critério:** tempo até editar/salvar um sprite funcionando, custo do
   binário do jogo (<5MB, editor separado) e se a API Luau aguenta a UI.
   Recomendação atual do doc: egui no MVP — decidir com o dado, não antes.
+
+  **Resolvido em 2026-12-14:** decisão do dono por **GPUI** (ver ADR 0008); egui e dogfooding descartados.
 
 ## H6. Mold/lld como linker de dev no Linux
 
