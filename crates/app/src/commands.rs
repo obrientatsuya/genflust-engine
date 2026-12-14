@@ -48,6 +48,22 @@ pub fn execute(cli: Cli, root: PathBuf) -> i32 {
             fmt.as_ref(),
         );
     }
+    if !cli.expect.is_empty() && !matches!(cli.command, Command::Test | Command::Cycle) {
+        return report_error(
+            &EngineError::new(
+                "E122",
+                "--expect só é válido com test ou cycle",
+                "use engine test --expect \"player.pos.x==5 @frame 120\"",
+            ),
+            fmt.as_ref(),
+        );
+    }
+    if matches!(cli.command, Command::New) {
+        return match crate::newcmd::run(&root, cli.name.as_deref().unwrap_or("")) {
+            Ok(code) => code,
+            Err(e) => report_error(&e, fmt.as_ref()),
+        };
+    }
     if cli.window {
         return match window_mode(cli, &root) {
             Ok(code) => code,
@@ -116,6 +132,26 @@ fn run(cli: Cli, root: &Path, fmt: &dyn Formatter) -> Result<i32, EngineError> {
     }
     match cli.command {
         Command::Check => crate::check::run(root, fmt),
+        Command::Test => crate::testcmd::run(
+            root,
+            fmt,
+            &cli.expect,
+            if cli.frames_set {
+                cli.frames
+            } else if cli.expect.is_empty() {
+                30
+            } else {
+                1
+            },
+            &cli.out,
+        ),
+        Command::Cycle => Ok(crate::cycle::run(
+            root,
+            fmt,
+            &cli.expect,
+            if cli.frames_set { cli.frames } else { 60 },
+        )),
+        Command::New => unreachable!("new é tratado antes de montar o projeto"),
         Command::State => crate::state::run(root, fmt, cli.filter.as_deref(), cli.full),
         Command::Log => log_command(root, fmt, cli.filter.as_deref()),
         Command::Filmstrip => crate::filmstrip::run(

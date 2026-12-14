@@ -8,6 +8,7 @@
 use serde::{Deserialize, Serialize};
 
 use crate::Lifecycle;
+use crate::extras::{Collider, ControllerConfig, PropValue};
 use crate::world::World;
 
 /// Estado persistente de uma entidade, em campos serializáveis.
@@ -21,12 +22,23 @@ pub struct EntitySnapshot {
     pub sprite: Option<String>,
     #[serde(skip_serializing_if = "Option::is_none", default)]
     pub velocity: Option<[f32; 2]>,
+    #[serde(skip_serializing_if = "Option::is_none", default)]
+    pub collider: Option<Collider>,
+    #[serde(skip_serializing_if = "Option::is_none", default)]
+    pub controller: Option<ControllerConfig>,
+    #[serde(skip_serializing_if = "std::collections::BTreeMap::is_empty", default)]
+    pub props: std::collections::BTreeMap<String, PropValue>,
+    #[serde(skip_serializing_if = "Option::is_none", default)]
+    pub parent: Option<String>,
 }
 
 /// Snapshot completo: entidades persistentes em ordem canônica de slot.
 #[derive(Debug, Clone, PartialEq, Default, Serialize, Deserialize)]
 pub struct Snapshot {
+    #[serde(default)]
     pub entities: Vec<EntitySnapshot>,
+    #[serde(skip_serializing_if = "std::collections::BTreeMap::is_empty", default)]
+    pub session: std::collections::BTreeMap<String, PropValue>,
 }
 
 impl Snapshot {
@@ -59,10 +71,21 @@ impl World {
                 transform: self.transforms.get(idx).map(|t| [t.x, t.y]),
                 sprite: self.sprites.get(idx).map(|s| s.asset.clone()),
                 velocity: self.velocities.get(idx).map(|v| [v.x, v.y]),
+                collider: self.colliders.get(idx).copied(),
+                controller: slot.controller.clone(),
+                props: slot.props.0.clone(),
+                parent: slot.attach.and_then(|a| {
+                    self.slots
+                        .get(a.parent.index() as usize)
+                        .and_then(|s| s.name.clone())
+                }),
             });
         }
         // sort estável por key: empates (sem key) preservam a ordem de slot.
         entities.sort_by(|a, b| a.key.cmp(&b.key));
-        Snapshot { entities }
+        Snapshot {
+            entities,
+            session: self.session.clone(),
+        }
     }
 }

@@ -2,7 +2,7 @@
 
 Onde está a prova de cada item da fase 1. Rode `cargo test --workspace`; fixtures golden regeneram com `GEN_FIXTURE=1`.
 
-Verificado em 2026-12-14: 155/155 testes verdes no working tree atual (153/153 no `main`), incluindo a fixture golden; `cargo fmt --check`, `clippy -D warnings`, `arch-check`, `token-budget`, `cargo test -p window --features desktop` (11/11) e `cargo check -p app --features desktop` verdes localmente (Windows) e na PR desta sessao (Ubuntu + Windows + Fedora).
+Verificado em 2026-12-14: 170/170 testes verdes no working tree atual (153/153 no `main`), incluindo a fixture golden; `cargo fmt --check`, `clippy -D warnings`, `arch-check`, `token-budget`, `cargo test -p window --features desktop` (11/11) e `cargo check -p app --features desktop` verdes localmente (Windows) e na PR desta sessao (Ubuntu + Windows + Fedora).
 
 | Item | Evidência |
 |---|---|
@@ -90,7 +90,7 @@ Verificado em 2026-12-14: 155/155 testes verdes no working tree atual (153/153 n
 
 - **Bomberman:** examples/bomberman usa cena TOML, presets, 6 controladores, grid/physics, bombas/explosoes/power-ups, morte/reinicio e troca de cena. Roteiro completo em [fase3.md](fase3.md).
 - **Check:** engine check -> check: ok (placeholders listados como missing_assets).
-- **Test:** engine test -> 	est: ok (tres cenarios Luau isolados). engine cycle -> cycle: ok.
+- **Test:** engine test -> 	est: ok (quatro cenarios Luau isolados). engine cycle -> cycle: ok.
 - **Replay:** mesmo inputs.toon = mesmo hash; bomba muda o estado (83058badb60b83b5 vs d386b1380b10df45, 20 frames).
 - **Visual:** screenshot --frames 30 --seed 42 gera PNG de 1604 bytes; seed diferente muda o mapa (teste omberman).
 - **Contratos:** testes Rust cobrem controlador, mensagem/proximo tick, attach/detach/socket/ciclo/politica, fila/payload, cena e reinicio sem vazar entidades.

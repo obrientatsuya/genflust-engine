@@ -4,6 +4,10 @@
 mod component_access;
 mod components;
 mod entity;
+mod extras;
+mod relations;
+mod reset;
+mod session;
 mod snapshot;
 mod soa;
 mod world;
@@ -11,6 +15,7 @@ mod world;
 pub use components::{Sprite, Transform, Velocity};
 pub use entity::{EntityId, Lifecycle};
 pub use error::to_engine_error;
+pub use extras::{Attach, Collider, ControllerConfig, PropValue, Props, RemovePolicy};
 pub use snapshot::{EntitySnapshot, Snapshot};
 pub use world::{ComponentError, Op, World};
 
@@ -58,6 +63,22 @@ pub mod error {
         )
     }
 
+    pub fn cycle() -> EngineError {
+        EngineError::new(
+            "E017",
+            "attach formaria ciclo de relações",
+            "use um pai que ainda não dependa do filho",
+        )
+    }
+
+    pub fn socket(name: &str) -> EngineError {
+        EngineError::new(
+            "E018",
+            format!("socket inexistente: {name}"),
+            "declare o socket na entidade pai ou alinhe sem socket",
+        )
+    }
+
     /// Converte erro interno do mundo em `EngineError` estruturado (R13).
     pub fn to_engine_error(e: crate::world::ComponentError, id: crate::EntityId) -> EngineError {
         match e {
@@ -69,6 +90,8 @@ pub mod error {
                 required,
             } => dependency(component, required),
             crate::world::ComponentError::DuplicateKey(k) => duplicate_key(&k),
+            crate::world::ComponentError::Cycle => cycle(),
+            crate::world::ComponentError::Socket(k) => socket(&k),
         }
     }
 }

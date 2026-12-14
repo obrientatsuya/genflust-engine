@@ -1,15 +1,17 @@
 //! Projeto carregado: composition root das capacidades (ENGINE_VISION2
 //! §3.3 — só o `app` conhece impls concretas; aqui elas ficam reunidas).
 
+#[path = "project_run.rs"]
+mod run;
+
 use std::collections::BTreeSet;
 use std::path::{Path, PathBuf};
 use std::rc::Rc;
 use std::sync::{Arc, Mutex};
-use std::time::Instant;
 
 use api::{Command, EngineError};
 use assets::Registry;
-use core::{Clock, Rng, Tick};
+use core::{Clock, GameBus, Rng, Tick};
 use ecs::World;
 use events::EventBus;
 use gfx::{Framebuffer, Palette, Raster};
@@ -48,6 +50,8 @@ pub struct Project {
     pub input: Arc<Mutex<InputState>>,
     /// Barramento de observação (subscritores só em ferramentas; R9).
     pub events: EventBus,
+    /// Filas de gameplay (mensagens/eventos) entregues no próximo tick.
+    pub bus: Arc<Mutex<GameBus>>,
     last_entities: BTreeSet<u64>,
     host: Rc<ScriptHost>,
     pub clock: Clock,
@@ -55,6 +59,7 @@ pub struct Project {
     framebuffer: Framebuffer,
     raster: Raster,
     commands: Arc<Mutex<Vec<Command>>>,
+    root: PathBuf,
     /// Captura opt-in de inputs (`run --record`); `None` não custa nada.
     capture: Option<crate::capture::Capture>,
     /// Medição opt-in de fases (`engine profile`); desligada não chama clock.
@@ -89,6 +94,7 @@ impl Project {
         let registry = Arc::new(Mutex::new(registry));
         let input = Arc::new(Mutex::new(InputState::with_bindings(config.input.clone())));
         let in_draw = Arc::new(std::sync::atomic::AtomicBool::new(false));
+        let bus = Arc::new(Mutex::new(GameBus::new(4096)));
 
         let host = Rc::new(ScriptHost::new(
             &root.join("main.luau"),
@@ -98,8 +104,9 @@ impl Project {
             registry.clone(),
             input.clone(),
             in_draw,
+            bus.clone(),
         )?);
-        let tick = wire_tick(&host, &commands, &input);
+        let tick = wire_tick(&host, &commands, &input, &world, &bus);
 
         Ok(Self {
             palette,
@@ -107,6 +114,7 @@ impl Project {
             registry,
             input,
             events: EventBus::default(),
+            bus,
             last_entities: BTreeSet::new(),
             host,
             clock: Clock::new(),
@@ -114,6 +122,7 @@ impl Project {
             framebuffer: Framebuffer::new(),
             raster: Raster::new(),
             commands,
+            root: root.to_path_buf(),
             capture: None,
             profile: None,
             overlay: None,
@@ -132,64 +141,6 @@ impl Project {
             crate::observe::error(&mut self.events, self.clock.frame, error);
         }
         result
-    }
-
-    fn run_inner(&mut self, frames: u64) -> Result<(), EngineError> {
-        if !self.loaded {
-            self.host.call_load()?;
-            self.loaded = true;
-            crate::observe::run_started(&mut self.events, self.clock.frame, self.seed, frames);
-        }
-        let profiling = self.profile.is_some();
-        for _ in 0..frames {
-            let t0 = profiling.then(Instant::now);
-            self.trace.clear();
-            self.trace.push("barrier");
-            self.world.lock().expect("poisoned").barrier();
-            if self.events.has_subscribers() {
-                let world = self.world.lock().expect("poisoned");
-                crate::observe::entities(
-                    &mut self.events,
-                    &world,
-                    &mut self.last_entities,
-                    self.clock.frame,
-                )?;
-            }
-            let t1 = profiling.then(Instant::now);
-            self.tick.frame(&mut self.trace)?;
-            let t2 = profiling.then(Instant::now);
-            if let Some(overlay) = self.overlay {
-                let world = self.world.lock().expect("poisoned");
-                let mut commands = self.commands.lock().expect("poisoned");
-                crate::overlay::append(&mut commands, &world, self.clock.frame, overlay);
-            }
-            self.trace.push("raster");
-            {
-                let commands = self.commands.lock().expect("poisoned");
-                let registry = self.registry.lock().expect("poisoned");
-                self.raster
-                    .exec(&commands, registry.sprites(), &mut self.framebuffer);
-            }
-            let t3 = profiling.then(Instant::now);
-            self.trace.push("hash");
-            self.frame_hash = gfx::frame_hash(&self.framebuffer);
-            crate::observe::state_changed(&mut self.events, self.clock.frame, self.frame_hash)?;
-            let t4 = profiling.then(Instant::now);
-            if let Some(profile) = self.profile.as_mut() {
-                profile.add(
-                    crate::profile::since(t0, t1),
-                    crate::profile::since(t1, t2),
-                    crate::profile::since(t2, t3),
-                    crate::profile::since(t3, t4),
-                );
-            }
-            if let Some(capture) = self.capture.as_mut() {
-                capture.flush()?;
-            }
-            self.clock.advance();
-        }
-        crate::observe::run_finished(&mut self.events, self.clock.frame, frames, self.frame_hash);
-        Ok(())
     }
 
     /// Ativa a captura de inputs; o JSONL acompanha os ticks e o TOON sai em
@@ -285,3 +236,12 @@ impl window::FrameSource for Project {
 }
 
 pub use crate::project_mount::validate_world;
+
+pub(crate) fn prop_value(value: &ecs::PropValue) -> api::Value {
+    match value {
+        ecs::PropValue::Bool(v) => api::Value::Bool(*v),
+        ecs::PropValue::Int(v) => api::Value::Int(*v),
+        ecs::PropValue::Float(v) => api::Value::s(v.to_string()),
+        ecs::PropValue::Str(v) => api::Value::s(v),
+    }
+}

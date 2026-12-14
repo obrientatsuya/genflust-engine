@@ -24,6 +24,10 @@ pub struct Cli {
     pub log: bool,
     pub vsync: bool,
     pub stats: bool,
+    /// `engine test/cycle --expect "expr @frame N"` (repetível).
+    pub expect: Vec<String>,
+    /// `engine new <nome>`.
+    pub name: Option<String>,
     pub command: Command,
 }
 
@@ -40,4 +44,7 @@ pub enum Command {
     Diff,
     Screenshot,
     Check,
+    Test,
+    Cycle,
+    New,
 }

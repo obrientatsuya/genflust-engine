@@ -4,7 +4,7 @@ use std::sync::atomic::AtomicBool;
 use std::sync::{Arc, Mutex};
 
 use assets::Registry;
-use core::Rng;
+use core::{GameBus, Rng};
 use ecs::World;
 use input::InputState;
 use script::ScriptHost;
@@ -24,6 +24,7 @@ fn host_with(source: &str, tag: &str) -> Result<ScriptHost, api::EngineError> {
         Arc::new(Mutex::new(Registry::new())),
         Arc::new(Mutex::new(InputState::new())),
         Arc::new(AtomicBool::new(false)),
+        Arc::new(Mutex::new(GameBus::default())),
     );
     std::fs::remove_dir_all(&dir).ok();
     result

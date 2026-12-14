@@ -11,4 +11,5 @@ core = { workspace = true }
 gfx = { workspace = true }
 assets = { workspace = true }
 input = { workspace = true }
+physics = { workspace = true }
 mlua = { workspace = true }

@@ -1,0 +1,158 @@
+//! `msg`, `evt`, `scene` e `phys` (§3.2/§3.9): a simulação enfileira,
+//! entrega no próximo tick, e nunca executa callback recursivo.
+
+use std::collections::BTreeMap;
+
+use api::EngineError;
+use core::Payload;
+use ecs::EntityId;
+use mlua::{Lua, Result, Table, Value};
+
+use crate::bindings::{Shared, prop};
+
+fn payload(s: &Shared, table: Option<Table>) -> Result<Payload> {
+    let mut out = BTreeMap::new();
+    let Some(table) = table else {
+        return Ok(out);
+    };
+    for pair in table.pairs::<Value, Value>() {
+        let (key, value) = pair?;
+        let Value::String(key) = key else {
+            return Err(s.fail(invalid("chave de payload precisa ser texto")));
+        };
+        let key = key.to_str()?.to_string();
+        let Some(value) = prop(&value) else {
+            return Err(s.fail(invalid("valor de payload precisa ser escalar")));
+        };
+        out.insert(key, value);
+    }
+    Ok(out)
+}
+
+pub(crate) fn msg_table(lua: &Lua, shared: &Shared) -> Result<Table> {
+    let table = lua.create_table()?;
+    let s = shared.clone();
+    table.set(
+        "send",
+        lua.create_function(
+            move |_, (target, name, body): (u64, String, Option<Table>)| {
+                s.guard_draw("msg.send")?;
+                let payload = payload(&s, body)?;
+                let target = EntityId::from_raw(target);
+                s.bus
+                    .lock()
+                    .expect("poisoned")
+                    .send(target, s.origin(), &name, payload)
+                    .map_err(|e| s.fail(e))
+            },
+        )?,
+    )?;
+    Ok(table)
+}
+
+pub(crate) fn evt_table(lua: &Lua, shared: &Shared) -> Result<Table> {
+    let table = lua.create_table()?;
+    let s = shared.clone();
+    table.set(
+        "emit",
+        lua.create_function(move |_, (name, body): (String, Option<Table>)| {
+            s.guard_draw("evt.emit")?;
+            let payload = payload(&s, body)?;
+            s.bus
+                .lock()
+                .expect("poisoned")
+                .emit(s.origin(), &name, payload)
+                .map_err(|e| s.fail(e))
+        })?,
+    )?;
+    Ok(table)
+}
+
+pub(crate) fn scene_table(lua: &Lua, shared: &Shared) -> Result<Table> {
+    let table = lua.create_table()?;
+    let s = shared.clone();
+    table.set(
+        "load",
+        lua.create_function(move |_, name: String| {
+            s.guard_draw("scene.load")?;
+            let mut pending = s.pending_scene.lock().expect("poisoned");
+            if let Some(current) = pending.as_ref()
+                && current != &name
+            {
+                return Err(s.fail(EngineError::new(
+                    "E037",
+                    format!("duas trocas de cena no mesmo tick: {current} e {name}"),
+                    "envie apenas uma scene.load por tick",
+                )));
+            }
+            *pending = Some(name);
+            Ok(())
+        })?,
+    )?;
+    let s = shared.clone();
+    table.set(
+        "set",
+        lua.create_function(move |_, (key, value): (String, Value)| {
+            s.guard_draw("scene.set")?;
+            let Some(value) = prop(&value) else {
+                return Err(s.fail(invalid("estado de sessão precisa ser escalar")));
+            };
+            s.world.lock().expect("poisoned").session_set(&key, value);
+            Ok(())
+        })?,
+    )?;
+    let s = shared.clone();
+    table.set(
+        "get",
+        lua.create_function(move |lua, key: String| {
+            let world = s.world.lock().expect("poisoned");
+            match world.session_get(&key) {
+                Some(value) => crate::bindings::lua_value(lua, value),
+                None => Ok(Value::Nil),
+            }
+        })?,
+    )?;
+    Ok(table)
+}
+
+pub(crate) fn phys_table(lua: &Lua, shared: &Shared) -> Result<Table> {
+    let table = lua.create_table()?;
+    let s = shared.clone();
+    table.set(
+        "overlap",
+        lua.create_function(move |_, (a, b): (u64, u64)| {
+            let world = s.world.lock().expect("poisoned");
+            Ok(physics::overlaps_entities(
+                &world,
+                EntityId::from_raw(a),
+                EntityId::from_raw(b),
+            ))
+        })?,
+    )?;
+    let s = shared.clone();
+    table.set(
+        "sweep",
+        lua.create_function(move |_, (raw, dx, dy): (u64, f32, f32)| {
+            let world = s.world.lock().expect("poisoned");
+            Ok(physics::can_sweep(&world, EntityId::from_raw(raw), dx, dy))
+        })?,
+    )?;
+    Ok(table)
+}
+
+fn invalid(msg: &str) -> EngineError {
+    EngineError::new(
+        "E020",
+        msg,
+        "use um mapa curto de valores escalares (número, texto, boolean)",
+    )
+}
+
+/// Converte o payload de um envelope para uma tabela Luau.
+pub(crate) fn payload_lua(lua: &Lua, payload: &Payload) -> Result<Table> {
+    let table = lua.create_table()?;
+    for (key, value) in payload {
+        table.set(key.as_str(), crate::bindings::lua_value(lua, value)?)?;
+    }
+    Ok(table)
+}

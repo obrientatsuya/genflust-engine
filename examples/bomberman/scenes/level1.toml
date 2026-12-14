@@ -1,0 +1,85 @@
+schema = 1
+name = "level1"
+
+[[entities]]
+key = "player"
+preset = "player"
+
+[entities.components.transform]
+x = 83
+y = 38
+
+[entities.components.props]
+gx = 2
+gy = 2
+alive = 1
+
+[[entities]]
+key = "enemy1"
+preset = "enemy"
+
+[entities.components.transform]
+x = 83
+y = 136
+
+[entities.components.props]
+gx = 2
+gy = 9
+alive = 1
+t = 0
+speed = 1
+
+[[entities]]
+key = "enemy2"
+preset = "enemy"
+
+[entities.components.transform]
+x = 209
+y = 38
+
+[entities.components.props]
+gx = 11
+gy = 2
+alive = 1
+t = 0
+speed = 1
+
+[[entities]]
+key = "enemy3"
+preset = "enemy"
+
+[entities.components.transform]
+x = 209
+y = 136
+
+[entities.components.props]
+gx = 11
+gy = 9
+alive = 1
+t = 0
+speed = 1
+
+[[entities]]
+key = "exit"
+preset = "exit"
+
+[entities.components.transform]
+x = 209
+y = 80
+
+[entities.components.props]
+gx = 11
+gy = 5
+open = 0
+
+[entities.controller]
+module = "exit"
+
+[[entities]]
+key = "game"
+preset = "relay"
+tags = ["game"]
+
+[entities.controller]
+module = "game"
+events = ["explosion", "enemy_died", "win", "player_died", "collected"]

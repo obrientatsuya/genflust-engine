@@ -12,7 +12,7 @@ criado e corrigido pelo CLI. Aceite registrado em `docs/evidencias.md` e #166.
 | ENG-03-03 | `evt.emit` com interesses da cena, entrega ordenada no tick seguinte, limpeza por cena/controlador, trilha `message`/`event` no log |
 | ENG-03-04 | `ent.attach/detach`, socket nomeado, ciclo E017, socket E018, posição preservada por padrão, política `detach/destroy` |
 | ENG-03-05 | `scene.load`, validação em mundo separado, troca na barreira, handles antigos invalidados, `scene.set/get` de sessão |
-| ENG-03-06 | crate `physics`: integração em lote, AABB, sólidos, sweep e contatos |
+| ENG-03-06 | crate `physics`: integração em lote, gravidade opcional, AABB, sólidos, sweep e contatos |
 | ENG-03-07 | presets `player enemy npc wall brick bomb explosion powerup exit static speaker empty relay` |
 | ENG-03-08 | bombas, explosão em cruz, blocos, inimigos, power-ups, morte/reinício sem vazamento |
 | ENG-03-09 | `engine test --expect` declarativo + cenários `tests/*.luau` isolados por projeto |
@@ -56,6 +56,7 @@ Cenários executados por `engine test`:
 
 - `tests/movement.luau` — input move o jogador no grid e `Transform` acompanha.
 - `tests/bomb.luau` — bomba ocupa a célula, tem timer determinístico e não fica órfã.
+- `tests/collect.luau` — power-up aumenta alcance por mensagem e some sem órfão.
 - `tests/scene.luau` — `scene.load` remonta o mundo, invalida handles antigos e
   recria exatamente um coordenador.
 

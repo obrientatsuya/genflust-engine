@@ -7,7 +7,7 @@ use std::sync::{Arc, Mutex};
 
 use api::{Command, EngineError};
 use assets::Registry;
-use core::{Scene, Tick};
+use core::{GameBus, Scene, Tick};
 use ecs::World;
 use gfx::Palette;
 use input::InputState;
@@ -56,11 +56,14 @@ pub(crate) fn load_assets(root: &Path, palette: &Palette) -> Result<Registry, En
     Ok(registry)
 }
 
-/// Liga input, update e draw ao tick (o core não conhece Luau, R4).
+/// Liga input, entrega, update, systems e draw ao tick (o core não conhece
+/// Luau/física, R4).
 pub(crate) fn wire_tick(
     host: &Rc<ScriptHost>,
     commands: &Arc<Mutex<Vec<Command>>>,
     input: &Arc<Mutex<InputState>>,
+    world: &Arc<Mutex<World>>,
+    bus: &Arc<Mutex<GameBus>>,
 ) -> Tick {
     let mut tick = Tick::new();
     {
@@ -72,7 +75,22 @@ pub(crate) fn wire_tick(
     }
     {
         let host = host.clone();
+        tick.set_deliver(Box::new(move || host.deliver()));
+    }
+    {
+        let host = host.clone();
         tick.set_update(Box::new(move || host.call_update()));
+    }
+    {
+        let world = world.clone();
+        let bus = bus.clone();
+        tick.set_systems(Box::new(move || {
+            let mut world = world.lock().expect("poisoned");
+            let mut bus = bus.lock().expect("poisoned");
+            physics::step_default(&mut world, &mut bus)?;
+            world.apply_hierarchy();
+            Ok(())
+        }));
     }
     {
         let host = host.clone();

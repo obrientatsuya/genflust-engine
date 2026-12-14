@@ -1,26 +1,47 @@
 //! Cena (ENGINE_VISION2 §3.7): TOML com `schema = 1` e `[[entities]]`.
-//! Cena implícita = projeto sem `scenes/*.toml` (só `main.luau`).
+//! A cena é dados: preset resolve defaults, overrides vêm do arquivo e a
+//! validação acontece ANTES de qualquer mutação do mundo.
 
+use std::collections::BTreeMap;
 use std::path::Path;
 
 use api::EngineError;
-use ecs::{Sprite, Transform, World};
+use ecs::{Collider, ControllerConfig, PropValue, RemovePolicy, Sprite, Transform, World};
 use serde::Deserialize;
+
+use crate::presets::preset;
 
 /// Entidade declarada na cena (chave local, tags, componentes).
 #[derive(Debug, Deserialize)]
 pub struct SceneEntity {
     pub key: String,
     #[serde(default)]
+    pub preset: Option<String>,
+    #[serde(default)]
     pub tags: Vec<String>,
     #[serde(default)]
     pub components: SceneComponents,
+    #[serde(default)]
+    pub controller: Option<SceneController>,
+    #[serde(default)]
+    pub sockets: BTreeMap<String, [f32; 2]>,
+    #[serde(default)]
+    pub parent: Option<String>,
+    #[serde(default)]
+    pub socket: Option<String>,
+    #[serde(default)]
+    pub attach_align: bool,
+    #[serde(default)]
+    pub remove_policy: Option<RemovePolicy>,
 }
 
 #[derive(Debug, Default, Deserialize)]
 pub struct SceneComponents {
     pub transform: Option<SceneTransform>,
     pub sprite: Option<SceneSprite>,
+    pub collider: Option<SceneCollider>,
+    #[serde(default)]
+    pub props: BTreeMap<String, PropValue>,
 }
 
 #[derive(Debug, Deserialize)]
@@ -34,6 +55,21 @@ pub struct SceneTransform {
 #[derive(Debug, Deserialize)]
 pub struct SceneSprite {
     pub asset: String,
+}
+
+#[derive(Debug, Deserialize)]
+pub struct SceneCollider {
+    pub w: f32,
+    pub h: f32,
+    #[serde(default)]
+    pub solid: bool,
+}
+
+#[derive(Debug, Deserialize)]
+pub struct SceneController {
+    pub module: String,
+    #[serde(default)]
+    pub events: Vec<String>,
 }
 
 /// Cena completa, pronta para montar no mundo.
@@ -52,7 +88,7 @@ fn default_schema() -> u32 {
 }
 
 impl Scene {
-    /// Carrega e valida um arquivo de cena.
+    /// Carrega, resolve presets e valida um arquivo de cena.
     pub fn load(path: &Path) -> Result<Self, EngineError> {
         let text = std::fs::read_to_string(path).map_err(|e| {
             EngineError::new(
@@ -61,7 +97,7 @@ impl Scene {
                 "verifique o caminho e as permissões do arquivo",
             )
         })?;
-        let scene: Scene = toml::from_str(&text).map_err(|e| {
+        let mut scene: Scene = toml::from_str(&text).map_err(|e| {
             EngineError::new(
                 "E031",
                 format!("cena {}: TOML inválido: {e}", path.display()),
@@ -79,6 +115,9 @@ impl Scene {
                 "use schema = 1",
             ));
         }
+        scene
+            .resolve_presets()
+            .map_err(|e| e.at(path.display().to_string(), 0))?;
         // Valida ANTES de qualquer mutação: carga que falha não deixa a cena
         // parcialmente construída (ENG-01-09-S04).
         scene.validate().map_err(|e| {
@@ -89,8 +128,25 @@ impl Scene {
         Ok(scene)
     }
 
-    /// Validação prévia da cena: chaves únicas/não vazias e dependências de
-    /// componente. Erro = nada é montado.
+    /// Aplica o preset como defaults; campos explícitos da entidade vencem.
+    pub fn resolve_presets(&mut self) -> Result<(), EngineError> {
+        for entity in &mut self.entities {
+            let Some(name) = entity.preset.clone() else {
+                continue;
+            };
+            let p = preset(&name).ok_or_else(|| {
+                EngineError::new(
+                    "E033",
+                    format!("preset desconhecido: {name}"),
+                    "use player, enemy, wall, brick, bomb, explosion, powerup, exit, static, speaker, empty ou relay",
+                )
+            })?;
+            crate::presets::merge_entity(entity, &p);
+        }
+        Ok(())
+    }
+
+    /// Validação prévia: chaves únicas/não vazias, dependências e referências.
     pub fn validate(&self) -> Result<(), EngineError> {
         let mut seen: Vec<&str> = Vec::new();
         for entity in &self.entities {
@@ -116,13 +172,45 @@ impl Scene {
                     "adicione [entities.components.transform] à entidade",
                 ));
             }
+            if entity.components.collider.is_some() && entity.components.transform.is_none() {
+                return Err(EngineError::new(
+                    "E013",
+                    format!("entidade {}: Collider exige Transform", entity.key),
+                    "adicione [entities.components.transform] à entidade",
+                ));
+            }
+            if let Some(controller) = &entity.controller
+                && controller.module.trim().is_empty()
+            {
+                return Err(EngineError::new(
+                    "E034",
+                    format!("entidade {}: controller sem module", entity.key),
+                    "use [entities.controller] module = \"nome\"",
+                ));
+            }
+            if let Some(parent) = &entity.parent {
+                if parent == &entity.key {
+                    return Err(EngineError::new(
+                        "E017",
+                        format!("entidade {} não pode ser pai de si mesma", entity.key),
+                        "escolha outro parent",
+                    ));
+                }
+                if !seen.contains(&parent.as_str())
+                    && !self.entities.iter().any(|e| &e.key == parent)
+                {
+                    return Err(EngineError::new(
+                        "E018",
+                        format!("entidade {}: parent inexistente: {parent}", entity.key),
+                        "declare a entidade pai com a mesma key",
+                    ));
+                }
+            }
         }
         Ok(())
     }
 
-    /// Monta a cena no mundo ANTES do primeiro tick (§3.2: `load()` conclui a
-    /// montagem inicial). `validate()` já garantiu chaves/dependências; aqui o
-    /// único erro possível carrega o arquivo de origem real.
+    /// Monta a cena no mundo ANTES do primeiro tick (§3.2).
     pub fn mount(&self, world: &mut World, source: &Path) -> Result<(), EngineError> {
         let file = source.display().to_string();
         let fail = |e: ecs::ComponentError, id: ecs::EntityId| {
@@ -145,96 +233,65 @@ impl Scene {
                     )
                     .map_err(|e| fail(e, id))?;
             }
+            if let Some(c) = &entity.components.collider {
+                world
+                    .add_collider(
+                        id,
+                        Collider {
+                            w: c.w,
+                            h: c.h,
+                            solid: c.solid,
+                        },
+                    )
+                    .map_err(|e| fail(e, id))?;
+            }
+            for (key, value) in &entity.components.props {
+                world.set_prop(id, key, value.clone());
+            }
+            for (name, offset) in &entity.sockets {
+                world.add_socket(id, name, offset[0], offset[1]);
+            }
+            if let Some(controller) = &entity.controller {
+                world.set_controller(
+                    id,
+                    ControllerConfig {
+                        module: controller.module.clone(),
+                        events: controller.events.clone(),
+                    },
+                );
+            }
+            if let Some(policy) = entity.remove_policy {
+                world.set_remove_policy(id, policy);
+            }
             world.set_name(id, &entity.key).map_err(|e| fail(e, id))?;
         }
         world.barrier();
+        for entity in &self.entities {
+            let Some(parent_key) = &entity.parent else {
+                continue;
+            };
+            let child = world.resolve(&entity.key).ok_or_else(|| {
+                EngineError::new(
+                    "E010",
+                    format!("entidade ausente: {}", entity.key),
+                    "confira a key",
+                )
+            })?;
+            let parent = world.resolve(parent_key).ok_or_else(|| {
+                EngineError::new(
+                    "E018",
+                    format!("entidade pai ausente: {parent_key}"),
+                    "declare o parent na cena",
+                )
+            })?;
+            world
+                .attach(child, parent, entity.socket.as_deref(), entity.attach_align)
+                .map_err(|e| fail(e, child))?;
+        }
         Ok(())
     }
 }
 
 #[cfg(test)]
-mod tests {
-    use super::*;
-
-    const SCENE: &str = r#"
-schema = 1
-name = "demo"
-
-[[entities]]
-key = "player"
-tags = ["player"]
-[entities.components.transform]
-x = 48
-y = 120
-[entities.components.sprite]
-asset = "player_idle"
-"#;
-
-    #[test]
-    fn loads_and_mounts() {
-        let scene: Scene = toml::from_str(SCENE).unwrap();
-        let mut w = World::new();
-        scene.mount(&mut w, Path::new("scene.toml")).unwrap();
-        let e = w.resolve("player").unwrap();
-        assert_eq!(w.transform(e).unwrap().x, 48.0);
-        assert_eq!(w.sprite(e).unwrap().asset, "player_idle");
-        assert_eq!(w.by_tag("player").len(), 1);
-    }
-
-    #[test]
-    fn sprite_without_transform_fails_load() {
-        let scene: Scene = toml::from_str(
-            r#"
-schema = 1
-[[entities]]
-key = "s"
-[entities.components.sprite]
-asset = "x"
-"#,
-        )
-        .unwrap();
-        let mut w = World::new();
-        assert!(scene.mount(&mut w, Path::new("scene.toml")).is_err());
-    }
-
-    #[test]
-    fn duplicate_key_rejected_before_mutation() {
-        let scene: Scene = toml::from_str(
-            r#"
-schema = 1
-[[entities]]
-key = "a"
-[[entities]]
-key = "a"
-"#,
-        )
-        .unwrap();
-        let err = scene.validate().unwrap_err();
-        assert_eq!(err.code, "E014");
-        // Nada foi montado: validação é prévia à mutação.
-        let w = World::new();
-        assert_eq!(w.active().len(), 0);
-    }
-
-    #[test]
-    fn validate_accepts_minimal_scene() {
-        let scene: Scene = toml::from_str("schema = 1\n[[entities]]\nkey = \"solo\"\n").unwrap();
-        assert!(scene.validate().is_ok());
-    }
-
-    #[test]
-    fn load_attaches_file_location_to_error() {
-        let dir = std::env::temp_dir().join(format!("genflust-scene-{}", std::process::id()));
-        std::fs::create_dir_all(&dir).unwrap();
-        let path = dir.join("dup.toml");
-        std::fs::write(
-            &path,
-            "schema = 1\n[[entities]]\nkey = \"a\"\n[[entities]]\nkey = \"a\"\n",
-        )
-        .unwrap();
-        let err = Scene::load(&path).unwrap_err();
-        assert_eq!(err.code, "E014");
-        assert!(err.file.contains("dup.toml"));
-        std::fs::remove_dir_all(&dir).ok();
-    }
-}
+#[path = "scene_tests.rs"]
+mod tests;

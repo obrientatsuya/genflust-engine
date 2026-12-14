@@ -86,7 +86,9 @@ fn tick_trace_shows_fixed_phase_order() {
     p.run_frames(2).expect("run");
     assert_eq!(
         p.trace,
-        vec!["barrier", "input", "update", "draw", "raster", "hash"],
+        vec![
+            "barrier", "input", "messages", "update", "systems", "draw", "raster", "hash",
+        ],
         "ordem das fases é parte do contrato (§3.2)"
     );
 }

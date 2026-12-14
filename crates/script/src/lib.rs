@@ -1,22 +1,32 @@
-//! VM Luau (ENGINE_VISION2 §2.5/§4.9): sandbox, `--!strict`, callbacks
-//! `load()/update(dt)/draw()` e orçamento por interrupção.
+//! VM Luau (ENGINE_VISION2 §2.5/§4.9): sandbox, callbacks
+//! `load()/update(dt)/draw()`, controladores por entidade, mensagens/eventos
+//! com entrega no próximo tick e orçamento por interrupção.
 //!
 //! Estado compartilhado via `Arc<Mutex<...>>`: o `app` é o dono dos dados e
-//! o Luau só os enxerga através dos bindings (§3.6-A: o agente nunca vê
-//! buffers). Sem `io`/`os`/rede (§4.9).
+//! o Luau só os enxerga através dos bindings (§3.6-A). Sem `io`/`os`/rede.
 
+mod bind_ent;
+mod bind_game;
+mod bind_gfx;
 mod bindings;
+mod controllers;
+mod deliver;
 
-use std::path::Path;
+use std::cell::{Cell, RefCell};
+use std::collections::HashMap;
+use std::path::{Path, PathBuf};
+use std::rc::Rc;
 use std::sync::atomic::{AtomicBool, AtomicU64, Ordering};
 use std::sync::{Arc, Mutex};
 
 use api::{Command, EngineError, TICK_DT};
 use assets::Registry;
-use core::Rng;
+use core::{GameBus, Rng};
 use ecs::World;
 use input::InputState;
 use mlua::{Lua, Value, VmState};
+
+use controllers::Instance;
 
 /// Orçamento por frame: número máximo de interrupções da VM por callback
 /// (§4.9: script lento não trava o loop; loop infinito interrompe aqui).
@@ -24,13 +34,16 @@ const INTERRUPT_BUDGET: u64 = 10_000_000;
 
 pub struct ScriptHost {
     lua: Lua,
-    /// Último erro estruturado emitido por um binding (R13).
+    root: PathBuf,
+    world: Arc<Mutex<World>>,
+    bus: Arc<Mutex<GameBus>>,
+    pending_scene: Arc<Mutex<Option<String>>>,
     last_error: Arc<Mutex<Option<EngineError>>>,
-    /// Contador de interrupções do callback em execução.
     budget: Arc<AtomicU64>,
-    /// Guarda de R9: draw() não pode alterar a simulação (atômico: os
-    /// bindings leem durante o callback, sem lock reentrante).
     in_draw: Arc<AtomicBool>,
+    current: Rc<Cell<Option<u64>>>,
+    modules: RefCell<HashMap<String, mlua::Table>>,
+    instances: RefCell<std::collections::BTreeMap<u32, Instance>>,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq)]
@@ -51,8 +64,8 @@ impl Callback {
 }
 
 impl ScriptHost {
-    /// Carrega `main.luau` em modo strict e instala os globals (`gfx`, `ent`,
-    /// `input`, `rnd`) uma única vez. Erro de sintaxe = E050.
+    /// Carrega `main.luau` em modo strict e instala os globals uma única vez.
+    #[allow(clippy::too_many_arguments)]
     pub fn new(
         main: &Path,
         world: Arc<Mutex<World>>,
@@ -61,22 +74,27 @@ impl ScriptHost {
         registry: Arc<Mutex<Registry>>,
         input: Arc<Mutex<InputState>>,
         in_draw: Arc<AtomicBool>,
+        bus: Arc<Mutex<GameBus>>,
     ) -> Result<Self, EngineError> {
         let lua = Lua::new();
         lua.sandbox(true)
             .map_err(|e| EngineError::new("E050", format!("sandbox: {e}"), "erro interno"))?;
-
         let last_error = Arc::new(Mutex::new(None));
+        let pending_scene: Arc<Mutex<Option<String>>> = Arc::new(Mutex::new(None));
+        let current: Rc<Cell<Option<u64>>> = Rc::new(Cell::new(None));
         bindings::install(
             &lua,
             bindings::Shared {
-                world,
+                world: world.clone(),
                 rng,
                 commands,
                 registry,
                 input,
                 last_error: last_error.clone(),
                 in_draw: in_draw.clone(),
+                bus: bus.clone(),
+                pending_scene: pending_scene.clone(),
+                current: current.clone(),
             },
         )
         .map_err(|e| script_error("E051", "bindings", &e))?;
@@ -109,29 +127,81 @@ impl ScriptHost {
 
         Ok(Self {
             lua,
+            root: main.parent().unwrap_or(Path::new(".")).to_path_buf(),
+            world,
+            bus,
+            pending_scene,
             last_error,
             budget,
             in_draw,
+            current,
+            modules: RefCell::new(HashMap::new()),
+            instances: RefCell::new(std::collections::BTreeMap::new()),
         })
     }
 
-    /// `load()`: montagem inicial antes do primeiro tick (§3.2).
     pub fn call_load(&self) -> Result<(), EngineError> {
         self.call(Callback::Load)
     }
 
-    /// `update(dt)`.
+    /// `update(dt)` do projeto e, depois, controladores ativos por ID estável.
     pub fn call_update(&self) -> Result<(), EngineError> {
-        self.call(Callback::Update)
+        self.call(Callback::Update)?;
+        self.call_controllers_update(TICK_DT)
     }
 
-    /// `draw()`: só gera comandos visuais; ent.* que altera o mundo é
-    /// rejeitado pela guarda R9.
     pub fn call_draw(&self) -> Result<(), EngineError> {
         self.in_draw.store(true, Ordering::Relaxed);
         let result = self.call(Callback::Draw);
         self.in_draw.store(false, Ordering::Relaxed);
         result
+    }
+
+    /// Executa um arquivo de cenário de teste no mesmo sandbox/globals.
+    pub fn exec_file(&self, path: &Path) -> Result<(), EngineError> {
+        let source = std::fs::read_to_string(path).map_err(|e| {
+            EngineError::new(
+                "E050",
+                format!("não consegui ler {}: {e}", path.display()),
+                "verifique o cenário em tests/",
+            )
+        })?;
+        let name = path.display().to_string();
+        self.lua
+            .load(format!("--!strict\n{source}"))
+            .set_name(name.clone())
+            .exec()
+            .map_err(|e| self.take_error(&name, e))
+    }
+
+    /// `test_update(frame)` do cenário (opcional).
+    pub fn call_test_update(&self, frame: u64) -> Result<(), EngineError> {
+        self.call_optional("test_update", frame)
+    }
+
+    /// `test()` do cenário (opcional), executado ao final.
+    pub fn call_test_finish(&self) -> Result<(), EngineError> {
+        self.call_optional("test", ())
+    }
+
+    fn call_optional<A: mlua::IntoLuaMulti>(&self, name: &str, args: A) -> Result<(), EngineError> {
+        let value: Value = self
+            .lua
+            .globals()
+            .get(name)
+            .map_err(|e| self.take_error("tests", e))?;
+        if value.is_nil() {
+            return Ok(());
+        }
+        let func = value.as_function().ok_or_else(|| {
+            EngineError::new(
+                "E035",
+                format!("{name} precisa ser função"),
+                "remova ou declare função",
+            )
+        })?;
+        func.call::<()>(args)
+            .map_err(|e| self.take_error("tests", e))
     }
 
     fn call(&self, callback: Callback) -> Result<(), EngineError> {
@@ -158,9 +228,8 @@ impl ScriptHost {
         result.map_err(|e| self.take_error("main.luau", e))
     }
 
-    /// Converte erro de VM em EngineError; erro de binding mantém o código
-    /// estruturado emitido (R13).
-    fn take_error(&self, file: &str, e: mlua::Error) -> EngineError {
+    /// Converte erro de VM em EngineError; erro de binding mantém o código.
+    pub(crate) fn take_error(&self, file: &str, e: mlua::Error) -> EngineError {
         if let Some(mut err) = self.last_error.lock().expect("poisoned").take() {
             if err.line == 0 {
                 err.line = source_line(&format!("{e}"));
@@ -189,9 +258,6 @@ fn script_error(code: &'static str, file: &str, e: &mlua::Error) -> EngineError 
 }
 
 /// Linha do código-fonte a partir da mensagem do mlua (`...main.luau:3: ...`).
-///
-/// O host injeta `--!strict` antes do script, então a linha reportada pela VM
-/// é uma acima da linha real; descontar mantém `file:line` útil (R13).
 fn source_line(msg: &str) -> usize {
     let bytes = msg.as_bytes();
     let mut i = 0;
@@ -206,6 +272,7 @@ fn source_line(msg: &str) -> usize {
                 && bytes.get(end) == Some(&b':')
                 && let Ok(line) = msg[start..end].parse::<usize>()
             {
+                // Uma linha é descontada pelo `--!strict` injetado.
                 return line.saturating_sub(1);
             }
         }

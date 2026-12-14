@@ -9,7 +9,7 @@ use core::DEFAULT_SEED;
 
 fn usage() {
     eprintln!(
-        "engine <run|state|log|replay|filmstrip|ascii|profile|bench|diff|check|screenshot> [--window] [--log] [--record] [--overlay] [--select N] [--vsync on|off] [--stats] [--frames N|LISTA] [--frame N] [--seed S] [--filter FILTRO] [--full] [--out ARQUIVO] [--format toon|json|text] [inputs.toon | a.png b.png]"
+        "engine <run|state|log|replay|filmstrip|ascii|profile|bench|diff|check|screenshot|test|cycle|new> [--window] [--log] [--record] [--overlay] [--select N] [--vsync on|off] [--stats] [--frames N|LISTA] [--frame N] [--seed S] [--filter FILTRO] [--full] [--out ARQUIVO] [--format toon|json|text] [--expect EXPR] [inputs.toon | a.png b.png | nome]"
     );
 }
 
@@ -58,15 +58,21 @@ fn main() -> ExitCode {
     let mut diff: Vec<PathBuf> = Vec::new();
     let mut overlay = false;
     let mut select: Option<u64> = None;
+    let mut expect: Vec<String> = Vec::new();
+    let mut name: Option<String> = None;
 
     while let Some(arg) = args.next() {
         match arg.as_str() {
             "run" | "state" | "log" | "replay" | "filmstrip" | "ascii" | "profile" | "bench"
-            | "diff" | "check" | "screenshot" => command = Some(arg),
+            | "diff" | "check" | "screenshot" | "test" | "cycle" | "new" => command = Some(arg),
             "--window" => window = true,
             "--log" => log = true,
             "--record" => record = true,
             "--overlay" => overlay = true,
+            "--expect" => match args.next() {
+                Some(v) => expect.push(v),
+                None => return usage_error("--expect exige uma expressão"),
+            },
             "--select" => match args.next() {
                 Some(v) => match v.parse::<u64>() {
                     Ok(id) => select = Some(id),
@@ -140,6 +146,9 @@ fn main() -> ExitCode {
                 }
                 None => return usage_error("--out exige um valor"),
             },
+            other if command.as_deref() == Some("new") && name.is_none() => {
+                name = Some(other.to_string());
+            }
             other if command.as_deref() == Some("replay") && replay.is_none() => {
                 replay = Some(PathBuf::from(other));
             }
@@ -161,6 +170,9 @@ fn main() -> ExitCode {
     }
     if cmd == "replay" && replay.is_none() {
         return usage_error("replay exige o arquivo inputs.toon");
+    }
+    if cmd == "new" && name.is_none() {
+        return usage_error("new exige o nome do projeto: engine new meu_jogo");
     }
     if cmd == "diff" && diff.len() != 2 {
         return usage_error("diff exige dois PNGs: engine diff a.png b.png");
@@ -184,6 +196,9 @@ fn main() -> ExitCode {
         "bench" => cli::Command::Bench,
         "diff" => cli::Command::Diff,
         "check" => cli::Command::Check,
+        "test" => cli::Command::Test,
+        "cycle" => cli::Command::Cycle,
+        "new" => cli::Command::New,
         _ => cli::Command::Screenshot,
     };
     let cli = cli::Cli {
@@ -207,6 +222,8 @@ fn main() -> ExitCode {
         window,
         vsync,
         stats,
+        expect,
+        name,
         command,
     };
     ExitCode::from(app::execute(cli, root) as u8)

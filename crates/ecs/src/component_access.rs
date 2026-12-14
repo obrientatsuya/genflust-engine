@@ -2,6 +2,7 @@
 
 use crate::EntityId;
 use crate::components::{Sprite, Transform, Velocity};
+use crate::extras::Collider;
 use crate::world::{ComponentError, World};
 
 impl World {
@@ -79,6 +80,31 @@ impl World {
             .get(entity.index())
             .copied()
             .ok_or(ComponentError::Missing("Velocity"))
+    }
+
+    /// `Collider` exige `Transform` (AABB posicionado no mundo).
+    pub fn add_collider(
+        &mut self,
+        entity: EntityId,
+        collider: Collider,
+    ) -> Result<(), ComponentError> {
+        self.slot_mut(entity)?;
+        if self.transforms.get(entity.index()).is_none() {
+            return Err(ComponentError::Dependency {
+                component: "Collider",
+                required: "Transform",
+            });
+        }
+        self.colliders.insert(entity.index(), collider);
+        Ok(())
+    }
+
+    pub fn collider(&self, entity: EntityId) -> Result<Collider, ComponentError> {
+        self.slot(entity)?;
+        self.colliders
+            .get(entity.index())
+            .copied()
+            .ok_or(ComponentError::Missing("Collider"))
     }
 
     /// Contagens de presença por componente (contiguidade observável).
