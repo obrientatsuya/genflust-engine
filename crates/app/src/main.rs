@@ -9,7 +9,7 @@ use core::DEFAULT_SEED;
 
 fn usage() {
     eprintln!(
-        "engine <run|state|log|replay|check|screenshot> [--window] [--log] [--record] [--vsync on|off] [--stats] [--frames N] [--seed S] [--filter FILTRO] [--full] [--out ARQUIVO] [--format toon|json|text] [inputs.toon]"
+        "engine <run|state|log|replay|filmstrip|ascii|check|screenshot> [--window] [--log] [--record] [--vsync on|off] [--stats] [--frames N|LISTA] [--frame N] [--seed S] [--filter FILTRO] [--full] [--out ARQUIVO] [--format toon|json|text] [inputs.toon]"
     );
 }
 
@@ -20,6 +20,21 @@ fn usage_error(msg: &str) -> ExitCode {
     ExitCode::from(2)
 }
 
+fn parse_frame_list(value: &str) -> Result<Vec<u64>, String> {
+    let mut frames = Vec::new();
+    for part in value.split(',') {
+        let frame = part
+            .trim()
+            .parse::<u64>()
+            .map_err(|_| format!("frame inválido: {part}"))?;
+        frames.push(frame);
+    }
+    if frames.is_empty() {
+        return Err("lista de frames vazia".to_string());
+    }
+    Ok(frames)
+}
+
 fn main() -> ExitCode {
     let mut args = env::args().skip(1);
     let mut command: Option<String> = None;
@@ -28,6 +43,8 @@ fn main() -> ExitCode {
     let mut seed_set = false;
     let mut frames = 1u64;
     let mut frames_set = false;
+    let mut frame_list: Option<Vec<u64>> = None;
+    let mut frame: Option<u64> = None;
     let mut out = PathBuf::from("out/screenshot.png");
     let mut out_set = false;
     let mut window = false;
@@ -41,7 +58,9 @@ fn main() -> ExitCode {
 
     while let Some(arg) = args.next() {
         match arg.as_str() {
-            "run" | "state" | "log" | "replay" | "check" | "screenshot" => command = Some(arg),
+            "run" | "state" | "log" | "replay" | "filmstrip" | "ascii" | "check" | "screenshot" => {
+                command = Some(arg)
+            }
             "--window" => window = true,
             "--log" => log = true,
             "--record" => record = true,
@@ -75,14 +94,34 @@ fn main() -> ExitCode {
                 None => return usage_error("--seed exige um valor"),
             },
             "--frames" => match args.next() {
-                Some(v) => match v.parse::<u64>() {
-                    Ok(n) if n >= 1 => {
-                        frames = n;
-                        frames_set = true;
+                Some(v) => {
+                    let as_list = v.contains(',') || command.as_deref() == Some("filmstrip");
+                    if as_list {
+                        match parse_frame_list(&v) {
+                            Ok(list) => {
+                                frame_list = Some(list);
+                                frames_set = true;
+                            }
+                            Err(e) => return usage_error(&format!("--frames inválido: {e}")),
+                        }
+                    } else {
+                        match v.parse::<u64>() {
+                            Ok(n) if n >= 1 => {
+                                frames = n;
+                                frames_set = true;
+                            }
+                            _ => return usage_error(&format!("--frames inválido: {v}")),
+                        }
                     }
-                    _ => return usage_error(&format!("--frames inválido: {v}")),
-                },
+                }
                 None => return usage_error("--frames exige um valor"),
+            },
+            "--frame" => match args.next() {
+                Some(v) => match v.parse::<u64>() {
+                    Ok(n) => frame = Some(n),
+                    Err(_) => return usage_error(&format!("--frame inválido: {v}")),
+                },
+                None => return usage_error("--frame exige um valor"),
             },
             "--out" => match args.next() {
                 Some(v) => {
@@ -104,6 +143,9 @@ fn main() -> ExitCode {
     if record && !out_set {
         out = PathBuf::from("out/inputs.toon");
     }
+    if cmd == "filmstrip" && !out_set {
+        out = PathBuf::from("out/filmstrip.png");
+    }
     if cmd == "replay" && replay.is_none() {
         return usage_error("replay exige o arquivo inputs.toon");
     }
@@ -117,6 +159,8 @@ fn main() -> ExitCode {
         "state" => cli::Command::State,
         "log" => cli::Command::Log,
         "replay" => cli::Command::Replay,
+        "filmstrip" => cli::Command::Filmstrip,
+        "ascii" => cli::Command::Ascii,
         "check" => cli::Command::Check,
         _ => cli::Command::Screenshot,
     };
@@ -126,6 +170,8 @@ fn main() -> ExitCode {
         seed_set,
         frames,
         frames_set,
+        frame_list,
+        frame,
         filter,
         full,
         log,
