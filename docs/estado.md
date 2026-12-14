@@ -1,6 +1,6 @@
 # Estado atual (handoff)
 
-Atualizado: 2026-12-13. Leia antes de começar e atualize no fim da sessão.
+Atualizado: 2026-12-14. Leia antes de começar e atualize no fim da sessão.
 
 ## Onde estamos
 
@@ -10,8 +10,10 @@ Atualizado: 2026-12-13. Leia antes de começar e atualize no fim da sessão.
 - Docs reconciliados no PR #93. `ENGINE_BACKLOG.toon` é o snapshot de planejamento de 2026-10-16, **não** o board.
 - Board real: GitHub issues/Projects. Fase 1 fechada: #7/#11/#47/#50/#92 resolvidas. Fase 2 concluida: #97/#103 (epic/aceite), #98 (input), #127/#131 (log; causal adiada para msg/evt), #133/#139/#144/#149 (tasks), #159 (overlay). Fechadas nesta sessão: #8, #17, #21, #82, #83, #86, #99, #100, #101, #102, #105, #106, #107, #108, #109, #110, #111, #112, #113, #114, #116, #117, #118, #119, #120, #121, #122, #123, #124, #125, #7, #11, #47, #50, #92, #128, #129, #130, #133, #134, #135, #136, #137, #139, #140, #141, #142, #143, #144, #145, #146, #147, #148, #149, #150, #151, #152, #153, #159, #160, #161, #162, #163.
 - Fase 1 fechada: #7/#11/#47/#50/#92 com evidencia; #47/#92 eram roll-ups e agora estao resolvidos. Migracao de componentes/`atan2` (fase 3) e buffers (fase 6) seguem documentadas nos ADRs 0005/0006.
-- Fase 3 aberta: #165 (epic), #166 (gate), #167-#226 (tasks/subtasks); exemplo Bomberman ja em `examples/bomberman`.
-- Auditoria 2026-12-14: 643 itens no `ENGINE_BACKLOG.toon`; fase 3 criada (#165-#226) adaptada ao Bomberman; fases 4-11 seguem no backlog, sem issues.
+- Fase 3 concluida (2026-12-14): Bomberman jogavel em `examples/bomberman` com cena TOML, presets, controladores, mensagens/eventos de proximo tick, attach/detach, troca de cena, `physics` (AABB/sweep/contatos), `engine test`/`cycle`/`new` e cenarios Luau isolados. Roteiro e evidencias em `docs/fase3.md`; `check: ok`, `test: ok`, `cycle: ok`, replay reproduzivel.
+- Fase 1 fechada: #7/#11/#47/#50/#92 com evidencia; #47/#92 eram roll-ups e agora estao resolvidos. Migracao de componentes/`atan2` segue documentada no ADR 0005; ponte por buffers (fase 6) no ADR 0006.
+- Fases 4-11 criadas: 433 issues; fase 11 com `scope:future` (Deferred). Total aberto: 495 (62 da fase 3 + 433 futuras).
+- Auditoria 2026-12-14: 643 itens no `ENGINE_BACKLOG.toon`; 495 issues abertas (fase 3: 62; fases 4-11: 433); nenhuma aberta de fase 1/2.
 - #19 implementado: traits de fronteira + fakes + `SoftwareRenderer`/`Registry` reais; #21 fechou o S04 com a mesma suíte nos dois lados.
 - #17 fechado: `Project`/execução saíram de `cli` para `app` (composition root); `cli` só tem modelo de comando, config e formatação. `cargo xtask arch-check` agora falha se a direção de dependência (R4) for violada.
 - #83 fechado: `engine check` roda o `luau-analyze` 0.750 vendorizado; `TypeError`/`SyntaxError` viram E052 com arquivo/linha; ausência = E026/E027. API `gfx`/`ent`/`rnd` entra como `any` até o `.d.luau` gerado pelo schema (R14).
@@ -31,7 +33,7 @@ Atualizado: 2026-12-13. Leia antes de começar e atualize no fim da sessão.
 
 ## Próxima task
 
-**Fase 2:** aceita (#103); input, events, formatos, state, log, replay, filmstrip/ascii, overlay, profile/bench e diff concluidos. **Fase 3:** Bomberman (ADR 0007); 62 issues criadas (#165-#226) e exemplo jogavel em `examples/bomberman`.
+**Fase 2:** aceita (#103); input, events, formatos, state, log, replay, filmstrip/ascii, overlay, profile/bench e diff concluidos. **Fase 3:** Bomberman (ADR 0007); 62 issues (#165-#226) e exemplo jogavel em `examples/bomberman`. Fases 4-11 ja importadas como 433 issues; executar por fase, com a fase 11 em Deferred.
 **Fase 1:** fechada; #50 decidiu Q16.16 e #11 mediu a ponte (ADR 0006). Migracao de componentes/`atan2` e ponte por buffers seguem documentadas (fases 3/6).
 
 ## Gaps conhecidos
