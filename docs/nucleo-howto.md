@@ -13,6 +13,7 @@ Sem instalar, equivale a: `cargo run --bin engine -- <comando>`.
 ## 2. Rodar dentro da pasta do projeto
 
 O comando funciona onde existe `engine.toml` (ex.: uma pasta de jogo, ou `examples/hello`).
+O jogo de referência da fase 3 é `examples/bomberman`; valide com `check`, `run`, `screenshot` e `replay`.
 
 ```bash
 cd examples/hello

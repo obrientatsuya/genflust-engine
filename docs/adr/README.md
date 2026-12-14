@@ -10,6 +10,7 @@ Fonte de verdade: [ENGINE_VISION2.md](../../ENGINE_VISION2.md) (`§N` = seção)
 | [0004](0004-decisoes-pendentes.md) | Hipóteses com experimento e critério | Em aberto (H1/H2 decididos; H3/H4 em aberto) |
 | [0005](0005-matematica-ponto-fixo.md) | Matematica deterministica: ponto fixo Q16.16 | Aceito (nucleo implementado/medido; migracao de componentes na fase 3) |
 | [0006](0006-ponte-rust-luau.md) | Ponte Rust-Luau: FFI por chamada vs buffers | Aceito (FFI na fase 1/2; buffers na fase 6) |
+| [0007](0007-bomberman-fase-3.md) | Jogo de referencia da fase 3: Bomberman | Aceito (substitui o ADR 0003) |
 
 ## Matriz de escopo
 
