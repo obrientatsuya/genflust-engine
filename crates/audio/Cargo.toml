@@ -1,0 +1,11 @@
+[package]
+name = "audio"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+
+[dependencies]
+api = { workspace = true }
+
+[dev-dependencies]
+contract-suite = { workspace = true }

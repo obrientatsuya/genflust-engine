@@ -99,7 +99,11 @@ pub fn execute(cli: Cli, root: PathBuf) -> i32 {
         );
     }
     if matches!(cli.command, Command::New) {
-        return match crate::newcmd::run(&root, cli.name.as_deref().unwrap_or("")) {
+        return match crate::newcmd::run(
+            &root,
+            cli.name.as_deref().unwrap_or(""),
+            cli.template.as_deref(),
+        ) {
             Ok(code) => code,
             Err(e) => report_error(&e, fmt.as_ref()),
         };

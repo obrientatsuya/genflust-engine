@@ -3,7 +3,9 @@
 
 mod analyze;
 mod api_cmd;
+mod art_cmd;
 mod ascii;
+mod assets_cmd;
 mod budget;
 mod capture;
 mod check;
@@ -49,6 +51,7 @@ mod replay;
 mod replay_format;
 mod rewind;
 mod rewindcmd;
+mod scaffold_cmd;
 mod search_cmd;
 mod session;
 mod snapshot;
@@ -56,6 +59,7 @@ mod snapshotcmd;
 mod state;
 mod suggest;
 mod telemetry;
+mod templates;
 mod testcmd;
 mod why;
 mod why_audio;

@@ -25,6 +25,8 @@ fn host_with(source: &str, tag: &str) -> Result<ScriptHost, api::EngineError> {
         Arc::new(Mutex::new(InputState::new())),
         Arc::new(AtomicBool::new(false)),
         Arc::new(Mutex::new(GameBus::default())),
+        None,
+        None,
     );
     std::fs::remove_dir_all(&dir).ok();
     result

@@ -49,11 +49,13 @@ Input: `input.down/pressed/released/axis` com ações do `engine.toml [input]`.
 Entidades: `ent.new(tag,x,y)`, `ent.each(tag)`, `ent.pos`, `ent.set_pos`, `ent.set_vel`, `ent.kill`.
 Mensagens/eventos: `msg.send(e,"name",{...})`, `evt.emit("name",{...})` (próximo tick).
 Física: `phys.overlap(a,b)`, `phys.sweep(e,dx,dy)`.
+Opcionais: `juice.shake/hitstop/tween/burst/fx` e `snd.play` exigem `features = [\"juice\",\"audio\"]`.
+Assets: sidecar `<nome>.toml`; `engine assets`; `engine art todo`; kits via `engine new --template`.
 Teste: `engine test --expect "player.pos.x>0 @frame 10"`.
 "#;
 
 /// Cria `root/<name>` com os arquivos do projeto mínimo.
-pub fn run(root: &Path, name: &str) -> Result<i32, EngineError> {
+pub fn run(root: &Path, name: &str, template: Option<&str>) -> Result<i32, EngineError> {
     if name.is_empty()
         || name.contains(['/', '\\', '.', ' '])
         || !name
@@ -66,6 +68,8 @@ pub fn run(root: &Path, name: &str) -> Result<i32, EngineError> {
             "use letras minúsculas, números, _ ou - (sem barra/ponto)",
         ));
     }
+    let template = template.unwrap_or("none");
+    let template_files = crate::templates::files(name, template)?;
     let dir = root.join(name);
     if dir.exists()
         && std::fs::read_dir(&dir)
@@ -81,6 +85,12 @@ pub fn run(root: &Path, name: &str) -> Result<i32, EngineError> {
     std::fs::create_dir_all(&dir).map_err(io_error("criar projeto"))?;
     write(&dir, "engine.toml", &engine_toml(name))?;
     write(&dir, "main.luau", MAIN)?;
+    for (path, body) in &template_files {
+        if let Some(parent) = dir.join(path).parent() {
+            std::fs::create_dir_all(parent).map_err(io_error("criar pasta do template"))?;
+        }
+        write(&dir, path, body)?;
+    }
     write(&dir, "AGENTS.md", AGENTS)?;
     write(&dir, "llms.txt", LLMS)?;
     let registry = schema::SchemaRegistry::builtin();

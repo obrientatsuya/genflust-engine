@@ -41,12 +41,16 @@ pub const ALLOWED_DEPS: &[(&str, &[&str])] = &[
     ("physics", &["api", "ecs", "math", "core"]),
     (
         "script",
-        &["api", "ecs", "core", "gfx", "assets", "input", "physics"],
+        &[
+            "api", "ecs", "core", "gfx", "assets", "input", "physics", "juice", "audio",
+        ],
     ),
     ("fmt-toon", &["api"]),
     ("fmt-json", &["api"]),
     ("fmt-text", &["api"]),
     ("live", &["api", "events", "gfx"]),
+    ("juice", &["api", "ecs"]),
+    ("audio", &["api"]),
     ("mcp", &["api", "fmt-toon"]),
     ("contract-suite", &["api"]),
     ("cli", &["api", "fmt-toon", "fmt-json", "fmt-text"]),
@@ -54,7 +58,7 @@ pub const ALLOWED_DEPS: &[(&str, &[&str])] = &[
         "app",
         &[
             "api", "schema", "registry", "cli", "core", "ecs", "gfx", "assets", "input", "window",
-            "events", "physics", "fmt-json", "fmt-toon", "script", "live", "mcp",
+            "events", "physics", "fmt-json", "fmt-toon", "script", "live", "mcp", "juice", "audio",
         ],
     ),
 ];

@@ -151,8 +151,10 @@ fn asset_errors(root: &Path) -> Vec<EngineError> {
         .and_then(|p| gfx::Palette::load(&p).ok())
         .unwrap_or_default();
     let mut registry = assets::Registry::new();
+    let mut errors = assets::orphan_sidecars(&assets_dir);
     match registry.load_dir(&assets_dir, &palette) {
-        Ok(file_errors) => file_errors,
-        Err(e) => vec![e],
+        Ok(file_errors) => errors.extend(file_errors),
+        Err(e) => errors.push(e),
     }
+    errors
 }

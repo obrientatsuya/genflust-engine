@@ -6,6 +6,7 @@ pub mod components;
 pub mod emit;
 pub mod functions;
 pub mod functions_game;
+pub mod functions_juice;
 pub mod registry;
 pub mod version;
 

@@ -24,6 +24,7 @@ pub fn parse(mut iter: impl Iterator<Item = String>) -> Result<cli::Cli, ExitCod
     let mut plugin_name = None;
     let mut action = None;
     let mut action_arg = None;
+    let mut extra = Vec::new();
     match cmd.as_str() {
         "new" => name = raw.positionals.first().cloned(),
         "snapshot" => {
@@ -62,6 +63,15 @@ pub fn parse(mut iter: impl Iterator<Item = String>) -> Result<cli::Cli, ExitCod
         "mcp" => {
             action = raw.positionals.first().cloned();
             action_arg = raw.positionals.get(1).cloned();
+        }
+        "scaffold" => {
+            action = raw.positionals.first().cloned();
+            action_arg = raw.positionals.get(1).cloned();
+        }
+        "art" => {
+            action = raw.positionals.first().cloned();
+            action_arg = raw.positionals.get(1).cloned();
+            extra = raw.positionals.iter().skip(2).cloned().collect();
         }
         _ => {}
     }
@@ -106,6 +116,14 @@ pub fn parse(mut iter: impl Iterator<Item = String>) -> Result<cli::Cli, ExitCod
     if cmd == "telemetry" && action.is_none() {
         return Err(usage_error("telemetry exige on|off|export"));
     }
+    if cmd == "scaffold" && (action.is_none() || action_arg.is_none()) {
+        return Err(usage_error(
+            "scaffold exige system|entity|controller|scene e um nome",
+        ));
+    }
+    if cmd == "art" && action.as_deref() != Some("todo") {
+        return Err(usage_error("art exige a ação todo: engine art todo [nome]"));
+    }
     if raw.select.is_some() && !raw.overlay {
         return Err(usage_error("--select exige --overlay"));
     }
@@ -140,6 +158,9 @@ pub fn parse(mut iter: impl Iterator<Item = String>) -> Result<cli::Cli, ExitCod
         "telemetry" => cli::Command::Telemetry,
         "mcp" => cli::Command::Mcp,
         "live" => cli::Command::Live,
+        "assets" => cli::Command::Assets,
+        "art" => cli::Command::Art,
+        "scaffold" => cli::Command::Scaffold,
         "screenshot" => cli::Command::Screenshot,
         other => return Err(usage_error(&format!("comando desconhecido: {other}"))),
     };
@@ -183,6 +204,8 @@ pub fn parse(mut iter: impl Iterator<Item = String>) -> Result<cli::Cli, ExitCod
         calm: raw.calm,
         action,
         action_arg,
+        template: raw.template,
+        extra,
         command: parsed,
     })
 }

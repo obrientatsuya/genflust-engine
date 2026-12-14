@@ -38,6 +38,9 @@ pub struct ProjectSnapshot {
     pub code_hash: String,
     #[serde(default)]
     pub assets_hash: String,
+    /// Estado de juice opcional (shake/partículas/tweens); vazio sem a feature.
+    #[serde(default, skip_serializing_if = "juice::JuiceSnapshot::is_empty")]
+    pub juice: juice::JuiceSnapshot,
 }
 
 const fn default_version() -> u32 {
@@ -72,6 +75,11 @@ impl Project {
             input_frame,
             code_hash: self.code_hash.clone(),
             assets_hash: self.assets_hash.clone(),
+            juice: self
+                .juice
+                .as_ref()
+                .map(|j| j.lock().expect("poisoned").snapshot())
+                .unwrap_or_default(),
         })
     }
 
@@ -120,6 +128,9 @@ impl Project {
         self.frame_hash = snapshot.frame_hash;
         self.seed = snapshot.seed;
         self.scene = snapshot.scene.clone();
+        if let Some(juice) = self.juice.as_ref() {
+            juice.lock().expect("poisoned").restore(&snapshot.juice);
+        }
         self.loaded = true;
         self.last_entities.clear();
         self.trace.clear();

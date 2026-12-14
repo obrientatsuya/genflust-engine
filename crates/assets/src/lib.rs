@@ -1,6 +1,9 @@
 //! Assets (ENGINE_VISION2 §4.8): PNG → sprites indexados, registro por nome
 //! e placeholders automáticos. Fonte da verdade: PNG + TOML; `.pak` é futuro.
 
+mod meta;
+pub use meta::{Animation, AssetMeta, load_sidecar, orphan_sidecars};
+
 use std::collections::HashMap;
 use std::path::Path;
 
@@ -15,6 +18,8 @@ pub struct Registry {
     /// Placeholder por nome ausente: resolvido UMA vez, reusado depois
     /// (loop de gameplay não reconverte/cria placeholder por frame).
     placeholders: HashMap<String, u32>,
+    /// Metadados TOML por nome (sidecar ao lado do PNG).
+    meta: HashMap<String, AssetMeta>,
 }
 
 impl Registry {
@@ -57,6 +62,18 @@ impl Registry {
         self.names.keys().map(|s| s.as_str())
     }
 
+    /// Metadados do sidecar; assets sem TOML ganham defaults.
+    pub fn meta(&self, name: &str) -> Option<&AssetMeta> {
+        self.meta.get(name)
+    }
+
+    /// Nomes reais em ordem estável (para `engine assets`).
+    pub fn names(&self) -> Vec<&str> {
+        let mut names: Vec<&str> = self.names.keys().map(String::as_str).collect();
+        names.sort_unstable();
+        names
+    }
+
     /// Carrega `assets/*.png` de um diretório. Devolve **todos** os erros por
     /// arquivo (corrompido/ilegível) — o chamador decide agregar (check) ou
     /// falhar no primeiro (runtime). Erro de `Result` = falha ao ler o diretório.
@@ -85,6 +102,13 @@ impl Registry {
             match load_png(&path, palette) {
                 Ok(sprite) => {
                     self.add(name, sprite);
+                    match load_sidecar(&path) {
+                        Ok(Some(meta)) => {
+                            self.meta.insert(name.to_string(), meta);
+                        }
+                        Ok(None) => {}
+                        Err(e) => errors.push(e),
+                    }
                 }
                 Err(e) => errors.push(e.at(path.display().to_string(), 0)),
             }

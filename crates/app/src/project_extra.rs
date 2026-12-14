@@ -71,6 +71,22 @@ impl Project {
         Ok(crate::fingerprint::fnv1a(snapshot.to_toml().as_bytes()))
     }
 
+    /// Sons reproduzidos pelo Mixer (vazio sem `features = ["audio"]`).
+    pub fn played_sounds(&self) -> Vec<(String, f32)> {
+        self.audio
+            .as_ref()
+            .map(|audio| {
+                audio
+                    .lock()
+                    .expect("poisoned")
+                    .played()
+                    .iter()
+                    .map(|played| (played.name.clone(), played.volume))
+                    .collect()
+            })
+            .unwrap_or_default()
+    }
+
     /// Plugins Luau carregados com sucesso nesta sessão.
     pub fn loaded_plugins(&self) -> &[String] {
         &self.plugins.loaded

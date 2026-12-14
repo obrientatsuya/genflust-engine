@@ -8,7 +8,7 @@ use core::DEFAULT_SEED;
 
 pub(crate) fn usage() {
     eprintln!(
-        "engine <run|state|log|replay|filmstrip|ascii|profile|bench|diff|check|screenshot|test|cycle|new|snapshot|api|eval|dev|rewind|playtest|why|plugin|map|status|resume|docs|examples|search|telemetry|mcp|live> [flags] [args]"
+        "engine <run|state|log|replay|filmstrip|ascii|profile|bench|diff|check|screenshot|test|cycle|new|snapshot|api|eval|dev|rewind|playtest|why|plugin|map|status|resume|docs|examples|search|telemetry|mcp|live|assets|art|scaffold> [flags] [args]"
     );
 }
 
@@ -63,6 +63,7 @@ pub(crate) struct Raw {
     pub(crate) page: usize,
     pub(crate) theme: Option<String>,
     pub(crate) calm: bool,
+    pub(crate) template: Option<String>,
     pub(crate) positionals: Vec<String>,
 }
 
@@ -98,6 +99,7 @@ impl Raw {
             page: 1,
             theme: None,
             calm: false,
+            template: None,
             positionals: Vec::new(),
         }
     }
@@ -122,9 +124,8 @@ pub(crate) fn parse_flag(
         "run" | "state" | "log" | "replay" | "filmstrip" | "ascii" | "profile" | "bench"
         | "diff" | "check" | "screenshot" | "test" | "cycle" | "new" | "snapshot" | "api"
         | "eval" | "dev" | "rewind" | "playtest" | "why" | "plugin" | "map" | "status"
-        | "resume" | "docs" | "examples" | "search" | "telemetry" | "mcp" | "live" => {
-            *command = Some(arg)
-        }
+        | "resume" | "docs" | "examples" | "search" | "telemetry" | "mcp" | "live" | "assets"
+        | "art" | "scaffold" => *command = Some(arg),
         "--window" => raw.window = true,
         "--calm" => raw.calm = true,
         "--budget" => {
@@ -150,6 +151,7 @@ pub(crate) fn parse_flag(
             };
         }
         "--theme" => raw.theme = Some(next_value(args, "--theme", "um tema")?),
+        "--template" => raw.template = Some(next_value(args, "--template", "um template")?),
         "--log" => raw.log = true,
         "--record" => raw.record = true,
         "--overlay" => raw.overlay = true,

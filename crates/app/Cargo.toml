@@ -26,6 +26,8 @@ events = { workspace = true }
 physics = { workspace = true }
 live = { workspace = true }
 mcp = { workspace = true }
+juice = { workspace = true }
+audio = { workspace = true }
 fmt-json = { workspace = true }
 fmt-toon = { workspace = true }
 script = { workspace = true }

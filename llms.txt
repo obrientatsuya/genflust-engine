@@ -1,7 +1,9 @@
-# GENFLUST ENGINE v0.1 — 320x180, paleta 32 cores, Luau (fase 5: contexto + Live View MVP)
+# GENFLUST ENGINE v0.1 — 320x180, paleta 32 cores, Luau (fase 6: juice/áudio, kits e perf medida)
 # Callbacks globais: load() update(dt) draw() — draw() só emite comandos e NÃO altera a simulação
 # Fluxo: engine cycle (check + run + expectativas + checkpoint Git) | engine test --expect "player.pos.x==5 @frame 10"
 # Contexto: engine map | status | resume | docs <módulo|função> | examples <tema> | search "<intenção>"
+# Kits: engine new <nome> --template platformer|topdown|shmup|puzzle | engine scaffold system|entity|controller|scene <nome>
+# Assets/arte: sidecar .toml ao lado do PNG; engine assets [--full]; engine art todo [nome] [16x16] [frames] [desc]
 # Orçamento: --budget N (padrão 500), --full, --page N; delta: state/log --since last
 # TOON: `chave: valor`; listas `nome[N]{campos}:` + 1 linha por item; use --format json para JSON.
 # Rodar: engine check | engine run [--frames N] [--seed S] | engine state [--filter tag:x|name:y|id:N] [--full]
@@ -18,7 +20,7 @@
 # Replay: engine run --frames N --record [--out out/inputs.toon] | engine replay out/inputs.toon [--seed S]
 # Log: engine run --log | engine log [--filter kind:x|tick:N|tick:a-b] (JSONL em out/log.jsonl)
 # Visual: engine screenshot [--out a.png] | filmstrip --frames 0,10 | ascii [--frame N] | --overlay [--select N]
-# Medir: engine profile [--frames N] | engine bench [--frames N] | engine diff a.png b.png
+# Medir: engine profile [--frames N] | engine bench [--frames N] | engine diff a.png b.png | cargo xtask perf-budget --machine <nome>
 # Janela (feature desktop): engine run [--window] [--vsync on|off] [--stats] [--frames N]
 # Projeto: engine.toml + main.luau + assets/*.png + scenes/*.toml + controllers/*.luau + invariants.toml + plugins/
 # Live/telemetria: engine live [--theme default|neon|high_contrast] [--calm] | engine telemetry on|off|export
@@ -50,6 +52,9 @@ ent.controller(e,nome,[eventos])  troca controlador em runtime (barreira)
 msg.send(destino,"nome",{...})    entrega única no início do próximo tick
 evt.emit("nome",{...})            evento de gameplay para interessados da cena
 scene.load("nome")                carrega scenes/<nome>.toml na barreira; falha mantém a atual
+snd.play(nome,[vol])             som pelo Mixer (features=["audio"]; volume 0..1)
+juice.shake(amp,t) juice.hitstop(t) juice.tween(e,chave,alvo,t,ease)
+juice.squash(e,sx,sy) juice.burst(x,y,kind,n) juice.fx(nome,x,y) (features=["juice"])
 phys.overlap(a,b) -> bool         consulta AABB pura
 phys.sweep(e,dx,dy) -> bool       deslocamento AABB sem colidir com sólido
 
@@ -74,6 +79,7 @@ input.axis(neg,pos)               -1/0/1 (ações ou teclas; opostas = 0)
 # E108/E109 replay · E110 frame · E111 diff · E120 expectativa · E121 new · E122 --expect inválido ·
 # E124 invariante inválida · E125 invariante violada · E131 rewind · E133 why · E134 api ·
 # E136/E137 sessão · E138 sessão pausada · E139 Git checkpoint · E140 watcher dev ·
-# E141 docs/exemplos/search · E142 delta/sessão · E143 telemetria · E144 MCP · E145 Live View
+# E141 docs/exemplos/search · E142 delta/sessão · E143 telemetria · E144 MCP · E145 Live View ·
+# E146 capacidade juice/audio ausente · E147 efeito/VFX inválido · E148 sidecar TOML · E149 art/scaffold
 # Docs: docs/estado.md · docs/fase4.md · docs/nucleo-howto.md · docs/adr · docs/ambiente.md
 # Fonte de verdade: ENGINE_VISION2.md (§N) · Regras: AGENTS.md (R1–R21, em conflito o doc vence)

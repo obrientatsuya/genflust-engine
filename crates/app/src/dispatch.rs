@@ -96,6 +96,17 @@ pub(crate) fn run(cli: Cli, root: &Path, fmt: &dyn Formatter) -> Result<i32, Eng
             cli.plugin_name.as_deref(),
         ),
         Command::Map => crate::map_cmd::run(root, fmt),
+        Command::Assets => crate::assets_cmd::run(root, fmt, cli.full),
+        Command::Art => crate::art_cmd::run(
+            root,
+            fmt,
+            cli.action.as_deref(),
+            cli.action_arg.as_deref(),
+            &cli.extra,
+        ),
+        Command::Scaffold => {
+            crate::scaffold_cmd::run(root, fmt, cli.action.as_deref(), cli.action_arg.as_deref())
+        }
         Command::Status => {
             println!("{}", crate::journal::status_line(root)?);
             Ok(0)

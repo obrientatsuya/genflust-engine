@@ -1,0 +1,1 @@
+topdown kit: movimento 8-way com phys.sweep; crie controlador no projeto e habilite o plugin.

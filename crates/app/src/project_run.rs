@@ -1,7 +1,7 @@
 use std::path::Path;
 use std::time::Instant;
 
-use api::EngineError;
+use api::{EngineError, TICK_DT};
 use core::Scene;
 use ecs::World;
 
@@ -45,6 +45,19 @@ impl Project {
                 )?;
             }
             let t1 = profiling.then(Instant::now);
+            if let Some(juice) = self.juice.clone() {
+                let mut state = juice.lock().expect("poisoned");
+                let mut world = self.world.lock().expect("poisoned");
+                state.step(TICK_DT as f32, &mut world);
+                let hitstop = state.hitstop_active();
+                drop(world);
+                drop(state);
+                if hitstop {
+                    self.trace.push("hitstop");
+                    self.clock.advance();
+                    continue;
+                }
+            }
             self.tick.frame(&mut self.trace)?;
             self.sync_controllers()?;
             self.publish_observed();
@@ -53,6 +66,13 @@ impl Project {
                 let world = self.world.lock().expect("poisoned");
                 let mut commands = self.commands.lock().expect("poisoned");
                 crate::overlay::append(&mut commands, &world, self.clock.frame, overlay);
+            }
+            if let Some(juice) = self.juice.as_ref() {
+                let mut commands = self.commands.lock().expect("poisoned");
+                juice
+                    .lock()
+                    .expect("poisoned")
+                    .decorate(&mut commands, self.clock.frame);
             }
             self.trace.push("raster");
             {
@@ -82,6 +102,7 @@ impl Project {
             if let Some(capture) = self.capture.as_mut() {
                 capture.flush()?;
             }
+            self.host.gc_step()?;
             self.clock.advance();
             self.rewind_after_tick()?;
         }

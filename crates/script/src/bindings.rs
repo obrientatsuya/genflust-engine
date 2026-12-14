@@ -31,6 +31,9 @@ pub(crate) struct Shared {
     pub(crate) pending_scene: Arc<Mutex<Option<String>>>,
     /// Controlador executando agora (origem causal de mensagens/eventos).
     pub(crate) current: Rc<Cell<Option<u64>>>,
+    /// Capacidades opcionais ativas no projeto (fase 6).
+    pub(crate) juice: Option<Arc<Mutex<juice::Juice>>>,
+    pub(crate) audio: Option<Arc<Mutex<audio::Mixer>>>,
 }
 
 impl Shared {
@@ -95,6 +98,8 @@ pub(crate) fn install(lua: &Lua, shared: Shared) -> Result<()> {
     globals.set("evt", crate::bind_game::evt_table(lua, &shared)?)?;
     globals.set("scene", crate::bind_game::scene_table(lua, &shared)?)?;
     globals.set("phys", crate::bind_game::phys_table(lua, &shared)?)?;
+    globals.set("juice", crate::bind_juice::table(lua, &shared)?)?;
+    globals.set("snd", crate::bind_audio::table(lua, &shared)?)?;
     globals.set(
         "rnd",
         lua.create_function(move |_, n: u64| Ok(rng.lock().expect("poisoned").below(n.max(1))))?,

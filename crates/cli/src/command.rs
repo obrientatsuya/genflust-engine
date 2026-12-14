@@ -57,6 +57,10 @@ pub struct Cli {
     /// `engine telemetry on|off|export` / `engine mcp install <agente>`.
     pub action: Option<String>,
     pub action_arg: Option<String>,
+    /// `engine new --template platformer|topdown|shmup|puzzle`.
+    pub template: Option<String>,
+    /// Posicionais extras (`engine art todo <nome> <tamanho> <frames> <desc>`).
+    pub extra: Vec<String>,
     pub command: Command,
 }
 
@@ -93,4 +97,7 @@ pub enum Command {
     Telemetry,
     Mcp,
     Live,
+    Assets,
+    Art,
+    Scaffold,
 }

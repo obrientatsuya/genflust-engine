@@ -30,6 +30,8 @@ impl ScriptHost {
             self.input.clone(),
             self.in_draw.clone(),
             self.bus.clone(),
+            self.juice.clone(),
+            self.audio.clone(),
         )
     }
 
@@ -61,6 +63,8 @@ impl ScriptHost {
                 bus: self.bus.clone(),
                 pending_scene,
                 current,
+                juice: self.juice.clone(),
+                audio: self.audio.clone(),
             },
         )
         .map_err(|e| {
@@ -89,6 +93,17 @@ impl ScriptHost {
             .eval::<LuaValue>()
             .map_err(|e| lua_host_eval_error(last_error, e));
         result.and_then(|value| lua_to_api(&value, 0))
+    }
+
+    /// Passo incremental de GC no fim do frame (orçamento fixo baixo).
+    pub fn gc_step(&self) -> Result<(), EngineError> {
+        self.lua.gc_step_kbytes(4).map(|_| ()).map_err(|e| {
+            EngineError::new(
+                "E050",
+                format!("GC do Luau falhou: {e}"),
+                "reduza alocações por frame no script",
+            )
+        })
     }
 
     /// Executa um plugin em VM sandbox com `project.read` mediado por

@@ -2,11 +2,11 @@
 //! Uso: `cargo xtask <arch-check|token-budget|perf-budget|search>`.
 
 use std::env;
-use std::fs;
 use std::path::{Path, PathBuf};
 use std::process::ExitCode;
 
 mod arch;
+mod perf_budget;
 mod search;
 mod token_budget;
 
@@ -15,7 +15,7 @@ fn main() -> ExitCode {
     match args.next().as_deref() {
         Some("arch-check") => arch::run(&root()),
         Some("token-budget") => token_budget::run(&root()),
-        Some("perf-budget") => perf_budget(args.collect()),
+        Some("perf-budget") => perf_budget::run(&root(), &args.collect::<Vec<String>>()),
         Some("search") => search::run(&args.collect::<Vec<String>>(), &root()),
         Some(other) => {
             eprintln!("comando desconhecido: {other}\n");
@@ -39,44 +39,4 @@ fn root() -> PathBuf {
         .parent()
         .expect("xtask fora do workspace")
         .to_path_buf()
-}
-
-/// Perf-budget: roda em máquina declarada (baseline em `perf/baselines.toml`),
-/// nunca em runner compartilhado — variância alta demais para a meta de 5%.
-fn perf_budget(args: Vec<String>) -> ExitCode {
-    let machine = args
-        .iter()
-        .position(|a| a == "--machine")
-        .and_then(|i| args.get(i + 1))
-        .cloned();
-    let Some(machine) = machine else {
-        eprintln!("perf-budget: declare a máquina: cargo xtask perf-budget --machine <nome>");
-        eprintln!("baseline esperada em perf/baselines.toml: [machines.<nome>] headless_fps = N");
-        return ExitCode::from(2);
-    };
-    let baseline = baseline_fps(&machine);
-    match baseline {
-        Some(fps) => println!("perf-budget: máquina '{machine}', baseline {fps} fps headless"),
-        None => println!("perf-budget: máquina '{machine}' sem baseline em perf/baselines.toml"),
-    }
-    println!("perf-budget: ok — nenhum benchmark registrado (engine bench chega na fase 2)");
-    ExitCode::SUCCESS
-}
-
-/// Lê `perf/baselines.toml` e devolve o headless_fps da máquina, se declarada.
-fn baseline_fps(machine: &str) -> Option<u64> {
-    let text = fs::read_to_string(root().join("perf").join("baselines.toml")).ok()?;
-    let mut current = String::new();
-    for line in text.lines() {
-        let line = line.trim();
-        if let Some(name) = line.strip_prefix("[machines.") {
-            current = name.strip_suffix(']').unwrap_or(name).to_string();
-        } else if current == machine
-            && let Some((key, value)) = line.split_once('=')
-            && key.trim() == "headless_fps"
-        {
-            return value.trim().parse().ok();
-        }
-    }
-    None
 }

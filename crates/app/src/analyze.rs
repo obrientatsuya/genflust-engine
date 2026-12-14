@@ -10,8 +10,7 @@ use std::sync::atomic::{AtomicU64, Ordering};
 
 use api::EngineError;
 
-const LUAURC: &str =
-    r#"{"languageMode":"strict","globals":["gfx","ent","input","rnd","msg","evt","scene","phys"]}"#;
+const LUAURC: &str = r#"{"languageMode":"strict","globals":["gfx","ent","input","rnd","msg","evt","scene","phys","juice","snd"]}"#;
 
 /// Erros de typecheck do `main.luau` e controllers; vazio sem script.
 pub fn type_errors(root: &Path) -> Vec<EngineError> {

@@ -155,7 +155,7 @@ fn combine(output: &std::process::Output) -> String {
     text
 }
 
-fn engine_binary(root: &Path) -> Result<PathBuf, String> {
+pub(crate) fn engine_binary(root: &Path) -> Result<PathBuf, String> {
     let names = if cfg!(windows) {
         ["engine.exe", "engine.exe"]
     } else {

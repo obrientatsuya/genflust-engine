@@ -5,9 +5,11 @@
 //! Estado compartilhado via `Arc<Mutex<...>>`: o `app` é o dono dos dados e
 //! o Luau só os enxerga através dos bindings (§3.6-A). Sem `io`/`os`/rede.
 
+mod bind_audio;
 mod bind_ent;
 mod bind_game;
 mod bind_gfx;
+mod bind_juice;
 mod bindings;
 mod callbacks;
 mod controllers;
@@ -52,6 +54,8 @@ pub struct ScriptHost {
     pub(crate) budget: Arc<AtomicU64>,
     pub(crate) in_draw: Arc<AtomicBool>,
     pub(crate) current: Rc<Cell<Option<u64>>>,
+    pub(crate) juice: Option<Arc<Mutex<juice::Juice>>>,
+    pub(crate) audio: Option<Arc<Mutex<audio::Mixer>>>,
     pub(crate) modules: RefCell<HashMap<String, mlua::Table>>,
     pub(crate) instances: RefCell<std::collections::BTreeMap<u32, Instance>>,
 }
@@ -68,6 +72,8 @@ impl ScriptHost {
         input: Arc<Mutex<InputState>>,
         in_draw: Arc<AtomicBool>,
         bus: Arc<Mutex<GameBus>>,
+        juice: Option<Arc<Mutex<juice::Juice>>>,
+        audio: Option<Arc<Mutex<audio::Mixer>>>,
     ) -> Result<Self, EngineError> {
         let lua = Lua::new();
         lua.sandbox(true)
@@ -88,6 +94,8 @@ impl ScriptHost {
                 bus: bus.clone(),
                 pending_scene: pending_scene.clone(),
                 current: current.clone(),
+                juice: juice.clone(),
+                audio: audio.clone(),
             },
         )
         .map_err(|e| script_error("E051", "bindings", &e))?;
@@ -132,6 +140,8 @@ impl ScriptHost {
             budget,
             in_draw,
             current,
+            juice,
+            audio,
             modules: RefCell::new(HashMap::new()),
             instances: RefCell::new(std::collections::BTreeMap::new()),
         })

@@ -46,6 +46,7 @@ version = "0.1.0"
 dependencies = [
  "api",
  "assets",
+ "audio",
  "cli",
  "core",
  "ecs",
@@ -54,6 +55,7 @@ dependencies = [
  "fmt-toon",
  "gfx",
  "input",
+ "juice",
  "live",
  "mcp",
  "physics",
@@ -81,6 +83,8 @@ dependencies = [
  "contract-suite",
  "gfx",
  "png",
+ "serde",
+ "toml",
 ]
 
 [[package]]
@@ -88,6 +92,14 @@ name = "atomic-waker"
 version = "1.1.2"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "1505bd5d3d116872e7271a6d4e16d81d0c8570876c8de68093a09ac269d8aac0"
+
+[[package]]
+name = "audio"
+version = "0.1.0"
+dependencies = [
+ "api",
+ "contract-suite",
+]
 
 [[package]]
 name = "autocfg"
@@ -637,6 +649,15 @@ dependencies = [
  "cfg-if",
  "futures-util",
  "wasm-bindgen",
+]
+
+[[package]]
+name = "juice"
+version = "0.1.0"
+dependencies = [
+ "api",
+ "ecs",
+ "serde",
 ]
 
 [[package]]
@@ -1418,10 +1439,12 @@ version = "0.1.0"
 dependencies = [
  "api",
  "assets",
+ "audio",
  "core",
  "ecs",
  "gfx",
  "input",
+ "juice",
  "mlua",
  "physics",
 ]

@@ -13,11 +13,13 @@ use std::sync::{Arc, Mutex};
 
 use api::{Command, EngineError};
 use assets::Registry;
+use audio::Mixer;
 use core::{Clock, GameBus, Rng, Tick};
 use ecs::World;
 use events::EventBus;
 use gfx::{Framebuffer, Palette, Raster};
 use input::InputState;
+use juice::Juice;
 use script::ScriptHost;
 
 use cli::EngineConfig;
@@ -87,6 +89,9 @@ pub struct Project {
     pub(crate) assets_hash: String,
     /// Plugins carregados/desativados nesta sessão.
     pub(crate) plugins: crate::plugins::PluginHost,
+    /// Capacidades opcionais (fase 6): `None` quando o projeto não declara.
+    pub(crate) juice: Option<Arc<Mutex<Juice>>>,
+    pub(crate) audio: Option<Arc<Mutex<Mixer>>>,
 }
 
 impl Project {
@@ -113,6 +118,16 @@ impl Project {
         let input = Arc::new(Mutex::new(InputState::with_bindings(config.input.clone())));
         let in_draw = Arc::new(std::sync::atomic::AtomicBool::new(false));
         let bus = Arc::new(Mutex::new(GameBus::new(4096)));
+        let juice = config
+            .features
+            .iter()
+            .any(|f| f == "juice")
+            .then(|| Arc::new(Mutex::new(Juice::new())));
+        let audio = config
+            .features
+            .iter()
+            .any(|f| f == "audio")
+            .then(|| Arc::new(Mutex::new(Mixer::new())));
 
         let host = Rc::new(ScriptHost::new(
             &root.join("main.luau"),
@@ -123,6 +138,8 @@ impl Project {
             input.clone(),
             in_draw,
             bus.clone(),
+            juice.clone(),
+            audio.clone(),
         )?);
         let tick = wire_tick(&host, &commands, &input, &world, &bus);
         let plugins = crate::plugins::PluginHost::load(root, &config, &host)?;
@@ -156,6 +173,8 @@ impl Project {
             code_hash,
             assets_hash,
             plugins,
+            juice,
+            audio,
         })
     }
 
