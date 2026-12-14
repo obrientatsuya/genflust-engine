@@ -99,4 +99,28 @@ window: frames=N ticks=N dropped=N tick_avg=Xms present_avg=Yms fps=Z
 loop ao próximo tick e `off` remove a espera. A medição acima é Windows; Linux
 só tem o build/teste da feature no CI (headless).
 
+## Profile/bench headless (fase 2, #144)
+
+- **Data/maquina/build:** 2026-12-14; AMD Ryzen 5 5600GT, Windows 11;
+  release (`lto="fat"`, `codegen-units=1`), seed 42.
+- **Fixture:** `examples/hello`, 300 frames headless.
+- **Reproduzir:**
+
+```bash
+cargo build -p app --release
+cd examples/hello
+../../target/release/engine.exe profile --frames 300
+../../target/release/engine.exe bench --frames 300
+```
+
+| Comando | frames | frame_ms | fps | hash |
+|---|---:|---:|---:|---|
+| profile | 300 | 0,054 | - | e18cc9764c1547b1 |
+| bench #1 | 300 | 0,054 | 18587,5 | e18cc9764c1547b1 |
+| bench #2 | 300 | 0,054 | 18535,6 | e18cc9764c1547b1 |
+
+No profile, `barrier=0,000 ms`, `tick=0,002 ms`, `raster=0,002 ms`,
+`hash=0,050 ms`. O hash FNV do framebuffer domina nesta fixture; o tempo
+varia entre execucoes, o hash nao. Numeros locais nao sao baseline de CI
+(o `perf-budget` self-hosted entra na fase 6).
 

@@ -4,6 +4,7 @@
 # Log: engine run --frames N --log | engine log [--filter kind:x|tick:N|tick:a-b] (JSONL em out/log.jsonl)
 # Replay: engine run --frames N --record [--out out/inputs.toon] | engine replay out/inputs.toon [--seed S]
 # Visual: engine filmstrip --frames 0,10,20 [--out out/filmstrip.png] | engine ascii [--frame N]
+# Medir: engine profile [--frames N] | engine bench [--frames N] (headless; mesma seed = mesmo hash)
 # Replay grava out/inputs.jsonl durante a sessao e converte para inputs.toon; hash diferente = E109
 # Janela (feature desktop): engine run --window [--vsync on|off] [--stats] [--frames N]
 # Projeto: engine.toml + main.luau + assets/*.png + scenes/*.toml (schema=1, [[entities]]) + [input] ações

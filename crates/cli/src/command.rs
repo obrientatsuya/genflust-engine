@@ -32,6 +32,8 @@ pub enum Command {
     Replay,
     Filmstrip,
     Ascii,
+    Profile,
+    Bench,
     Screenshot,
     Check,
 }
