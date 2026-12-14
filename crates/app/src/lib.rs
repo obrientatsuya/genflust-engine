@@ -2,10 +2,14 @@
 //! concretas (`gfx`, `assets`, `script`) ao núcleo e aos comandos do CLI.
 
 mod analyze;
+mod capture;
 mod commands;
 mod log;
 mod observe;
 mod project;
+mod project_mount;
+mod replay;
+mod replay_format;
 mod state;
 
 pub use commands::{collect_check, execute};

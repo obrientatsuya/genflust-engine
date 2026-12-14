@@ -8,7 +8,7 @@ use std::sync::{Arc, Mutex};
 
 use api::{Command, EngineError};
 use assets::Registry;
-use core::{Clock, Rng, Scene, Tick};
+use core::{Clock, Rng, Tick};
 use ecs::World;
 use events::EventBus;
 use gfx::{Framebuffer, Palette, Raster};
@@ -16,6 +16,8 @@ use input::InputState;
 use script::ScriptHost;
 
 use cli::EngineConfig;
+
+use crate::project_mount::{available_features, load_assets, mount_scene, wire_tick};
 
 /// Erro de montagem do projeto é o próprio `EngineError` (R13) — sem wrapper.
 pub type BuildResult = Result<Project, EngineError>;
@@ -52,6 +54,8 @@ pub struct Project {
     framebuffer: Framebuffer,
     raster: Raster,
     commands: Arc<Mutex<Vec<Command>>>,
+    /// Captura opt-in de inputs (`run --record`); `None` não custa nada.
+    capture: Option<crate::capture::Capture>,
     /// `load()` só roda uma vez, mesmo chamando `run_frames` várias vezes.
     loaded: bool,
     seed: u64,
@@ -105,6 +109,7 @@ impl Project {
             framebuffer: Framebuffer::new(),
             raster: Raster::new(),
             commands,
+            capture: None,
             loaded: false,
             seed,
             frame_hash: 0,
@@ -152,10 +157,44 @@ impl Project {
             self.trace.push("hash");
             self.frame_hash = gfx::frame_hash(&self.framebuffer);
             crate::observe::state_changed(&mut self.events, self.clock.frame, self.frame_hash)?;
+            if let Some(capture) = self.capture.as_mut() {
+                capture.flush()?;
+            }
             self.clock.advance();
         }
         crate::observe::run_finished(&mut self.events, self.clock.frame, frames, self.frame_hash);
         Ok(())
+    }
+
+    /// Ativa a captura de inputs; o JSONL acompanha os ticks e o TOON sai em
+    /// `finish_recording` (E108 em caminho/arquivo inválido).
+    pub fn start_recording(&mut self, out: &Path) -> Result<(), EngineError> {
+        if self.capture.is_some() {
+            return Err(EngineError::new(
+                "E108",
+                "captura de inputs já está ativa",
+                "finalize a sessão atual antes de iniciar outra",
+            ));
+        }
+        self.capture = Some(crate::capture::Capture::start(
+            self.input.clone(),
+            self.seed,
+            out,
+        )?);
+        Ok(())
+    }
+
+    /// Encerra a captura e grava `inputs.toon`; sem captura é no-op.
+    pub fn finish_recording(&mut self) -> Result<(), EngineError> {
+        if let Some(capture) = self.capture.take() {
+            capture.finish(self.clock.frame, self.frame_hash)?;
+        }
+        Ok(())
+    }
+
+    /// Enfileira uma transição para a próxima fronteira (replay/testes).
+    pub fn queue_input(&mut self, key: &str, down: bool) {
+        self.input.lock().expect("poisoned").queue(key, down);
     }
 
     /// Escreve o frame atual como PNG (cria o diretório de saída se faltar).
@@ -209,84 +248,10 @@ impl window::FrameSource for Project {
     fn input(&self) -> Arc<Mutex<InputState>> {
         self.input.clone()
     }
+
+    fn finish(&mut self) -> Result<(), EngineError> {
+        self.finish_recording()
+    }
 }
 
-/// Capacidades opcionais compiladas neste binário (features Cargo).
-#[cfg(feature = "desktop")]
-fn available_features() -> Vec<&'static str> {
-    vec!["window"]
-}
-
-#[cfg(not(feature = "desktop"))]
-fn available_features() -> Vec<&'static str> {
-    Vec::new()
-}
-
-/// Carrega a cena (se houver) ANTES do primeiro tick; sem cena = implícita.
-fn mount_scene(root: &Path, config: &EngineConfig) -> Result<Arc<Mutex<World>>, EngineError> {
-    let world = Arc::new(Mutex::new(World::new()));
-    if let Some(scene_path) = &config.scene {
-        let path = project_path(root, scene_path)?;
-        let scene = Scene::load(&path)?;
-        scene.mount(&mut world.lock().expect("poisoned"), &path)?;
-    }
-    Ok(world)
-}
-
-/// Carrega `assets/*.png` para o runtime: falha no PRIMEIRO asset com problema
-/// (fail fast); o diagnóstico completo de todos fica com o `check` (T1).
-fn load_assets(root: &Path, palette: &Palette) -> Result<Registry, EngineError> {
-    let mut registry = Registry::new();
-    let assets_dir = root.join("assets");
-    if assets_dir.is_dir() {
-        let errors = registry.load_dir(&assets_dir, palette)?;
-        if let Some(e) = errors.into_iter().next() {
-            return Err(e);
-        }
-    }
-    Ok(registry)
-}
-
-/// Liga input, update e draw ao tick (o core não conhece Luau, R4).
-fn wire_tick(
-    host: &Rc<ScriptHost>,
-    commands: &Arc<Mutex<Vec<Command>>>,
-    input: &Arc<Mutex<InputState>>,
-) -> Tick {
-    let mut tick = Tick::new();
-    {
-        let input = input.clone();
-        tick.set_input(Box::new(move || {
-            input.lock().expect("poisoned").begin_frame();
-            Ok(())
-        }));
-    }
-    {
-        let host = host.clone();
-        tick.set_update(Box::new(move || host.call_update()));
-    }
-    {
-        let host = host.clone();
-        let commands = commands.clone();
-        tick.set_draw(Box::new(move || {
-            commands.lock().expect("poisoned").clear();
-            host.call_draw()
-        }));
-    }
-    tick
-}
-
-/// Validação rápida sem simular (usada por `check`).
-pub fn validate_world(world: &World) -> Vec<EngineError> {
-    let mut errors = Vec::new();
-    for e in world.active() {
-        if matches!(world.lifecycle(e), Ok(ecs::Lifecycle::PendingRemoval)) {
-            errors.push(EngineError::new(
-                "E015",
-                format!("entidade {e} presa em remoção pendente"),
-                "rode a barreira do tick",
-            ));
-        }
-    }
-    errors
-}
+pub use crate::project_mount::validate_world;

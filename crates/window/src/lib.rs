@@ -34,6 +34,10 @@ pub trait FrameSource {
     fn tick(&mut self) -> Result<(), EngineError>;
     fn present(&self, window_w: u32, window_h: u32) -> Result<Vec<u32>, EngineError>;
     fn input(&self) -> std::sync::Arc<std::sync::Mutex<InputState>>;
+    /// Encerramento opcional (ex.: finalizar captura de replay).
+    fn finish(&mut self) -> Result<(), EngineError> {
+        Ok(())
+    }
 }
 
 /// Área do framebuffer na janela, com escala inteira e centralização.
@@ -161,7 +165,7 @@ impl WindowInput {
     pub fn on_focus(&mut self, focused: bool, input: &mut InputState) {
         self.focused = focused;
         if !focused {
-            input.clear();
+            input.release_all();
             self.mouse = None;
         }
     }
@@ -244,7 +248,7 @@ mod tests {
     }
 
     #[test]
-    fn focus_loss_clears_input_and_ignores_events() {
+    fn focus_loss_releases_input_and_ignores_events() {
         let mut input = InputState::new();
         input.begin_frame();
         input.queue("right", true);
@@ -253,7 +257,9 @@ mod tests {
 
         let mut window = WindowInput::new(Viewport::fit(320, 180, 320, 180));
         window.on_focus(false, &mut input);
-        assert!(!input.down("right"), "foco perdido limpa o estado");
+        input.begin_frame();
+        assert!(!input.down("right"), "foco perdido solta as teclas");
+        assert!(input.released("right"));
 
         window.on_key("right", true, &mut input);
         assert!(!input.down("right"), "evento sem foco é ignorado");

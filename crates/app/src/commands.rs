@@ -48,7 +48,10 @@ fn window_mode(cli: Cli, root: &Path) -> Result<i32, EngineError> {
     }
     #[cfg(feature = "desktop")]
     {
-        let project = Project::build(root, cli.seed)?;
+        let mut project = Project::build(root, cli.seed)?;
+        if cli.record {
+            project.start_recording(&cli.out)?;
+        }
         let options = window::WindowOptions {
             vsync: cli.vsync,
             stats: cli.stats,
@@ -70,12 +73,29 @@ fn window_mode(cli: Cli, root: &Path) -> Result<i32, EngineError> {
 }
 
 fn run(cli: Cli, root: &Path, fmt: &dyn Formatter) -> Result<i32, EngineError> {
+    if cli.record && !matches!(cli.command, Command::Run) {
+        return Err(EngineError::new(
+            "E108",
+            "--record só é válido com run",
+            "use engine run --record (headless ou com --window)",
+        ));
+    }
     match cli.command {
         Command::Check => check(root, fmt),
         Command::State => crate::state::run(root, fmt, cli.filter.as_deref(), cli.full),
         Command::Log => log_command(root, fmt, cli.filter.as_deref()),
+        Command::Replay => crate::replay::run(
+            root,
+            fmt,
+            cli.replay.as_deref(),
+            cli.seed_set.then_some(cli.seed),
+            cli.frames_set.then_some(cli.frames),
+        ),
         Command::Run | Command::Screenshot => {
             let mut project = Project::build(root, cli.seed)?;
+            if cli.record {
+                project.start_recording(&cli.out)?;
+            }
             if cli.log {
                 project.events = EventBus::new(100_000);
                 let subscription = project.events.subscribe();
@@ -84,6 +104,9 @@ fn run(cli: Cli, root: &Path, fmt: &dyn Formatter) -> Result<i32, EngineError> {
                 crate::log::append(&crate::log::default_path(root), &events)?;
             } else {
                 project.run_frames(cli.frames)?;
+            }
+            if cli.record {
+                project.finish_recording()?;
             }
             if matches!(cli.command, Command::Screenshot) {
                 project.save_png(&cli.out)?;
