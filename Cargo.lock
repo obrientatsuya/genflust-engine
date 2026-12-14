@@ -50,10 +50,12 @@ dependencies = [
  "core",
  "ecs",
  "events",
+ "fmt-json",
  "gfx",
  "input",
  "png",
  "script",
+ "serde_json",
  "window",
 ]
 

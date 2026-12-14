@@ -12,6 +12,7 @@ pub struct Cli {
     pub full: bool,
     pub out: PathBuf,
     pub window: bool,
+    pub log: bool,
     pub vsync: bool,
     pub stats: bool,
     pub command: Command,
@@ -21,6 +22,7 @@ pub struct Cli {
 pub enum Command {
     Run,
     State,
+    Log,
     Screenshot,
     Check,
 }

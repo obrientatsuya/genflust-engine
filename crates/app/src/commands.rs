@@ -39,6 +39,13 @@ fn window_mode(cli: Cli, root: &Path) -> Result<i32, EngineError> {
             "use engine run --window (a janela roda até fechar)",
         ));
     }
+    if cli.log {
+        return Err(EngineError::new(
+            "E107",
+            "log em modo janela ainda não é suportado",
+            "rode engine run --log no modo headless ou remova --log",
+        ));
+    }
     #[cfg(feature = "desktop")]
     {
         let project = Project::build(root, cli.seed)?;
@@ -66,15 +73,32 @@ fn run(cli: Cli, root: &Path, fmt: &dyn Formatter) -> Result<i32, EngineError> {
     match cli.command {
         Command::Check => check(root, fmt),
         Command::State => crate::state::run(root, fmt, cli.filter.as_deref(), cli.full),
+        Command::Log => log_command(root, fmt, cli.filter.as_deref()),
         Command::Run | Command::Screenshot => {
             let mut project = Project::build(root, cli.seed)?;
-            project.run_frames(cli.frames)?;
+            if cli.log {
+                project.events = EventBus::new(100_000);
+                let subscription = project.events.subscribe();
+                project.run_frames(cli.frames)?;
+                let events = project.events.drain(subscription);
+                crate::log::append(&crate::log::default_path(root), &events)?;
+            } else {
+                project.run_frames(cli.frames)?;
+            }
             if matches!(cli.command, Command::Screenshot) {
                 project.save_png(&cli.out)?;
             }
             Ok(0)
         }
     }
+}
+
+/// `engine log`: consulta a trilha JSONL, sem tocar na simulação.
+fn log_command(root: &Path, fmt: &dyn Formatter, filter: Option<&str>) -> Result<i32, EngineError> {
+    let filter = crate::log::LogFilter::parse(filter)?;
+    let rows = crate::log::read(&crate::log::default_path(root), &filter)?;
+    print!("{}", fmt.format("events", &cli::tables::events(rows)));
+    Ok(0)
 }
 
 /// `engine check`: config + cena + script + assets; falta de arte é aviso,

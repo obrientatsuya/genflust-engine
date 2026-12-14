@@ -3,6 +3,7 @@
 
 mod analyze;
 mod commands;
+mod log;
 mod observe;
 mod project;
 mod state;
