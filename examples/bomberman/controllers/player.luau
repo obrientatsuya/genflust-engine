@@ -36,35 +36,45 @@ function Player.load(self: any, e: number)
   sync_hud(e)
 end
 
-local function try_move(e: number, dx: number, dy: number)
+local function try_move(self: any, e: number, dx: number, dy: number)
   local x, y = pos_of(e)
   local nx, ny = x + dx, y + dy
   if not phys.sweep(e, dx * TILE, dy * TILE) or blocked(nx, ny) then
     return
   end
-  ent.set(e, "gx", nx)
-  ent.set(e, "gy", ny)
-  ent.set_pos(e, OX + (nx - 1) * TILE, OY + (ny - 1) * TILE)
+  self.moving = true
+  self.tx = nx
+  self.ty = ny
+  ent.set_vel(e, dx * TILE * 60, dy * TILE * 60)
 end
 
 function Player.update(self: any, e: number, dt: number)
   if ent.get(e, "alive") == 0 then
     return
   end
+  if self.moving then
+    local px, py = ent.pos(e)
+    local tx = OX + (self.tx - 1) * TILE
+    local ty = OY + (self.ty - 1) * TILE
+    ent.set_vel(e, 0, 0)
+    if math.abs(px - tx) < 0.51 and math.abs(py - ty) < 0.51 then
+      ent.set(e, "gx", self.tx)
+      ent.set(e, "gy", self.ty)
+    end
+    self.moving = false
+    self.move = 7
+    return
+  end
   self.move = (self.move or 0) - 1
   if self.move <= 0 then
     if input.down("left") then
-      try_move(e, -1, 0)
-      self.move = 7
+      try_move(self, e, -1, 0)
     elseif input.down("right") then
-      try_move(e, 1, 0)
-      self.move = 7
+      try_move(self, e, 1, 0)
     elseif input.down("up") then
-      try_move(e, 0, -1)
-      self.move = 7
+      try_move(self, e, 0, -1)
     elseif input.down("down") then
-      try_move(e, 0, 1)
-      self.move = 7
+      try_move(self, e, 0, 1)
     end
   end
   local x, y = pos_of(e)

@@ -95,3 +95,10 @@ cd demo && engine cycle
 - Mensagem para entidade viva sem controlador gera message_dropped com eason=no_controller; teste em pp/tests/fase3.rs.
 - Corrigidos na revisão: on_event recebia a assinatura errada (não entregava nome/payload), paredes não tinham gx/gy (explosão atravessava), spawn de jogador coincidia com pilar e bomba era desenhada na cor do fundo. Cobertos por 	ests/explosion.luau e pelo teste de replay.
 - Testes novos: core/tests/game_bus.rs (fila/overflow/payload), pp/tests/fase3_tools.rs (cycle/test/new) e cenário de explosão em cruz com bloco, inimigo, parede e encadeamento.
+
+## Fechamento da auditoria (buffers/movimento)
+
+- physics::Physics mantém entities/solids entre ticks; o pp reutiliza a instância no system. Teste workspace_is_reused_across_ticks confirma capacidade estável após 100 passos.
+- Jogador e inimigos agora definem Velocity e deixam o physics::step mover/colidir; o grid só confirma gx/gy quando o corpo chega à célula. Teste movement_uses_physics_step prova o deslocamento de 14 px no tick.
+- Contato por frame (contact_is_observable_per_frame) e permutação de armazenamento (storage_permutation_does_not_change_result) cobertos.
+- Escopo/reentrância/limpeza de eventos e falha de scene.load cobertos por pp/tests/fase3_events.rs; coleta→evento derivado coberto por collection_is_traced_before_the_derived_event.

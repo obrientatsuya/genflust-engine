@@ -131,15 +131,21 @@ impl Project {
         Ok(())
     }
 
+    /// Troca de cena pública (CLI/testes); falha mantém a cena atual.
+    pub fn load_scene(&mut self, name: &str) -> Result<(), EngineError> {
+        self.apply_scene(name)
+    }
+
     pub(crate) fn publish_observed(&mut self) {
         let observed = self.host.take_observed();
         for item in observed {
-            let payload = api::Value::map(
-                item.payload
-                    .iter()
-                    .map(|(key, value)| (key.clone(), prop_value(value)))
-                    .collect(),
-            );
+            let mut fields: Vec<(String, api::Value)> = item
+                .payload
+                .iter()
+                .map(|(key, value)| (key.clone(), prop_value(value)))
+                .collect();
+            fields.push(("name".into(), api::Value::s(&item.name)));
+            let payload = api::Value::map(fields);
             let origin = item
                 .origin
                 .map(|e| format!("{}", e.raw()))

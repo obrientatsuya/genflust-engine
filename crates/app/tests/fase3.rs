@@ -91,6 +91,72 @@ fn same_seed_same_hash_and_observations_do_not_change_it() {
 }
 
 #[test]
+fn movement_uses_physics_step() {
+    let mut p = project(42);
+    p.run_frames(1).expect("tick inicial");
+    p.queue_input("right", true);
+    p.run_frames(1).expect("um passo de física");
+    let world = p.world.lock().unwrap();
+    let player = world.resolve("player").unwrap();
+    assert_eq!(
+        world.pos(player).unwrap().0,
+        97.0,
+        "Velocity integrada pelo physics::step no mesmo tick"
+    );
+}
+
+#[test]
+fn collection_is_traced_before_the_derived_event() {
+    let scenario = std::env::temp_dir().join(format!(
+        "genflust-collect-trace-{}.luau",
+        std::process::id()
+    ));
+    std::fs::write(
+        &scenario,
+        r#"--!strict
+function test_update(frame: number)
+  if frame == 0 then
+    local p = ent.each("player")[1]
+    local x, y = ent.pos(p)
+    local e = ent.spawn("powerup", x, y)
+    ent.set(e, "gx", ent.get(p, "gx"))
+    ent.set(e, "gy", ent.get(p, "gy"))
+    ent.set(e, "kind", 0)
+  end
+end
+function test() end
+"#,
+    )
+    .unwrap();
+    let mut p = project(42);
+    let sub = p.events.subscribe();
+    p.run_scenario(&scenario, 5).expect("cenário");
+    let events = p.events.drain(sub);
+    let name_of = |e: &events::Event| -> Option<String> {
+        let api::Value::Map(fields) = &e.payload else {
+            return None;
+        };
+        fields.iter().find(|(k, _)| k == "name").and_then(|(_, v)| {
+            if let api::Value::Str(s) = v {
+                Some(s.clone())
+            } else {
+                None
+            }
+        })
+    };
+    let message = events
+        .iter()
+        .position(|e| e.kind == "message" && name_of(e).as_deref() == Some("collect"))
+        .expect("mensagem collect");
+    let derived = events
+        .iter()
+        .position(|e| e.kind == "event" && name_of(e).as_deref() == Some("collected"))
+        .expect("evento collected");
+    assert!(message < derived, "coleta seguida pelo evento derivado");
+    std::fs::remove_file(&scenario).ok();
+}
+
+#[test]
 fn message_without_controller_is_diagnosed_not_silent() {
     let dir = std::env::temp_dir().join(format!("genflust-msgdrop-{}", std::process::id()));
     std::fs::create_dir_all(&dir).unwrap();

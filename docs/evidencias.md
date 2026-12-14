@@ -2,7 +2,7 @@
 
 Onde está a prova de cada item da fase 1. Rode `cargo test --workspace`; fixtures golden regeneram com `GEN_FIXTURE=1`.
 
-Verificado em 2026-12-14: 180/180 testes verdes no working tree atual (180/180 no `main`), incluindo a fixture golden; `cargo fmt --check`, `clippy -D warnings`, `arch-check`, `token-budget`, `cargo test -p window --features desktop` (11/11) e `cargo check -p app --features desktop` verdes localmente (Windows) e na PR desta sessao (Ubuntu + Windows + Fedora).
+Verificado em 2026-12-14: 188/188 testes verdes no working tree atual (188/188 no `main`), incluindo a fixture golden; `cargo fmt --check`, `clippy -D warnings`, `arch-check`, `token-budget`, `cargo test -p window --features desktop` (11/11) e `cargo check -p app --features desktop` verdes localmente (Windows) e na PR desta sessao (Ubuntu + Windows + Fedora).
 
 | Item | Evidência |
 |---|---|
@@ -98,3 +98,5 @@ Verificado em 2026-12-14: 180/180 testes verdes no working tree atual (180/180 n
 - **Limitacao:** arte final humana (ART_TODO.md), um controlador por entidade e sem streaming de cenas.
 
 - **GitNexus:** indice atualizado em 11e4dda (current). detect_changes --scope all = sem mudancas; auditoria do diff da fase contra ef809b0 = 64 arquivos, 345 simbolos, 85 fluxos, risco critical por amplitude (nao por simbolo isolado). impact de physics::step = 3 chamadores diretos (lower-bound); ScriptHost::new = 9 impactados (lower-bound); sync_controllers = 1 (LOW). Nenhum impacto HIGH/CRITICAL por simbolo. graph_integrity=unverified e isk=UNKNOWN foram tratados como incerteza, nao como seguranca; testes/gates cobrem o comportamento.
+
+- **Physics/Bomberman:** Physics reutiliza buffers entre ticks e o app mantém uma instância no system; jogador/inimigos usam Velocity + physics::step (teste de 14 px/tick). Contato por frame, permutação de armazenamento, escopo/reentrância/limpeza de eventos e falha de scene.load cobertos em crates/physics/src/physics_tests.rs e crates/app/tests/fase3_events.rs.
