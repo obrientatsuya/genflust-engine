@@ -178,6 +178,16 @@ impl World {
         (slot.lifecycle == Lifecycle::Active).then(|| EntityId::new(index, slot.generation))
     }
 
+    /// Nome local opcional (chave de cena ou `set_name`).
+    pub fn name(&self, entity: EntityId) -> Result<Option<&str>, ComponentError> {
+        Ok(self.slot(entity)?.name.as_deref())
+    }
+
+    /// Tags da entidade (ordem de inserção estável).
+    pub fn tags(&self, entity: EntityId) -> Result<&[String], ComponentError> {
+        Ok(&self.slot(entity)?.tags)
+    }
+
     pub fn lifecycle(&self, entity: EntityId) -> Result<Lifecycle, ComponentError> {
         Ok(self.slot(entity)?.lifecycle)
     }

@@ -3,6 +3,7 @@
 
 mod command;
 mod config;
+pub mod tables;
 
 pub use command::{Cli, Command};
 pub use config::EngineConfig;
@@ -13,19 +14,17 @@ use api::{EngineError, Formatter, Value};
 pub fn formatter(format: &str) -> Box<dyn Formatter> {
     match format {
         "json" => Box::new(fmt_json::Json),
+        "text" => Box::new(fmt_text::Text),
         _ => Box::new(fmt_toon::Toon),
     }
 }
 
 /// Tabela `errors[N]{code,file,line,msg,fix}` — formato único de erro (R12/R13).
 pub fn errors_value(rows: Vec<Vec<Value>>) -> Value {
-    let fields = ["code", "file", "line", "msg", "fix"]
-        .map(str::to_string)
-        .to_vec();
-    Value::table(fields, rows)
+    tables::errors(rows)
 }
 
-/// Erro → saída TOON/JSON e exit code (1 = erro, 0 = ok, 2 = uso).
+/// Erro → saída TOON/JSON/text e exit code (1 = erro, 0 = ok, 2 = uso).
 pub fn report_error(err: &EngineError, fmt: &dyn Formatter) -> i32 {
     let row = vec![
         Value::s(err.code),

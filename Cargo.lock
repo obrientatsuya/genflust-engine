@@ -178,6 +178,7 @@ version = "0.1.0"
 dependencies = [
  "api",
  "fmt-json",
+ "fmt-text",
  "fmt-toon",
  "serde",
  "serde_json",
@@ -414,6 +415,13 @@ version = "0.1.0"
 dependencies = [
  "api",
  "serde_json",
+]
+
+[[package]]
+name = "fmt-text"
+version = "0.1.0"
+dependencies = [
+ "api",
 ]
 
 [[package]]

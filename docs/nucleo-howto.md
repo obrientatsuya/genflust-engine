@@ -19,6 +19,9 @@ cd examples/hello
 
 engine check                                  # valida config, cena, script e assets
 engine run --frames 60 --seed 42              # roda headless; silêncio = sucesso
+engine state                                  # projeção read-only do mundo
+engine state --filter tag:player              # tag:x | name:y | id:N
+engine state --full --format text             # detalhes + saída humana
 engine screenshot --frames 60 --seed 42 --out out/demo.png
 ```
 
@@ -85,6 +88,8 @@ O CI roda exatamente isso em ubuntu-latest + windows-latest, mais `fmt --check` 
 | `E027` | `luau-analyze` não executou/terminou | confira o binário em `tools/luau-analyze/` e as permissões |
 | `E010` | handle obsoleto (`ent.kill`/consulta após remoção) | use o handle do ciclo de vida atual |
 | `E016` | `ent.new`/`ent.kill` chamado em `draw()` | mova para `update()`/`load()` ([R9](../AGENTS.md#1-regras-duras-violou--rejeitar-a-mudança)) |
+| `E028` | ação de input inválida no `[input]` | use `lower_snake_case` e ao menos uma tecla |
 | `E103` | não conseguiu gravar o PNG | verifique permissões do diretório de `--out` |
+| `E106` | filtro de `state` inválido/sem entidade | use `tag:x`, `name:y` ou `id:N` de uma entidade ativa |
 
 Onde ficam os testes: `crates/ecs/tests/world.rs` (contratos do mundo) e `crates/app/tests/determinism.rs` (mesma seed → mesmo hash).

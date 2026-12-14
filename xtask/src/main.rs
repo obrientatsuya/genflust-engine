@@ -90,8 +90,9 @@ const ALLOWED_DEPS: &[(&str, &[&str])] = &[
     ("script", &["api", "ecs", "core", "gfx", "assets", "input"]),
     ("fmt-toon", &["api"]),
     ("fmt-json", &["api"]),
+    ("fmt-text", &["api"]),
     ("contract-suite", &["api"]),
-    ("cli", &["api", "fmt-toon", "fmt-json"]),
+    ("cli", &["api", "fmt-toon", "fmt-json", "fmt-text"]),
     (
         "app",
         &[

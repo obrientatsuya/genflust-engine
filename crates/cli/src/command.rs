@@ -8,6 +8,8 @@ pub struct Cli {
     pub seed: u64,
     pub frames: u64,
     pub frames_set: bool,
+    pub filter: Option<String>,
+    pub full: bool,
     pub out: PathBuf,
     pub window: bool,
     pub vsync: bool,
@@ -18,6 +20,7 @@ pub struct Cli {
 #[derive(Debug, Clone, Copy)]
 pub enum Command {
     Run,
+    State,
     Screenshot,
     Check,
 }

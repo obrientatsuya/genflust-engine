@@ -281,6 +281,64 @@ fn missing_analyzer_is_structured_error() {
 }
 
 #[test]
+fn state_lists_entities_and_filters() {
+    let out = Command::new(engine())
+        .args(["state"])
+        .current_dir(hello())
+        .output()
+        .unwrap();
+    assert_eq!(out.status.code(), Some(0));
+    let stdout = String::from_utf8_lossy(&out.stdout);
+    assert!(stdout.contains("state["), "state tables: {stdout}");
+    assert!(stdout.contains("player"));
+
+    let filtered = Command::new(engine())
+        .args(["state", "--filter", "tag:player"])
+        .current_dir(hello())
+        .output()
+        .unwrap();
+    assert_eq!(filtered.status.code(), Some(0));
+    let filtered_out = String::from_utf8_lossy(&filtered.stdout);
+    assert!(filtered_out.contains("player"));
+    assert!(
+        !filtered_out.contains("coin"),
+        "filtro de tag vazou: {filtered_out}"
+    );
+
+    for filter in ["name:player", "id:4294967296"] {
+        let out = Command::new(engine())
+            .args(["state", "--filter", filter])
+            .current_dir(hello())
+            .output()
+            .unwrap();
+        assert_eq!(out.status.code(), Some(0), "filtro {filter}");
+        assert!(String::from_utf8_lossy(&out.stdout).contains("player"));
+    }
+
+    let text = Command::new(engine())
+        .args(["state", "--full", "--format", "text"])
+        .current_dir(hello())
+        .output()
+        .unwrap();
+    assert_eq!(text.status.code(), Some(0));
+    let text_out = String::from_utf8_lossy(&text.stdout);
+    assert!(text_out.contains("gen="), "full em texto: {text_out}");
+    assert!(text_out.contains("id="));
+}
+
+#[test]
+fn state_invalid_filter_is_structured() {
+    let out = Command::new(engine())
+        .args(["state", "--filter", "bogus"])
+        .current_dir(hello())
+        .output()
+        .unwrap();
+    assert_eq!(out.status.code(), Some(1));
+    let err = String::from_utf8_lossy(&out.stderr);
+    assert!(err.contains("E106"), "filtro inválido: {err}");
+}
+
+#[test]
 fn screenshot_writes_artifacts_where_told() {
     let out_path = std::env::temp_dir()
         .join(format!("genflust-art-{}", std::process::id()))

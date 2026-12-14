@@ -13,6 +13,7 @@ members = [
   "crates/script",
   "crates/fmt-toon",
   "crates/fmt-json",
+  "crates/fmt-text",
   "crates/cli",
   "crates/app",
   "xtask",
@@ -36,6 +37,7 @@ contract-suite = { path = "crates/contract-suite" }
 script = { path = "crates/script" }
 fmt-toon = { path = "crates/fmt-toon" }
 fmt-json = { path = "crates/fmt-json" }
+fmt-text = { path = "crates/fmt-text" }
 cli = { path = "crates/cli" }
 mlua = { version = "0.11", features = ["luau", "vendored", "serialize"] }
 png = "0.18"
