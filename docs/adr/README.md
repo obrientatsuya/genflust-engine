@@ -7,7 +7,7 @@ Fonte de verdade: [ENGINE_VISION2.md](../../ENGINE_VISION2.md) (`§N` = seção)
 | [0001](0001-contratos-deterministicos.md) | Tick, mutação/observação e condições de replay | Aceito ([§3.2](../../ENGINE_VISION2.md#32-fluxo-de-um-frame), [§4.3](../../ENGINE_VISION2.md#43-verificação-provar-que-funciona)) |
 | [0002](0002-superficie-publica.md) | Superfície pública inicial (~60 funções) | Aceito ([§2.2](../../ENGINE_VISION2.md#22-minimalismo), [§5](../../ENGINE_VISION2.md#5-referência-rápida-de-comandos-cli), [R16](../../AGENTS.md#1-regras-duras-violou--rejeitar-a-mudança)) |
 | [0003](0003-escopo-jogo-referencia.md) | Escopo do primeiro jogo (fase 3) | Aceito ([§9](../../ENGINE_VISION2.md#9-roadmap), [§10](../../ENGINE_VISION2.md#10-backlog-e-organização-gratuito-minimalista)) |
-| [0004](0004-decisoes-pendentes.md) | Hipóteses com experimento e critério | Em aberto (H2 decidido) |
+| [0004](0004-decisoes-pendentes.md) | Hipóteses com experimento e critério | Em aberto (H1/H2 decididos; H3/H4 em aberto) |
 | [0005](0005-matematica-ponto-fixo.md) | Matematica deterministica: ponto fixo Q16.16 | Aceito (nucleo implementado/medido; migracao de componentes na fase 3) |
 | [0006](0006-ponte-rust-luau.md) | Ponte Rust-Luau: FFI por chamada vs buffers | Aceito (FFI na fase 1/2; buffers na fase 6) |
 
