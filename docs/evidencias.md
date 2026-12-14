@@ -96,3 +96,5 @@ Verificado em 2026-12-14: 171/171 testes verdes no working tree atual (171/171 n
 - **Contratos:** testes Rust cobrem controlador, mensagem/proximo tick, attach/detach/socket/ciclo/politica, fila/payload, cena e reinicio sem vazar entidades.
 - **Onboarding:** engine new demo cria projeto; segunda chamada retorna E121; demo passa check/cycle.
 - **Limitacao:** arte final humana (ART_TODO.md), um controlador por entidade e sem streaming de cenas.
+
+- **GitNexus:** indice atualizado em 11e4dda (current). detect_changes --scope all = sem mudancas; auditoria do diff da fase contra ef809b0 = 64 arquivos, 345 simbolos, 85 fluxos, risco critical por amplitude (nao por simbolo isolado). impact de physics::step = 3 chamadores diretos (lower-bound); ScriptHost::new = 9 impactados (lower-bound); sync_controllers = 1 (LOW). Nenhum impacto HIGH/CRITICAL por simbolo. graph_integrity=unverified e isk=UNKNOWN foram tratados como incerteza, nao como seguranca; testes/gates cobrem o comportamento.
