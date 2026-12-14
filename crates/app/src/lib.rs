@@ -5,6 +5,7 @@ mod analyze;
 mod commands;
 mod observe;
 mod project;
+mod state;
 
 pub use commands::{collect_check, execute};
 pub use project::Project;

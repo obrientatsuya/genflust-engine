@@ -65,6 +65,7 @@ fn window_mode(cli: Cli, root: &Path) -> Result<i32, EngineError> {
 fn run(cli: Cli, root: &Path, fmt: &dyn Formatter) -> Result<i32, EngineError> {
     match cli.command {
         Command::Check => check(root, fmt),
+        Command::State => crate::state::run(root, fmt, cli.filter.as_deref(), cli.full),
         Command::Run | Command::Screenshot => {
             let mut project = Project::build(root, cli.seed)?;
             project.run_frames(cli.frames)?;
@@ -98,10 +99,9 @@ fn check(root: &Path, fmt: &dyn Formatter) -> Result<i32, EngineError> {
         return Ok(1);
     }
     if !missing.is_empty() {
-        let rows = missing.into_iter().map(|n| vec![Value::s(n)]).collect();
         print!(
             "{}",
-            fmt.format("missing_assets", &Value::table(vec!["name".into()], rows))
+            fmt.format("missing_assets", &cli::tables::missing_assets(&missing))
         );
     }
     println!("check: ok");

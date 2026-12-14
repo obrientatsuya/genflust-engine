@@ -99,7 +99,9 @@ fn pad(out: &mut String, indent: usize) {
     }
 }
 
-/// Escalar com quoting mínimo (aspas quando há espaço, vírgula, aspas ou `:`).
+/// Escalar com quoting mínimo (aspas quando há espaço, vírgula, aspas,
+/// `:`, quebra de linha ou barra invertida). Escapes: `\\`, `\"`, `\n`, `\r`,
+/// `\t` — o decoder de referência lê de volta.
 fn scalar(v: &Value) -> String {
     match v {
         Value::Str(s) => {
@@ -107,9 +109,20 @@ fn scalar(v: &Value) -> String {
                 || s.contains(' ')
                 || s.contains(',')
                 || s.contains('"')
-                || s.contains(':');
+                || s.contains(':')
+                || s.contains('\\')
+                || s.contains('\n')
+                || s.contains('\r')
+                || s.contains('\t');
             if needs_quote {
-                format!("\"{}\"", s.replace('\\', "\\\\").replace('"', "\\\""))
+                format!(
+                    "\"{}\"",
+                    s.replace('\\', "\\\\")
+                        .replace('"', "\\\"")
+                        .replace('\n', "\\n")
+                        .replace('\r', "\\r")
+                        .replace('\t', "\\t")
+                )
             } else {
                 s.clone()
             }
@@ -154,5 +167,13 @@ mod tests {
     fn quotes_when_needed() {
         let v = Value::s("com espaço");
         assert_eq!(scalar(&v), "\"com espaço\"");
+    }
+
+    #[test]
+    fn quotes_and_escapes_special_strings() {
+        assert_eq!(scalar(&Value::s("a\nb")), "\"a\\nb\"");
+        assert_eq!(scalar(&Value::s("a\tb")), "\"a\\tb\"");
+        assert_eq!(scalar(&Value::s("a\\b")), "\"a\\\\b\"");
+        assert_eq!(scalar(&Value::s("")), "\"\"");
     }
 }

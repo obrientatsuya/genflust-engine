@@ -2,7 +2,7 @@
 
 Onde está a prova de cada item da fase 1. Rode `cargo test --workspace`; fixtures golden regeneram com `GEN_FIXTURE=1`.
 
-Verificado em 2026-12-14: 121/121 testes verdes no working tree da fase 2 (112/112 no `main`), incluindo a fixture golden; `cargo fmt --check`, `clippy -D warnings`, `arch-check`, `token-budget`, `cargo test -p window --features desktop` (11/11) e `cargo check -p app --features desktop` verdes localmente (Windows) e na PR #115 (Ubuntu + Windows + Fedora).
+Verificado em 2026-12-14: 128/128 testes verdes no working tree da fase 2 (121/121 no `main`), incluindo a fixture golden; `cargo fmt --check`, `clippy -D warnings`, `arch-check`, `token-budget`, `cargo test -p window --features desktop` (11/11) e `cargo check -p app --features desktop` verdes localmente (Windows).
 
 | Item | Evidência |
 |---|---|
@@ -29,6 +29,8 @@ Verificado em 2026-12-14: 121/121 testes verdes no working tree da fase 2 (112/1
 | ENG-02-02-S03/S04 pacing/suspensão | `crates/window/src/pacing.rs` (`Pacer` 60 Hz, catch-up 4, gap >250 ms, `FrameStats`/`--stats`, `--vsync on|off`, `--frames N`); amostra release 180 ticks: tick 0,10 ms, present 0,89 ms, fps 60,1 (`docs/medicoes.md`) |
 | ENG-02-03-S01/S02/S04 eventos | `crates/events/src/lib.rs` (envelope kind/tick/origin/sequence/payload, assinantes com fila limitada, drop-oldest + contagem, `api::EventSink`); `crates/events` tests; `crates/app/tests/events.rs` (spawn/remoção e hash igual com/sem observador) |
 | ENG-02-03-S03 instrumentação | `crates/app/src/observe.rs` publica `entity_spawned`/`entity_removed`/`state_changed`/`run_started`/`run_finished`/`error`/`missing_asset`; `commands::collect_check` publica `check_ok`/`check_fail`/`error`/`missing_asset`; teste `crates/app/tests/events.rs::observes_run_and_check_events` |
+| ENG-02-04 formatos | `crates/fmt-text` (`--format text`), `crates/cli/src/tables.rs` (errors/missing/events/entities), `crates/cli/src/lib.rs::formatter`, `crates/app/src/main.rs` (`--format text`); TOON quoting/escapes em `crates/fmt-toon`; JSONL em `fmt-json::line` |
+| ENG-02-05 state | `crates/app/src/state.rs` (projeção read-only, filtros tag/name/id, `--full`), `crates/cli/src/tables.rs::entities(_full)`, getters `World::name/tags`, testes `crates/app/tests/cli.rs::state_lists_entities_and_filters`/`state_invalid_filter_is_structured` |
 | ENG-02-01-S03/S04 input mouse/foco | `crates/window/src/lib.rs` (`Viewport::map_mouse`, `WindowInput::on_focus` limpa o `InputState`); testes de viewport/foco |
 | ENG-01-17-S04 latência | `docs/medicoes.md` (30 amostras release: mediana 8,60 ms sem typecheck e 24,47 ms com o analisador) |
 | ENG-01-12-S01/S02/S04 bindings | `crates/app/tests/evidence.rs::pending_kill_cancels_spawn_from_script`, `draw_cannot_mutate_world` (E016), `ent_pos_and_set_vel_roundtrip`, `pos_without_transform_is_error`, `set_vel_without_transform_is_error` |
@@ -51,4 +53,6 @@ Verificado em 2026-12-14: 121/121 testes verdes no working tree da fase 2 (112/1
 - **#50 (Fixed):** o tipo Q16.16 e a medição existem, mas `Transform`/`Velocity`/cena ainda usam f32 e o snapshot não foi versionado; a migração entra com a física (fase 3). `atan2` também fica para lá.
 - **#83 (typecheck):** sintaxe/runtime/tipo de binding apontam `file`/`line`; `check` roda o `luau-analyze` 0.750 vendorizado e reporta `TypeError`/`SyntaxError` como E052. Lints (variável não usada etc.) ainda não falham o check. `LUAU_ANALYZE` sobrescreve o binário; plataformas não vendorizadas precisam dele. Os globais `gfx`/`ent`/`input`/`rnd` entram como `any` no `.luaurc`; assinaturas da API só serão typechecked quando o schema gerar `.d.luau` (R14).
 - **#98 input:** `InputState` headless + bindings `input.*` e ações `[input]` no `engine.toml`; mouse/foco lógicos existem em `crates/window`; o backend OS (`desktop`) e `run --window` existem; replay e amostra Linux de janela ainda faltam.
-- **#110 eventos:** o barramento cobre spawn/remoção/state/run/check/erro/asset; falta um consumidor real (log/Live View).
+- **#110 eventos:** o barramento cobre spawn/remoção/state/run/check/erro/asset; o consumidor real (log/Live View) entra com #06.
+- **#116 formatos:** `--format text` é humano e `toon` continua o padrão; `fmt-json::line` prepara JSONL, mas gravação/rotação de log ficam com #06.
+- **#121 state:** projeção id/nome/tags/pos/vel/asset + gen/lifecycle em `--full`; controlador/relações ainda não existem no runtime. A consulta abre um projeto novo (build + load), não uma sessão viva.

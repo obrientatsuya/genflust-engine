@@ -1,8 +1,9 @@
 # GENFLUST ENGINE v0.1 — 320x180, paleta 32 cores, Luau (fase 1 aceita)
 # Callbacks globais: load() update(dt) draw() — draw() só emite comandos e NÃO altera a simulação
-# Rodar: engine check | engine run [--frames N] [--seed S] | engine screenshot [--out arquivo]
-# Projeto: engine.toml + main.luau + assets/*.png + scenes/*.toml (schema=1, [[entities]])
-# Saída do CLI é TOON: `chave: valor`; listas = `nome[N]{campos}:` + 1 linha por item
+# Rodar: engine check | engine run [--frames N] [--seed S] | engine state [--filter tag:x|name:y|id:N] [--full] | engine screenshot [--out arquivo]
+# Janela (feature desktop): engine run --window [--vsync on|off] [--stats] [--frames N]
+# Projeto: engine.toml + main.luau + assets/*.png + scenes/*.toml (schema=1, [[entities]]) + [input] ações
+# Saída do CLI: --format toon|json|text; TOON padrão (`chave: valor`; listas `nome[N]{campos}:` + 1 linha)
 # Determinismo: mesma seed = mesmo hash de frame; rnd é semeado, sem relógio de parede
 
 gfx.clear(c)                      limpa a tela com cor 0..31
@@ -19,12 +20,16 @@ ent.pos(e) -> x, y                lê a posição (exige Transform; E012 sem ele
 ent.set_vel(e,vx,vy)              guarda a intenção de velocidade (exige Transform; E013)
 
 rnd(n)                            inteiro 0..n-1, determinístico pela seed
+input.down(nome)                  tecla ou ação pressionada neste tick
+input.pressed(nome)               transição para pressionado neste tick
+input.released(nome)              transição para solto neste tick
+input.axis(neg,pos)               -1/0/1 (ações ou teclas; opostas = 0)
 
 # Erros: `errors[N]{code,file,line,msg,fix}` — E010 handle obsoleto · E012 sem componente ·
 # E013 dependência de componente · E016 mutação em draw() proibida · E020 sem engine.toml ·
-# E023 caminho fora do projeto · E024/E025 capacidade desconhecida/indisponível · E050 erro de script ·
-# E103 falha ao gravar PNG
+# E023 caminho fora do projeto · E024/E025 capacidade desconhecida/indisponível · E028 ação de input inválida ·
+# E050 erro de script · E052 typecheck · E103 falha ao gravar PNG · E105 janela/backend · E106 filtro de state
 
-# NÃO implementado ainda (não invente): input.* · snd.* · scene.* · msg.* · evt.* · phys.* · juice.*
+# NÃO implementado ainda (não invente): snd.* · scene.* · msg.* · evt.* · phys.* · juice.*
 # Docs: docs/nucleo-howto.md (rodar) · docs/nucleo-explicacao.md (como funciona) · docs/adr (decisões) · docs/ambiente.md (setup)
 # Fonte de verdade: ENGINE_VISION2.md (§N) · Regras: AGENTS.md (R1–R21, em conflito o doc vence)

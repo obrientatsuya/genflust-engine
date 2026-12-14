@@ -9,7 +9,7 @@ use core::DEFAULT_SEED;
 
 fn usage() {
     eprintln!(
-        "engine <run|check|screenshot> [--window] [--vsync on|off] [--stats] [--frames N] [--seed S] [--out ARQUIVO] [--format toon|json]"
+        "engine <run|state|check|screenshot> [--window] [--vsync on|off] [--stats] [--frames N] [--seed S] [--filter FILTRO] [--full] [--out ARQUIVO] [--format toon|json|text]"
     );
 }
 
@@ -31,11 +31,18 @@ fn main() -> ExitCode {
     let mut window = false;
     let mut vsync = true;
     let mut stats = false;
+    let mut filter: Option<String> = None;
+    let mut full = false;
 
     while let Some(arg) = args.next() {
         match arg.as_str() {
-            "run" | "check" | "screenshot" => command = Some(arg),
+            "run" | "state" | "check" | "screenshot" => command = Some(arg),
             "--window" => window = true,
+            "--full" => full = true,
+            "--filter" => match args.next() {
+                Some(v) => filter = Some(v),
+                None => return usage_error("--filter exige um valor (tag:x|name:y|id:N)"),
+            },
             "--vsync" => match args.next().as_deref() {
                 Some("on") => vsync = true,
                 Some("off") => vsync = false,
@@ -46,6 +53,7 @@ fn main() -> ExitCode {
             "--format" => match args.next().as_deref() {
                 Some("toon") => format = "toon".into(),
                 Some("json") => format = "json".into(),
+                Some("text") => format = "text".into(),
                 Some(other) => return usage_error(&format!("--format inválido: {other}")),
                 None => return usage_error("--format exige um valor"),
             },
@@ -84,6 +92,7 @@ fn main() -> ExitCode {
     };
     let command = match cmd.as_str() {
         "run" => cli::Command::Run,
+        "state" => cli::Command::State,
         "check" => cli::Command::Check,
         _ => cli::Command::Screenshot,
     };
@@ -92,6 +101,8 @@ fn main() -> ExitCode {
         seed,
         frames,
         frames_set,
+        filter,
+        full,
         out,
         window,
         vsync,
