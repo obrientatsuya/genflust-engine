@@ -96,7 +96,8 @@ const ALLOWED_DEPS: &[(&str, &[&str])] = &[
     (
         "app",
         &[
-            "api", "cli", "core", "ecs", "gfx", "assets", "input", "window", "events", "script",
+            "api", "cli", "core", "ecs", "gfx", "assets", "input", "window", "events", "fmt-json",
+            "script",
         ],
     ),
 ];

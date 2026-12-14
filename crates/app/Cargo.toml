@@ -21,7 +21,9 @@ assets = { workspace = true }
 input = { workspace = true }
 window = { workspace = true }
 events = { workspace = true }
+fmt-json = { workspace = true }
 script = { workspace = true }
+serde_json = { workspace = true }
 
 [dev-dependencies]
 png = { workspace = true }

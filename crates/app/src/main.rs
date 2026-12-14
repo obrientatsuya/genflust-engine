@@ -9,7 +9,7 @@ use core::DEFAULT_SEED;
 
 fn usage() {
     eprintln!(
-        "engine <run|state|check|screenshot> [--window] [--vsync on|off] [--stats] [--frames N] [--seed S] [--filter FILTRO] [--full] [--out ARQUIVO] [--format toon|json|text]"
+        "engine <run|state|log|check|screenshot> [--window] [--log] [--vsync on|off] [--stats] [--frames N] [--seed S] [--filter FILTRO] [--full] [--out ARQUIVO] [--format toon|json|text]"
     );
 }
 
@@ -33,11 +33,13 @@ fn main() -> ExitCode {
     let mut stats = false;
     let mut filter: Option<String> = None;
     let mut full = false;
+    let mut log = false;
 
     while let Some(arg) = args.next() {
         match arg.as_str() {
-            "run" | "state" | "check" | "screenshot" => command = Some(arg),
+            "run" | "state" | "log" | "check" | "screenshot" => command = Some(arg),
             "--window" => window = true,
+            "--log" => log = true,
             "--full" => full = true,
             "--filter" => match args.next() {
                 Some(v) => filter = Some(v),
@@ -93,6 +95,7 @@ fn main() -> ExitCode {
     let command = match cmd.as_str() {
         "run" => cli::Command::Run,
         "state" => cli::Command::State,
+        "log" => cli::Command::Log,
         "check" => cli::Command::Check,
         _ => cli::Command::Screenshot,
     };
@@ -103,6 +106,7 @@ fn main() -> ExitCode {
         frames_set,
         filter,
         full,
+        log,
         out,
         window,
         vsync,

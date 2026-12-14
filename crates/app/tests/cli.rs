@@ -339,6 +339,57 @@ fn state_invalid_filter_is_structured() {
 }
 
 #[test]
+fn log_writes_jsonl_and_reads_with_filter() {
+    let dir = scratch("log");
+    std::fs::write(dir.join("engine.toml"), "name = \"log\"\n").unwrap();
+    std::fs::write(dir.join("main.luau"), "function update(dt) end\n").unwrap();
+
+    let run = Command::new(engine())
+        .args(["run", "--frames", "2", "--log"])
+        .current_dir(&dir)
+        .output()
+        .unwrap();
+    assert_eq!(run.status.code(), Some(0), "run --log");
+    assert!(dir.join("out/log.jsonl").is_file());
+
+    let out = Command::new(engine())
+        .args(["log"])
+        .current_dir(&dir)
+        .output()
+        .unwrap();
+    assert_eq!(out.status.code(), Some(0));
+    let stdout = String::from_utf8_lossy(&out.stdout);
+    assert!(stdout.contains("events["), "log table: {stdout}");
+    assert!(stdout.contains("state_changed"));
+
+    let filtered = Command::new(engine())
+        .args(["log", "--filter", "kind:run_started"])
+        .current_dir(&dir)
+        .output()
+        .unwrap();
+    assert_eq!(filtered.status.code(), Some(0));
+    let filtered_out = String::from_utf8_lossy(&filtered.stdout);
+    assert!(filtered_out.contains("run_started"));
+    assert!(!filtered_out.contains("state_changed"));
+    std::fs::remove_dir_all(&dir).ok();
+}
+
+#[test]
+fn log_missing_is_structured_error() {
+    let dir = scratch("nolog");
+    std::fs::write(dir.join("engine.toml"), "name = \"nolog\"\n").unwrap();
+    let out = Command::new(engine())
+        .args(["log"])
+        .current_dir(&dir)
+        .output()
+        .unwrap();
+    assert_eq!(out.status.code(), Some(1));
+    let err = String::from_utf8_lossy(&out.stderr);
+    assert!(err.contains("E107"), "log ausente: {err}");
+    std::fs::remove_dir_all(&dir).ok();
+}
+
+#[test]
 fn screenshot_writes_artifacts_where_told() {
     let out_path = std::env::temp_dir()
         .join(format!("genflust-art-{}", std::process::id()))

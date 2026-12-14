@@ -22,6 +22,9 @@ engine run --frames 60 --seed 42              # roda headless; silêncio = suces
 engine state                                  # projeção read-only do mundo
 engine state --filter tag:player              # tag:x | name:y | id:N
 engine state --full --format text             # detalhes + saída humana
+engine run --frames 60 --log                  # grava eventos em out/log.jsonl
+engine log                                    # consulta a trilha
+engine log --filter kind:entity_spawned       # kind:x | tick:N | tick:a-b
 engine screenshot --frames 60 --seed 42 --out out/demo.png
 ```
 
@@ -91,5 +94,6 @@ O CI roda exatamente isso em ubuntu-latest + windows-latest, mais `fmt --check` 
 | `E028` | ação de input inválida no `[input]` | use `lower_snake_case` e ao menos uma tecla |
 | `E103` | não conseguiu gravar o PNG | verifique permissões do diretório de `--out` |
 | `E106` | filtro de `state` inválido/sem entidade | use `tag:x`, `name:y` ou `id:N` de uma entidade ativa |
+| `E107` | log ausente/corrompido ou falha de arquivo | rode `engine run --log`; confira `out/log.jsonl` |
 
 Onde ficam os testes: `crates/ecs/tests/world.rs` (contratos do mundo) e `crates/app/tests/determinism.rs` (mesma seed → mesmo hash).
