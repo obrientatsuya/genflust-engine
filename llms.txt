@@ -5,6 +5,7 @@
 # Replay: engine run --frames N --record [--out out/inputs.toon] | engine replay out/inputs.toon [--seed S]
 # Visual: engine filmstrip --frames 0,10,20 [--out out/filmstrip.png] | engine ascii [--frame N]
 # Medir: engine profile [--frames N] | engine bench [--frames N] (headless; mesma seed = mesmo hash)
+# Diff: engine diff a.png b.png [--out out/diff.png] (percentual/bbox; regiao em vermelho)
 # Replay grava out/inputs.jsonl durante a sessao e converte para inputs.toon; hash diferente = E109
 # Janela (feature desktop): engine run --window [--vsync on|off] [--stats] [--frames N]
 # Projeto: engine.toml + main.luau + assets/*.png + scenes/*.toml (schema=1, [[entities]]) + [input] ações
@@ -34,7 +35,7 @@ input.axis(neg,pos)               -1/0/1 (ações ou teclas; opostas = 0)
 # E013 dependência de componente · E016 mutação em draw() proibida · E020 sem engine.toml ·
 # E023 caminho fora do projeto · E024/E025 capacidade desconhecida/indisponível · E028 ação de input inválida ·
 # E050 erro de script · E052 typecheck · E103 falha ao gravar PNG · E105 janela/backend · E106 filtro de state ·
-# E107 log/back-end de arquivo (out/log.jsonl); E108 transcript invalido/seed divergente; E109 hash de replay divergente; E110 frame/filmstrip invalido
+# E107 log/back-end de arquivo (out/log.jsonl); E108 transcript invalido/seed divergente; E109 hash de replay divergente; E110 frame/filmstrip invalido; E111 diff com PNGs invalidos/dimensoes diferentes
 
 # NÃO implementado ainda (não invente): snd.* · scene.* · msg.* · evt.* · phys.* · juice.*
 # Docs: docs/nucleo-howto.md (rodar) · docs/nucleo-explicacao.md (como funciona) · docs/adr (decisões) · docs/ambiente.md (setup)

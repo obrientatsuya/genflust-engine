@@ -9,7 +9,7 @@ use core::DEFAULT_SEED;
 
 fn usage() {
     eprintln!(
-        "engine <run|state|log|replay|filmstrip|ascii|profile|bench|check|screenshot> [--window] [--log] [--record] [--vsync on|off] [--stats] [--frames N|LISTA] [--frame N] [--seed S] [--filter FILTRO] [--full] [--out ARQUIVO] [--format toon|json|text] [inputs.toon]"
+        "engine <run|state|log|replay|filmstrip|ascii|profile|bench|diff|check|screenshot> [--window] [--log] [--record] [--vsync on|off] [--stats] [--frames N|LISTA] [--frame N] [--seed S] [--filter FILTRO] [--full] [--out ARQUIVO] [--format toon|json|text] [inputs.toon | a.png b.png]"
     );
 }
 
@@ -55,11 +55,12 @@ fn main() -> ExitCode {
     let mut log = false;
     let mut record = false;
     let mut replay: Option<PathBuf> = None;
+    let mut diff: Vec<PathBuf> = Vec::new();
 
     while let Some(arg) = args.next() {
         match arg.as_str() {
             "run" | "state" | "log" | "replay" | "filmstrip" | "ascii" | "profile" | "bench"
-            | "check" | "screenshot" => command = Some(arg),
+            | "diff" | "check" | "screenshot" => command = Some(arg),
             "--window" => window = true,
             "--log" => log = true,
             "--record" => record = true,
@@ -132,6 +133,9 @@ fn main() -> ExitCode {
             other if command.as_deref() == Some("replay") && replay.is_none() => {
                 replay = Some(PathBuf::from(other));
             }
+            other if command.as_deref() == Some("diff") && diff.len() < 2 => {
+                diff.push(PathBuf::from(other));
+            }
             other => return usage_error(&format!("flag desconhecida: {other}")),
         }
     }
@@ -148,6 +152,9 @@ fn main() -> ExitCode {
     if cmd == "replay" && replay.is_none() {
         return usage_error("replay exige o arquivo inputs.toon");
     }
+    if cmd == "diff" && diff.len() != 2 {
+        return usage_error("diff exige dois PNGs: engine diff a.png b.png");
+    }
 
     let root = match env::current_dir() {
         Ok(p) => p,
@@ -162,6 +169,7 @@ fn main() -> ExitCode {
         "ascii" => cli::Command::Ascii,
         "profile" => cli::Command::Profile,
         "bench" => cli::Command::Bench,
+        "diff" => cli::Command::Diff,
         "check" => cli::Command::Check,
         _ => cli::Command::Screenshot,
     };
@@ -180,6 +188,7 @@ fn main() -> ExitCode {
         out_set,
         record,
         replay,
+        diff,
         window,
         vsync,
         stats,

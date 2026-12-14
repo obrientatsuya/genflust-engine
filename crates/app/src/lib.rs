@@ -5,6 +5,7 @@ mod analyze;
 mod ascii;
 mod capture;
 mod commands;
+mod diff;
 mod filmstrip;
 mod log;
 mod observe;

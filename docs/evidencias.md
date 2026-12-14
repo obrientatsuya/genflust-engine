@@ -2,7 +2,7 @@
 
 Onde está a prova de cada item da fase 1. Rode `cargo test --workspace`; fixtures golden regeneram com `GEN_FIXTURE=1`.
 
-Verificado em 2026-12-14: 147/147 testes verdes no working tree da fase 2 (144/144 no `main`), incluindo a fixture golden; `cargo fmt --check`, `clippy -D warnings`, `arch-check`, `token-budget`, `cargo test -p window --features desktop` (11/11) e `cargo check -p app --features desktop` verdes localmente (Windows) e na PR #132 (Ubuntu + Windows + Fedora).
+Verificado em 2026-12-14: 150/150 testes verdes no working tree da fase 2 (147/147 no `main`), incluindo a fixture golden; `cargo fmt --check`, `clippy -D warnings`, `arch-check`, `token-budget`, `cargo test -p window --features desktop` (11/11) e `cargo check -p app --features desktop` verdes localmente (Windows) e na PR #132 (Ubuntu + Windows + Fedora).
 
 | Item | Evidência |
 |---|---|
@@ -35,6 +35,7 @@ Verificado em 2026-12-14: 147/147 testes verdes no working tree da fase 2 (144/1
 | ENG-02-07 replay | `crates/input` (`InputEvent`, captura por frame), `crates/app/src/capture.rs` (JSONL -> TOON), `replay_format.rs` (encoder/decoder), `replay.rs` (`engine replay`, seed/hash), `run --record`; testes `crates/app/tests/replay.rs` (mesmo hash, E108/E109) |
 | ENG-02-08 filmstrip/ascii | `crates/app/src/filmstrip.rs` (captura por frame + mosaico), `ascii.rs` (64x18 por lumin?ncia), `gfx::write_indexed_png`, getters `Project::framebuffer/palette`; testes `crates/app/tests/visual.rs` |
 | ENG-02-09 profile/bench | `crates/app/src/profile.rs` (acumula ns por fase; tabela profile/bench), `Project::start_profiling/take_profile` e marcos `Instant` condicionais no `run_inner`; testes `crates/app/tests/profile.rs` (fases/hash e bench repet?vel) |
+| ENG-02-10 diff | `crates/app/src/diff.rs` (changed/total/percent/bbox + PNG visual), `gfx::read_rgb/write_rgb_png`, `engine diff a.png b.png [--out]`; testes `crates/app/tests/diff.rs` (igual/diferente/E111) |
 | ENG-02-01-S03/S04 input mouse/foco | `crates/window/src/lib.rs` (`Viewport::map_mouse`, `WindowInput::on_focus` limpa o `InputState`); testes de viewport/foco |
 | ENG-01-17-S04 latência | `docs/medicoes.md` (30 amostras release: mediana 8,60 ms sem typecheck e 24,47 ms com o analisador) |
 | ENG-01-12-S01/S02/S04 bindings | `crates/app/tests/evidence.rs::pending_kill_cancels_spawn_from_script`, `draw_cannot_mutate_world` (E016), `ent_pos_and_set_vel_roundtrip`, `pos_without_transform_is_error`, `set_vel_without_transform_is_error` |
@@ -64,3 +65,4 @@ Verificado em 2026-12-14: 147/147 testes verdes no working tree da fase 2 (144/1
 - **#133 replay:** `run --record` grava JSONL incremental e converte para `inputs.toon`; `engine replay` reaplica antes de cada tick e exige seed/frames/hash iguais. A captura em janela compila via `FrameSource::finish`, mas o CI ainda nao abre janela; `engine record` de video (GIF/MP4) segue fora desta entrega.
 - **#139 filmstrip/ascii:** `filmstrip` exige lista crescente de frames e grava um unico PNG; `ascii` usa grade fixa 64x18. A lista `--frames` com v?rgula ? exclusiva do filmstrip (E110 em outros comandos).
 - **#144 profile/bench:** mede barrier/tick/raster/hash e o total headless; `profile` usa 120 frames e `bench` 300 por padr?o. A medi??o liga timestamps s? quando solicitada; n?o altera o hash.
+- **#149 diff:** compara PNGs RGB8 e reporta percentual/bbox; `--out` pinta a regiao alterada em vermelho e o resto em cinza. Dimensoes diferentes retornam E111.
