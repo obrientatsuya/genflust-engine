@@ -34,7 +34,12 @@ impl World {
     }
 
     /// Reserva um ID pendente durante o tick; ativa na barreira.
-    pub fn spawn(&mut self, tag: impl Into<String>, x: Option<f32>, y: Option<f32>) -> EntityId {
+    pub fn spawn(
+        &mut self,
+        tag: impl Into<String>,
+        x: Option<math::Fixed>,
+        y: Option<math::Fixed>,
+    ) -> EntityId {
         let tag = tag.into();
         let tags = if tag.is_empty() {
             Vec::new()
@@ -48,8 +53,8 @@ impl World {
     pub fn spawn_with_tags(
         &mut self,
         tags: Vec<String>,
-        x: Option<f32>,
-        y: Option<f32>,
+        x: Option<math::Fixed>,
+        y: Option<math::Fixed>,
     ) -> EntityId {
         let id = self.alloc();
         let index = id.index();
@@ -60,8 +65,8 @@ impl World {
             self.transforms.insert(
                 index,
                 Transform {
-                    x: x.unwrap_or(0.0),
-                    y: y.unwrap_or(0.0),
+                    x: x.unwrap_or(math::Fixed::ZERO),
+                    y: y.unwrap_or(math::Fixed::ZERO),
                 },
             );
         }

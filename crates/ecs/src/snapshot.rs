@@ -1,63 +1,134 @@
-//! Serialização canônica do estado persistente (ENG-01-07-S04).
+//! Serialização canônica e restauração do estado persistente (§3.9/ENG-04-05).
 //!
-//! Dados persistentes (Transform, Sprite, Velocity) serializam em ordem
-//! canônica de slot — independente da ordem de consulta. Transitórios
-//! (filas estruturais, remoção pendente) NÃO entram no snapshot.
-//! Nada de ponteiro/ID de runtime: o snapshot usa as chaves locais.
+//! Dados persistentes serializam em ordem canônica de key — independente da
+//! ordem de criação/consulta. Filas em voo, tick, cena, RNG e sessão entram no
+//! snapshot de projeto (`app`); aqui ficam mundo, componentes e relações.
+
+use std::collections::BTreeMap;
 
 use serde::{Deserialize, Serialize};
 
 use crate::Lifecycle;
-use crate::extras::{Collider, ControllerConfig, PropValue};
+use crate::extras::{Collider, ControllerConfig, PropValue, RemovePolicy};
 use crate::world::World;
+use math::Fixed;
 
-/// Estado persistente de uma entidade, em campos serializáveis.
+/// Estado persistente de uma entidade.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct EntitySnapshot {
     pub key: String,
     pub tags: Vec<String>,
     #[serde(skip_serializing_if = "Option::is_none", default)]
-    pub transform: Option<[f32; 2]>,
+    pub transform: Option<[Fixed; 2]>,
     #[serde(skip_serializing_if = "Option::is_none", default)]
     pub sprite: Option<String>,
     #[serde(skip_serializing_if = "Option::is_none", default)]
-    pub velocity: Option<[f32; 2]>,
+    pub velocity: Option<[Fixed; 2]>,
     #[serde(skip_serializing_if = "Option::is_none", default)]
     pub collider: Option<Collider>,
     #[serde(skip_serializing_if = "Option::is_none", default)]
     pub controller: Option<ControllerConfig>,
-    #[serde(skip_serializing_if = "std::collections::BTreeMap::is_empty", default)]
-    pub props: std::collections::BTreeMap<String, PropValue>,
+    #[serde(skip_serializing_if = "BTreeMap::is_empty", default)]
+    pub props: BTreeMap<String, PropValue>,
     #[serde(skip_serializing_if = "Option::is_none", default)]
     pub parent: Option<String>,
+    #[serde(skip_serializing_if = "Option::is_none", default)]
+    pub relation_offset: Option<[Fixed; 2]>,
+    #[serde(default)]
+    pub remove_policy: RemovePolicy,
 }
 
-/// Snapshot completo: entidades persistentes em ordem canônica de slot.
+/// Snapshot completo: versão + entidades + estado de sessão explícito.
 #[derive(Debug, Clone, PartialEq, Default, Serialize, Deserialize)]
 pub struct Snapshot {
+    #[serde(default = "default_version")]
+    pub version: u32,
     #[serde(default)]
     pub entities: Vec<EntitySnapshot>,
-    #[serde(skip_serializing_if = "std::collections::BTreeMap::is_empty", default)]
-    pub session: std::collections::BTreeMap<String, PropValue>,
+    #[serde(skip_serializing_if = "BTreeMap::is_empty", default)]
+    pub session: BTreeMap<String, PropValue>,
+}
+
+const fn default_version() -> u32 {
+    1
 }
 
 impl Snapshot {
-    /// Representação TOML determinística (mesma ordem sempre).
     pub fn to_toml(&self) -> String {
         toml::to_string_pretty(self).unwrap_or_else(|_| String::new())
     }
 
-    /// Reconstrói de TOML (roundtrip).
     pub fn from_toml(text: &str) -> Result<Self, toml::de::Error> {
         toml::from_str(text)
+    }
+
+    /// Reconstrói o mundo em um `World` novo; valida versão, keys e relações.
+    pub fn restore(&self) -> Result<World, String> {
+        if self.version != 1 {
+            return Err(format!("snapshot schema {} não suportado", self.version));
+        }
+        let mut world = World::new();
+        for entity in &self.entities {
+            let id = world.spawn_with_tags(entity.tags.clone(), None, None);
+            if let Some(t) = entity.transform {
+                world
+                    .add_transform(id, crate::Transform { x: t[0], y: t[1] })
+                    .map_err(|e| format!("{e:?}"))?;
+            }
+            if let Some(asset) = &entity.sprite {
+                world
+                    .add_sprite(
+                        id,
+                        crate::Sprite {
+                            asset: asset.clone(),
+                        },
+                    )
+                    .map_err(|e| format!("{e:?}"))?;
+            }
+            if let Some(c) = entity.collider {
+                world.add_collider(id, c).map_err(|e| format!("{e:?}"))?;
+            }
+            if let Some(v) = entity.velocity {
+                world
+                    .set_velocity(id, v[0], v[1])
+                    .map_err(|e| format!("{e:?}"))?;
+            }
+            if let Some(controller) = &entity.controller {
+                world.set_controller(id, controller.clone());
+            }
+            for (key, value) in &entity.props {
+                world.set_prop(id, key, value.clone());
+            }
+            world.set_remove_policy(id, entity.remove_policy);
+            if !entity.key.is_empty() {
+                world
+                    .set_name(id, &entity.key)
+                    .map_err(|e| format!("{e:?}"))?;
+            }
+        }
+        world.barrier();
+        for entity in &self.entities {
+            let (Some(parent_key), Some(offset)) = (entity.parent.as_ref(), entity.relation_offset)
+            else {
+                continue;
+            };
+            let child = world
+                .resolve(&entity.key)
+                .ok_or_else(|| format!("entidade {} ausente", entity.key))?;
+            let parent = world
+                .resolve(parent_key)
+                .ok_or_else(|| format!("pai ausente: {parent_key}"))?;
+            world
+                .attach_with_offset(child, parent, offset[0], offset[1])
+                .map_err(|e| format!("{e:?}"))?;
+        }
+        world.session = self.session.clone();
+        Ok(world)
     }
 }
 
 impl World {
-    /// Snapshot do estado persistente em ordem canônica: por `key` (lexicográfica;
-    /// sem key ficam na frente, em ordem de slot). Transitórios (fila
-    /// estrutural, remoção pendente) ficam fora. Ordem independente da ordem
-    /// de criação/consulta (ENG-01-07-S04).
+    /// Snapshot canônico por key; empates sem key preservam ordem de slot.
     pub fn snapshot(&self) -> Snapshot {
         let mut entities = Vec::new();
         for (i, slot) in self.slots.iter().enumerate() {
@@ -79,11 +150,13 @@ impl World {
                         .get(a.parent.index() as usize)
                         .and_then(|s| s.name.clone())
                 }),
+                relation_offset: slot.attach.map(|a| [a.offset_x, a.offset_y]),
+                remove_policy: slot.remove_policy,
             });
         }
-        // sort estável por key: empates (sem key) preservam a ordem de slot.
         entities.sort_by(|a, b| a.key.cmp(&b.key));
         Snapshot {
+            version: 1,
             entities,
             session: self.session.clone(),
         }

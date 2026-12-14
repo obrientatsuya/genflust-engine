@@ -4,10 +4,10 @@ use ecs::{Collider, RemovePolicy, Transform, World};
 
 fn pair() -> (World, ecs::EntityId, ecs::EntityId) {
     let mut w = World::new();
-    let parent = w.spawn("parent", Some(100.0), Some(50.0));
+    let parent = w.spawn("parent", Some(fx(100.0)), Some(fx(50.0)));
     w.set_name(parent, "parent").unwrap();
-    w.add_socket(parent, "hand", 4.0, -2.0);
-    let child = w.spawn("child", Some(10.0), Some(10.0));
+    w.add_socket(parent, "hand", fx(4.0), fx(-2.0));
+    let child = w.spawn("child", Some(fx(10.0)), Some(fx(10.0)));
     w.set_name(child, "child").unwrap();
     w.barrier();
     (w, parent, child)
@@ -17,16 +17,46 @@ fn pair() -> (World, ecs::EntityId, ecs::EntityId) {
 fn attach_preserves_world_and_follows_parent() {
     let (mut w, parent, child) = pair();
     w.attach(child, parent, None, false).unwrap();
-    assert_eq!(w.transform(child).unwrap(), Transform { x: 10.0, y: 10.0 });
-    w.set_transform(parent, Transform { x: 200.0, y: 100.0 })
-        .unwrap();
+    assert_eq!(
+        w.transform(child).unwrap(),
+        Transform {
+            x: fx(10.0),
+            y: fx(10.0)
+        }
+    );
+    w.set_transform(
+        parent,
+        Transform {
+            x: fx(200.0),
+            y: fx(100.0),
+        },
+    )
+    .unwrap();
     w.apply_hierarchy();
-    assert_eq!(w.transform(child).unwrap(), Transform { x: 110.0, y: 60.0 });
+    assert_eq!(
+        w.transform(child).unwrap(),
+        Transform {
+            x: fx(110.0),
+            y: fx(60.0)
+        }
+    );
     w.detach(child).unwrap();
-    w.set_transform(parent, Transform { x: 0.0, y: 0.0 })
-        .unwrap();
+    w.set_transform(
+        parent,
+        Transform {
+            x: fx(0.0),
+            y: fx(0.0),
+        },
+    )
+    .unwrap();
     w.apply_hierarchy();
-    assert_eq!(w.transform(child).unwrap(), Transform { x: 110.0, y: 60.0 });
+    assert_eq!(
+        w.transform(child).unwrap(),
+        Transform {
+            x: fx(110.0),
+            y: fx(60.0)
+        }
+    );
 }
 
 #[test]
@@ -35,7 +65,13 @@ fn align_uses_named_socket_and_unknown_socket_fails() {
     assert!(w.attach(child, parent, Some("nope"), true).is_err());
     w.attach(child, parent, Some("hand"), true).unwrap();
     w.apply_hierarchy();
-    assert_eq!(w.transform(child).unwrap(), Transform { x: 104.0, y: 48.0 });
+    assert_eq!(
+        w.transform(child).unwrap(),
+        Transform {
+            x: fx(104.0),
+            y: fx(48.0)
+        }
+    );
 }
 
 #[test]
@@ -46,7 +82,10 @@ fn cycle_is_rejected_before_mutation() {
     assert!(matches!(err, ecs::ComponentError::Cycle));
     assert_eq!(
         w.transform(parent).unwrap(),
-        Transform { x: 100.0, y: 50.0 }
+        Transform {
+            x: fx(100.0),
+            y: fx(50.0)
+        }
     );
 }
 
@@ -72,16 +111,40 @@ fn remove_policy_detach_keeps_child_and_destroy_removes_it() {
 #[test]
 fn clear_invalidates_old_handles_even_if_slot_is_reused() {
     let mut w = World::new();
-    let old = w.spawn("a", Some(1.0), Some(1.0));
+    let old = w.spawn("a", Some(fx(1.0)), Some(fx(1.0)));
     w.set_name(old, "a").unwrap();
     w.barrier();
     w.clear();
-    let new = w.spawn("b", Some(2.0), Some(2.0));
+    let new = w.spawn("b", Some(fx(2.0)), Some(fx(2.0)));
     assert_ne!(old, new);
     assert!(
         w.transform(old).is_err(),
         "handle da cena anterior é rejeitado"
     );
+}
+
+#[test]
+fn one_controller_per_entity_replaces_not_stacks() {
+    let mut w = World::new();
+    let e = w.spawn("relay", None, None);
+    w.set_controller(
+        e,
+        ecs::ControllerConfig {
+            module: "first".into(),
+            events: vec![],
+        },
+    );
+    w.set_controller(
+        e,
+        ecs::ControllerConfig {
+            module: "second".into(),
+            events: vec!["x".into()],
+        },
+    );
+    w.barrier();
+    let controllers = w.controllers();
+    assert_eq!(controllers.len(), 1, "um controlador por entidade no MVP");
+    assert_eq!(controllers[0].1.module, "second");
 }
 
 #[test]
@@ -92,11 +155,15 @@ fn collider_depends_on_transform() {
         w.add_collider(
             e,
             Collider {
-                w: 1.0,
-                h: 1.0,
+                w: fx(1.0),
+                h: fx(1.0),
                 solid: false
             }
         )
         .is_err()
     );
+}
+
+fn fx(v: f32) -> math::Fixed {
+    math::Fixed::from_f32(v).unwrap()
 }

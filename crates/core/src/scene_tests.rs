@@ -27,7 +27,7 @@ fn loads_and_mounts_with_preset() {
     let mut w = World::new();
     scene.mount(&mut w, Path::new("scene.toml")).unwrap();
     let e = w.resolve("player").unwrap();
-    assert_eq!(w.transform(e).unwrap().x, 48.0);
+    assert_eq!(w.transform(e).unwrap().x, fx(48.0));
     assert_eq!(w.sprite(e).unwrap().asset, "player_idle");
     assert!(w.controller(e).is_some());
     assert_eq!(w.by_tag("player").len(), 1);
@@ -84,4 +84,8 @@ key = "a"
     assert_eq!(err.code, "E014");
     let w = World::new();
     assert_eq!(w.active().len(), 0);
+}
+
+fn fx(v: f32) -> math::Fixed {
+    math::Fixed::from_f32(v).unwrap()
 }

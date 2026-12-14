@@ -88,11 +88,11 @@ fn state_row(world: &World, entity: EntityId, full: bool) -> Vec<Value> {
         .unwrap_or_default();
     let pos = world
         .transform(entity)
-        .map(|transform| format!("{:.1},{:.1}", transform.x, transform.y))
+        .map(|transform| format!("{:.1},{:.1}", transform.x.to_f64(), transform.y.to_f64()))
         .unwrap_or_else(|_| "-".to_string());
     let vel = world
         .velocity(entity)
-        .map(|velocity| format!("{:.1},{:.1}", velocity.x, velocity.y))
+        .map(|velocity| format!("{:.1},{:.1}", velocity.x.to_f64(), velocity.y.to_f64()))
         .unwrap_or_else(|_| "-".to_string());
     let asset = world
         .sprite(entity)

@@ -1,6 +1,6 @@
 # ADR 0005 — Matemática determinística: ponto fixo Q16.16
 
-**Status:** aceito em 2026-12-12 (decisao do dono); nucleo de `Fixed` implementado e medido em 2026-12-12. Migracao de componentes/cena e `atan2` ficam para a fase 3, fora do aceite de #50.
+**Status:** aceito em 2026-12-12; núcleo, migração de componentes/cena/snapshot/física para Q16.16 e crate `math` concluídos em 2026-12-14. `atan2` segue fora do MVP.
 
 ## Contexto
 
@@ -19,14 +19,14 @@ A primeira redação dizia `I32F32` (i32, 32 bits fracionários) com faixa ±327
 
 ## Consequências
 
-- Componentes e cena passam a usar `Fixed`; a migração é versionada (R20) e está pendente.
+- Componentes, cena, física e snapshot usam `Fixed`; o snapshot é schema 1 e serializa `Fixed` como f64 canônico na borda.
 - Luau continua com números doubles; os bindings convertem na fronteira.
 - Testes: faixa, precisão, overflow/saturação, trigonometria e golden hash do `Fixed` (`crates/core/tests/fixed.rs`). O golden roda em Linux e Windows no CI e falha se a aritmética mudar.
 - Medição local (2026-12-12, AMD Ryzen 5 5600GT, Windows 11, rustc 1.99.1, release): multiplicação 2,59 ns/op, `sqrt` 28,50 ns/op, `sin` 26,61 ns/op. Debug: 45,88 / 65,98 / 286,26 ns/op. Reproduzir com `cargo test -p core --test fixed --release -- --ignored --nocapture`.
-- #50 fecha com a representação corrigida, testes e medição; a migração de `Transform`/`Velocity`/cena e o `atan2` entram com a física (fase 3), sem congelar a API pública antes disso.
+- #50 fechou com a representação corrigida, testes e medição; a migração de `Transform`/`Velocity`/cena/snapshot/física foi concluída na fase 3. `atan2` segue fora do MVP.
 
 ## Em aberto
 
 - `atan2` e representação de ângulo nos systems de física.
-- Migração dos componentes e do snapshot (formato versionado) para `Fixed`.
+- `atan2` para física futura; trigonometria CORDIC já disponível.
 - Custo de trig/sqrt em cenário real; medir de novo com `engine profile` (fase 2).

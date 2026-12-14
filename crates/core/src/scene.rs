@@ -24,7 +24,7 @@ pub struct SceneEntity {
     #[serde(default)]
     pub controller: Option<SceneController>,
     #[serde(default)]
-    pub sockets: BTreeMap<String, [f32; 2]>,
+    pub sockets: BTreeMap<String, [math::Fixed; 2]>,
     #[serde(default)]
     pub parent: Option<String>,
     #[serde(default)]
@@ -47,9 +47,9 @@ pub struct SceneComponents {
 #[derive(Debug, Deserialize)]
 pub struct SceneTransform {
     #[serde(default)]
-    pub x: f32,
+    pub x: math::Fixed,
     #[serde(default)]
-    pub y: f32,
+    pub y: math::Fixed,
 }
 
 #[derive(Debug, Deserialize)]
@@ -59,8 +59,8 @@ pub struct SceneSprite {
 
 #[derive(Debug, Deserialize)]
 pub struct SceneCollider {
-    pub w: f32,
-    pub h: f32,
+    pub w: math::Fixed,
+    pub h: math::Fixed,
     #[serde(default)]
     pub solid: bool,
 }

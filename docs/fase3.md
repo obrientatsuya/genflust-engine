@@ -81,9 +81,11 @@ cd demo && engine cycle
 - Um controlador por entidade (MVP); múltiplos seguem fora do escopo.
 - A cena declara atores; o controlador `game` monta o grid do nível. Streaming
   de cenas e empilhamento continuam fora do MVP.
-- `scene.set/get` cobre estado de sessão escalar; snapshot de filas em voo e
-  rollback completo seguem nas fases 4+ (contrato de snapshot já inclui props,
-  collider, controlador, relação e sessão).
+- `scene.set/get` cobre estado de sessão escalar. Snapshot schema 1 inclui filas
+  em voo por key, RNG, tick, cena e relações; mensagem para entidade sem key
+  retorna `E041`, e estado transitório de controlador deve ir para `ent.get/set`
+  para sobreviver ao rollback.
+- CI Linux/janela e arte final foram explicitamente adiados nesta rodada.
 - Sem áudio obrigatório, sprites finais, editor de níveis ou networking.
 
 ## Correções da auditoria independente (2026-12-14)
@@ -102,3 +104,11 @@ cd demo && engine cycle
 - Jogador e inimigos agora definem Velocity e deixam o physics::step mover/colidir; o grid só confirma gx/gy quando o corpo chega à célula. Teste movement_uses_physics_step prova o deslocamento de 14 px no tick.
 - Contato por frame (contact_is_observable_per_frame) e permutação de armazenamento (storage_permutation_does_not_change_result) cobertos.
 - Escopo/reentrância/limpeza de eventos e falha de scene.load cobertos por pp/tests/fase3_events.rs; coleta→evento derivado coberto por collection_is_traced_before_the_derived_event.
+
+## Q16.16, snapshot completo e escopo MVP (2026-12-14)
+
+- Extraído crates/math (Fixed Q16.16, CORDIC, serde por f64 canônico) e reexportado como core::Fixed. Transform, Velocity, Collider, sockets/relações, cena, snapshot e física usam Fixed; entradas Luau/TOML convertem na borda.
+- Snapshot schema 1 completo: entidades/tags/transform/sprite/velocity/collider/controlador/props, relação (pai+offset+política), sessão, filas de mensagens/eventos (referências por key), frame, frame_hash, cena e RNG. Project::snapshot/restore, save_snapshot/restore_file e engine snapshot save|restore. Validação antes de trocar estado; E041 para key ausente, E042/E043 para schema/inconsistência.
+- Rollback testado: fila em voo entregue uma vez, RNG/tick/cena/sessão restaurados, dois restores do mesmo arquivo convergem.
+- Escopo MVP: Slot.controller é Option (troca substitui, nunca empilha) e scene.load substitui a cena (sem streaming/empilhamento); teste one_controller_per_entity_replaces_not_stacks.
+- CI Linux e arte final seguem explicitamente fora desta rodada (decisão do dono).

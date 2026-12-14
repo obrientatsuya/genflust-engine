@@ -80,6 +80,36 @@ fn test_expect_success_and_failure() {
 }
 
 #[test]
+fn snapshot_cli_saves_and_restores() {
+    let dir = scratch("snapshot");
+    project(&dir, "");
+    let save = Command::new(engine())
+        .args(["snapshot", "save", "out/snap.toml", "--frames", "2"])
+        .current_dir(&dir)
+        .output()
+        .unwrap();
+    assert_eq!(
+        save.status.code(),
+        Some(0),
+        "{}",
+        String::from_utf8_lossy(&save.stderr)
+    );
+    let restore = Command::new(engine())
+        .args(["snapshot", "restore", "out/snap.toml"])
+        .current_dir(&dir)
+        .output()
+        .unwrap();
+    assert_eq!(
+        restore.status.code(),
+        Some(0),
+        "{}",
+        String::from_utf8_lossy(&restore.stderr)
+    );
+    assert!(String::from_utf8_lossy(&restore.stdout).contains("snapshot"));
+    std::fs::remove_dir_all(&dir).ok();
+}
+
+#[test]
 fn new_refuses_to_overwrite_and_generated_project_cycles() {
     let dir = scratch("new");
     let first = Command::new(engine())

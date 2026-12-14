@@ -6,7 +6,7 @@ use ecs::{ComponentError, Lifecycle, Sprite, Transform, World};
 #[test]
 fn spawn_activates_at_barrier() {
     let mut w = World::new();
-    let e = w.spawn("player", Some(1.0), Some(2.0));
+    let e = w.spawn("player", Some(fx(1.0)), Some(fx(2.0)));
     assert_eq!(w.lifecycle(e), Ok(Lifecycle::Pending));
     w.barrier();
     assert_eq!(w.lifecycle(e), Ok(Lifecycle::Active));
@@ -58,11 +58,20 @@ fn sprite_requires_transform() {
 #[test]
 fn pending_spawn_can_be_mounted_in_same_tick() {
     let mut w = World::new();
-    let e = w.spawn("npc", Some(3.0), None);
+    let e = w.spawn("npc", Some(fx(3.0)), None);
     // Montagem no mesmo tick usa o ID pendente.
-    assert!(w.add_transform(e, Transform { x: 9.0, y: 9.0 }).is_ok());
+    assert!(
+        w.add_transform(
+            e,
+            Transform {
+                x: fx(9.0),
+                y: fx(9.0)
+            }
+        )
+        .is_ok()
+    );
     w.barrier();
-    assert_eq!(w.transform(e).unwrap().x, 9.0);
+    assert_eq!(w.transform(e).unwrap().x, fx(9.0));
 }
 
 #[test]
@@ -125,9 +134,9 @@ fn invalid_batch_leaves_no_partial_state() {
 #[test]
 fn soa_contiguity_and_stable_iteration() {
     let mut w = World::new();
-    let a = w.spawn("a", Some(1.0), Some(1.0));
+    let a = w.spawn("a", Some(fx(1.0)), Some(fx(1.0)));
     let b = w.spawn("b", None, None);
-    let c = w.spawn("c", Some(3.0), Some(3.0));
+    let c = w.spawn("c", Some(fx(3.0)), Some(fx(3.0)));
     w.barrier();
     assert_eq!(
         w.component_counts().0,
@@ -140,7 +149,13 @@ fn soa_contiguity_and_stable_iteration() {
     w.kill(a).unwrap();
     w.barrier();
     assert_eq!(w.component_counts().0, 1);
-    assert_eq!(w.transform(c).unwrap(), Transform { x: 3.0, y: 3.0 });
+    assert_eq!(
+        w.transform(c).unwrap(),
+        Transform {
+            x: fx(3.0),
+            y: fx(3.0)
+        }
+    );
     // iteração estável por slot: b antes de c
     let slots: Vec<u32> = w.active().iter().map(|e| e.index()).collect();
     assert_eq!(slots, vec![b.index(), c.index()]);
@@ -151,7 +166,7 @@ fn snapshot_is_canonical_and_excludes_transients() {
     // Mesmo estado final montado em ordens diferentes → mesma serialização.
     let build_a = || {
         let mut w = World::new();
-        let a = w.spawn("a", Some(1.0), Some(2.0));
+        let a = w.spawn("a", Some(fx(1.0)), Some(fx(2.0)));
         w.add_sprite(
             a,
             Sprite {
@@ -159,8 +174,8 @@ fn snapshot_is_canonical_and_excludes_transients() {
             },
         )
         .unwrap();
-        let b = w.spawn("b", Some(3.0), Some(4.0));
-        w.set_velocity(b, 1.5, 0.0).unwrap();
+        let b = w.spawn("b", Some(fx(3.0)), Some(fx(4.0)));
+        w.set_velocity(b, fx(1.5), fx(0.0)).unwrap();
         w.barrier();
         w.set_name(a, "a").unwrap();
         w.set_name(b, "b").unwrap();
@@ -169,10 +184,24 @@ fn snapshot_is_canonical_and_excludes_transients() {
     let build_b = || {
         let mut w = World::new();
         let b = w.spawn("b", None, None);
-        w.add_transform(b, Transform { x: 3.0, y: 4.0 }).unwrap();
-        w.set_velocity(b, 1.5, 0.0).unwrap();
+        w.add_transform(
+            b,
+            Transform {
+                x: fx(3.0),
+                y: fx(4.0),
+            },
+        )
+        .unwrap();
+        w.set_velocity(b, fx(1.5), fx(0.0)).unwrap();
         let a = w.spawn("a", None, None);
-        w.add_transform(a, Transform { x: 1.0, y: 2.0 }).unwrap();
+        w.add_transform(
+            a,
+            Transform {
+                x: fx(1.0),
+                y: fx(2.0),
+            },
+        )
+        .unwrap();
         w.add_sprite(
             a,
             Sprite {
@@ -195,7 +224,7 @@ fn snapshot_is_canonical_and_excludes_transients() {
     );
 
     // transitório (remoção pendente) fica fora do snapshot
-    let c = wa.spawn("c", Some(9.0), Some(9.0));
+    let c = wa.spawn("c", Some(fx(9.0)), Some(fx(9.0)));
     wa.barrier();
     wa.set_name(c, "c").unwrap();
     wa.kill(c).unwrap();
@@ -209,7 +238,7 @@ fn snapshot_is_canonical_and_excludes_transients() {
 #[test]
 fn snapshot_roundtrips_through_toml() {
     let mut w = World::new();
-    let a = w.spawn("a", Some(1.0), Some(2.0));
+    let a = w.spawn("a", Some(fx(1.0)), Some(fx(2.0)));
     w.add_sprite(
         a,
         Sprite {
@@ -217,7 +246,7 @@ fn snapshot_roundtrips_through_toml() {
         },
     )
     .unwrap();
-    w.set_velocity(a, 0.5, -0.5).unwrap();
+    w.set_velocity(a, fx(0.5), fx(-0.5)).unwrap();
     w.barrier();
     w.set_name(a, "a").unwrap();
 
@@ -226,4 +255,8 @@ fn snapshot_roundtrips_through_toml() {
     let back = ecs::Snapshot::from_toml(&text).unwrap();
     assert_eq!(snap, back, "roundtrip preserva o estado persistente");
     assert!(text.contains("coin"));
+}
+
+fn fx(v: f32) -> math::Fixed {
+    math::Fixed::from_f32(v).unwrap()
 }

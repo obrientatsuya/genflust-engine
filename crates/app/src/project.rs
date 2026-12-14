@@ -47,13 +47,16 @@ pub struct Project {
     palette: Palette,
     pub world: Arc<Mutex<World>>,
     pub registry: Arc<Mutex<Registry>>,
+    pub rng: Arc<Mutex<Rng>>,
+    /// Cena atual (caminho relativo/schema); vazio = cena implícita.
+    pub scene: String,
     pub input: Arc<Mutex<InputState>>,
     /// Barramento de observação (subscritores só em ferramentas; R9).
     pub events: EventBus,
     /// Filas de gameplay (mensagens/eventos) entregues no próximo tick.
     pub bus: Arc<Mutex<GameBus>>,
-    last_entities: BTreeSet<u64>,
-    host: Rc<ScriptHost>,
+    pub(crate) last_entities: BTreeSet<u64>,
+    pub(crate) host: Rc<ScriptHost>,
     pub clock: Clock,
     tick: Tick,
     framebuffer: Framebuffer,
@@ -67,8 +70,8 @@ pub struct Project {
     /// Overlay de depuração opt-in (`--overlay`).
     overlay: Option<crate::overlay::Overlay>,
     /// `load()` só roda uma vez, mesmo chamando `run_frames` várias vezes.
-    loaded: bool,
-    seed: u64,
+    pub(crate) loaded: bool,
+    pub(crate) seed: u64,
     /// Hash do último frame rasterizado (contrato de replay, R7).
     pub frame_hash: u64,
     /// Fases do último tick, na ordem executada (trace de um tick).
@@ -112,6 +115,8 @@ impl Project {
             palette,
             world,
             registry,
+            rng: rng.clone(),
+            scene: config.scene.clone().unwrap_or_default(),
             input,
             events: EventBus::default(),
             bus,

@@ -9,12 +9,13 @@ use std::collections::BTreeMap;
 use serde::{Deserialize, Serialize};
 
 use crate::EntityId;
+use math::Fixed;
 
 /// AABB local de movimento (canto superior esquerdo em `Transform`).
-#[derive(Debug, Clone, Copy, PartialEq, Default, Serialize, Deserialize)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default, Serialize, Deserialize)]
 pub struct Collider {
-    pub w: f32,
-    pub h: f32,
+    pub w: Fixed,
+    pub h: Fixed,
     /// Corpo estático (parede): nunca é empurrado por outro colisor.
     pub solid: bool,
 }
@@ -89,6 +90,6 @@ pub enum RemovePolicy {
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub struct Attach {
     pub parent: EntityId,
-    pub offset_x: f32,
-    pub offset_y: f32,
+    pub offset_x: Fixed,
+    pub offset_y: Fixed,
 }

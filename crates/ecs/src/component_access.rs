@@ -30,7 +30,7 @@ impl World {
     }
 
     /// Leitura simples da posição (ENG-01-12-S02): nunca revela o armazenamento.
-    pub fn pos(&self, entity: EntityId) -> Result<(f32, f32), ComponentError> {
+    pub fn pos(&self, entity: EntityId) -> Result<(math::Fixed, math::Fixed), ComponentError> {
         let t = self.transform(entity)?;
         Ok((t.x, t.y))
     }
@@ -59,8 +59,8 @@ impl World {
     pub fn set_velocity(
         &mut self,
         entity: EntityId,
-        vx: f32,
-        vy: f32,
+        vx: math::Fixed,
+        vy: math::Fixed,
     ) -> Result<(), ComponentError> {
         self.slot_mut(entity)?;
         if self.transforms.get(entity.index()).is_none() {

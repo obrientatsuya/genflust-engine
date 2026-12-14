@@ -163,9 +163,18 @@ fn ent_pos_and_set_vel_roundtrip() {
     let e = world.by_tag("p")[0];
     assert_eq!(
         world.transform(e).unwrap(),
-        ecs::Transform { x: 5.0, y: 7.0 }
+        ecs::Transform {
+            x: core::Fixed::from_int(5),
+            y: core::Fixed::from_int(7)
+        }
     );
-    assert_eq!(world.velocity(e).unwrap(), ecs::Velocity { x: 6.0, y: 5.0 });
+    assert_eq!(
+        world.velocity(e).unwrap(),
+        ecs::Velocity {
+            x: core::Fixed::from_int(6),
+            y: core::Fixed::from_int(5)
+        }
+    );
     std::fs::remove_dir_all(&dir).ok();
 }
 

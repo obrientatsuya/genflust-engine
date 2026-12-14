@@ -57,7 +57,9 @@ dependencies = [
  "physics",
  "png",
  "script",
+ "serde",
  "serde_json",
+ "toml",
  "window",
 ]
 
@@ -221,6 +223,7 @@ version = "0.1.0"
 dependencies = [
  "api",
  "ecs",
+ "math",
  "serde",
  "toml",
 ]
@@ -337,6 +340,7 @@ name = "ecs"
 version = "0.1.0"
 dependencies = [
  "api",
+ "math",
  "serde",
  "toml",
 ]
@@ -712,6 +716,13 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "e73f7d752fe2ef0a41f132b83d0be154c6ae0ed84967b4df80a16901866be075"
 dependencies = [
  "cc",
+]
+
+[[package]]
+name = "math"
+version = "0.1.0"
+dependencies = [
+ "serde",
 ]
 
 [[package]]
@@ -1166,6 +1177,7 @@ dependencies = [
  "api",
  "core",
  "ecs",
+ "math",
 ]
 
 [[package]]

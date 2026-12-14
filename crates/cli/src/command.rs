@@ -28,6 +28,9 @@ pub struct Cli {
     pub expect: Vec<String>,
     /// `engine new <nome>`.
     pub name: Option<String>,
+    /// `engine snapshot save|restore <arquivo>`.
+    pub snapshot_action: Option<String>,
+    pub snapshot_path: Option<PathBuf>,
     pub command: Command,
 }
 
@@ -47,4 +50,5 @@ pub enum Command {
     Test,
     Cycle,
     New,
+    Snapshot,
 }

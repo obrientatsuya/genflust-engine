@@ -7,4 +7,5 @@ rust-version.workspace = true
 [dependencies]
 api.workspace = true
 ecs.workspace = true
+math.workspace = true
 core.workspace = true

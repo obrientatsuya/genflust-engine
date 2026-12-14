@@ -51,7 +51,11 @@ end
         .unwrap()
         .velocity(probe)
         .expect("velocity");
-    assert_eq!(velocity.x, 1.0, "pressed aplica a intenção do frame");
+    assert_eq!(
+        velocity.x.to_f32(),
+        1.0,
+        "pressed aplica a intenção do frame"
+    );
 
     project.input.lock().unwrap().queue("space", false);
     project.run_frames(1).expect("frame 2");
@@ -61,7 +65,11 @@ end
         .unwrap()
         .velocity(probe)
         .expect("velocity");
-    assert_eq!(velocity.x, -1.0, "released aplica a intenção do frame");
+    assert_eq!(
+        velocity.x.to_f32(),
+        -1.0,
+        "released aplica a intenção do frame"
+    );
 
     project.input.lock().unwrap().queue("d", true);
     project.run_frames(1).expect("frame 3");
@@ -71,7 +79,7 @@ end
         .unwrap()
         .velocity(probe)
         .expect("velocity");
-    assert_eq!(velocity.x, 2.0, "down mantém a intenção");
+    assert_eq!(velocity.x.to_f32(), 2.0, "down mantém a intenção");
 
     std::fs::remove_dir_all(&dir).ok();
 }

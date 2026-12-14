@@ -25,7 +25,9 @@ physics = { workspace = true }
 fmt-json = { workspace = true }
 fmt-toon = { workspace = true }
 script = { workspace = true }
+serde = { workspace = true }
 serde_json = { workspace = true }
+toml = { workspace = true }
 
 [dev-dependencies]
 png = { workspace = true }

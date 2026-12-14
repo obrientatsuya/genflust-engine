@@ -46,6 +46,7 @@ function Enemy.update(self: any, e: number, dt: number)
     if math.abs(px - tx) < 0.51 and math.abs(py - ty) < 0.51 then
       ent.set(e, "gx", self.tx)
       ent.set(e, "gy", self.ty)
+      ent.set_pos(e, tx, ty)
     end
     self.moving = false
     hit_player(e, ent.get(e, "gx") or 1, ent.get(e, "gy") or 1)

@@ -35,8 +35,8 @@ pub fn append(commands: &mut Vec<Command>, world: &World, tick: u64, overlay: Ov
         let Ok((x, y)) = world.pos(*entity) else {
             continue;
         };
-        let x = x.floor() as i32;
-        let y = y.floor() as i32;
+        let x = x.to_int();
+        let y = y.to_int();
         let selected = overlay.selected == Some(entity.raw());
         let color = if selected { 8 } else { 7 };
         commands.push(Command::RectB {

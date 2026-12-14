@@ -11,6 +11,7 @@ use std::sync::{Arc, Mutex};
 
 use api::{Command, EngineError, InputSource};
 use assets::Registry;
+use core::math::Fixed;
 use core::{GameBus, Rng};
 use ecs::{ComponentError, EntityId, PropValue, World};
 use input::InputState;
@@ -55,6 +56,17 @@ impl Shared {
             )));
         }
         Ok(())
+    }
+
+    /// Converte número Luau (f64) na borda para Q16.16 do núcleo.
+    pub(crate) fn fixed(&self, value: f64, what: &str) -> mlua::Result<Fixed> {
+        Fixed::from_f64(value).map_err(|e| {
+            self.fail(EngineError::new(
+                "E020",
+                format!("{what}: número inválido para Q16.16 ({e:?})"),
+                "use um número finito dentro de ±32768",
+            ))
+        })
     }
 
     /// Acesso ao mundo com handle convertido e erro estruturado (R10/R13).

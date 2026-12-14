@@ -4,9 +4,9 @@
 /// Defaults de um preset. Campos opcionais omitem o componente.
 pub struct Preset {
     pub tags: &'static [&'static str],
-    pub transform: Option<(f32, f32)>,
+    pub transform: Option<(math::Fixed, math::Fixed)>,
     pub sprite: Option<&'static str>,
-    pub collider: Option<(f32, f32, bool)>,
+    pub collider: Option<(math::Fixed, math::Fixed, bool)>,
     pub controller: Option<&'static str>,
     pub events: &'static [&'static str],
     pub props: &'static [(&'static str, f64)],
@@ -15,7 +15,7 @@ pub struct Preset {
 const fn kit(
     tags: &'static [&'static str],
     sprite: Option<&'static str>,
-    collider: Option<(f32, f32, bool)>,
+    collider: Option<(math::Fixed, math::Fixed, bool)>,
     controller: Option<&'static str>,
 ) -> Preset {
     Preset {
@@ -43,7 +43,7 @@ pub fn preset(name: &str) -> Option<Preset> {
             ..kit(
                 &["player"],
                 Some("player_idle"),
-                Some((12.0, 12.0, false)),
+                Some((math::Fixed::from_int(12), math::Fixed::from_int(12), false)),
                 Some("player"),
             )
         },
@@ -53,18 +53,28 @@ pub fn preset(name: &str) -> Option<Preset> {
             ..kit(
                 &["enemy"],
                 Some("enemy_idle"),
-                Some((12.0, 12.0, false)),
+                Some((math::Fixed::from_int(12), math::Fixed::from_int(12), false)),
                 Some("enemy"),
             )
         },
-        "wall" => kit(&["wall"], Some("wall"), Some((14.0, 14.0, true)), None),
-        "brick" => kit(&["brick"], Some("brick"), Some((14.0, 14.0, true)), None),
+        "wall" => kit(
+            &["wall"],
+            Some("wall"),
+            Some((math::Fixed::from_int(14), math::Fixed::from_int(14), true)),
+            None,
+        ),
+        "brick" => kit(
+            &["brick"],
+            Some("brick"),
+            Some((math::Fixed::from_int(14), math::Fixed::from_int(14), true)),
+            None,
+        ),
         "bomb" => Preset {
             props: &[("timer", 90.0), ("range", 2.0), ("alive", 1.0)],
             ..kit(
                 &["bomb"],
                 Some("bomb"),
-                Some((12.0, 12.0, false)),
+                Some((math::Fixed::from_int(12), math::Fixed::from_int(12), false)),
                 Some("bomb"),
             )
         },
@@ -73,7 +83,7 @@ pub fn preset(name: &str) -> Option<Preset> {
             ..kit(
                 &["explosion"],
                 Some("explosion"),
-                Some((12.0, 12.0, false)),
+                Some((math::Fixed::from_int(12), math::Fixed::from_int(12), false)),
                 Some("explosion"),
             )
         },
@@ -82,12 +92,22 @@ pub fn preset(name: &str) -> Option<Preset> {
             ..kit(
                 &["powerup"],
                 Some("powerup"),
-                Some((10.0, 10.0, false)),
+                Some((math::Fixed::from_int(10), math::Fixed::from_int(10), false)),
                 Some("powerup"),
             )
         },
-        "exit" => kit(&["exit"], Some("exit"), Some((12.0, 12.0, false)), None),
-        "static" => kit(&["static"], None, Some((14.0, 14.0, true)), None),
+        "exit" => kit(
+            &["exit"],
+            Some("exit"),
+            Some((math::Fixed::from_int(12), math::Fixed::from_int(12), false)),
+            None,
+        ),
+        "static" => kit(
+            &["static"],
+            None,
+            Some((math::Fixed::from_int(14), math::Fixed::from_int(14), true)),
+            None,
+        ),
         "speaker" => kit(&["speaker"], Some("speaker"), None, Some("speaker")),
         "relay" => kit(&["relay"], None, None, Some("relay")),
         "empty" => kit(&[], None, None, None),

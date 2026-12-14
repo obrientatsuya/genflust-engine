@@ -13,7 +13,9 @@ mod scene;
 mod tick;
 
 pub use clock::Clock;
-pub use game_bus::{GameBus, GameEvent, Message, Observation, Payload};
+pub use game_bus::{
+    BusSnapshot, EventSnapshot, GameBus, GameEvent, Message, MessageSnapshot, Observation, Payload,
+};
 pub use math::Fixed;
 pub use presets::Preset;
 pub use rng::Rng;
@@ -24,3 +26,5 @@ pub use scene::{
 pub use tick::{Step, Tick};
 
 pub const DEFAULT_SEED: u64 = 42;
+/// Taxa fixa da simulação (Hz), espelhando o `TICK_DT` Q16.16.
+pub const FIXED_TICK_HZ: u32 = 60;

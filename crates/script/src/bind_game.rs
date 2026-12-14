@@ -132,7 +132,9 @@ pub(crate) fn phys_table(lua: &Lua, shared: &Shared) -> Result<Table> {
     let s = shared.clone();
     table.set(
         "sweep",
-        lua.create_function(move |_, (raw, dx, dy): (u64, f32, f32)| {
+        lua.create_function(move |_, (raw, dx, dy): (u64, f64, f64)| {
+            let dx = s.fixed(dx, "phys.sweep dx")?;
+            let dy = s.fixed(dy, "phys.sweep dy")?;
             let world = s.world.lock().expect("poisoned");
             Ok(physics::can_sweep(&world, EntityId::from_raw(raw), dx, dy))
         })?,

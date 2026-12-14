@@ -4,9 +4,10 @@
 //! `Physics` mantém os vetores de trabalho entre ticks; o `app` reutiliza uma
 //! instância no system. Ordem determinística por slot.
 
-use api::{EngineError, TICK_DT};
+use api::EngineError;
 use core::{GameBus, Payload};
 use ecs::{Collider, EntityId, PropValue, Transform, World};
+use math::{Fixed, TICK_DT};
 
 /// Resultado de um passo de física.
 #[derive(Debug, Default, Clone, Copy, PartialEq, Eq)]
@@ -36,8 +37,8 @@ impl Physics {
     pub fn step(
         &mut self,
         world: &mut World,
-        dt: f32,
-        gravity: f32,
+        dt: Fixed,
+        gravity: Fixed,
         bus: &mut GameBus,
     ) -> Result<StepStats, EngineError> {
         self.entities.clear();
@@ -71,7 +72,7 @@ impl Physics {
             if world.collider(entity).is_ok_and(|c| c.solid) {
                 continue;
             }
-            if gravity != 0.0 {
+            if gravity != Fixed::ZERO {
                 velocity.y += gravity * dt;
                 world
                     .set_velocity(entity, velocity.x, velocity.y)
@@ -79,12 +80,12 @@ impl Physics {
             }
             let dx = velocity.x * dt;
             let dy = velocity.y * dt;
-            if dx == 0.0 && dy == 0.0 {
+            if dx == Fixed::ZERO && dy == Fixed::ZERO {
                 continue;
             }
             let own = world.collider(entity).ok().unwrap_or(Collider {
-                w: 0.0,
-                h: 0.0,
+                w: Fixed::ZERO,
+                h: Fixed::ZERO,
                 solid: false,
             });
             let before = transform;
@@ -121,15 +122,15 @@ impl Physics {
         world: &mut World,
         bus: &mut GameBus,
     ) -> Result<StepStats, EngineError> {
-        self.step(world, TICK_DT as f32, 0.0, bus)
+        self.step(world, TICK_DT, Fixed::ZERO, bus)
     }
 }
 
 /// Conveniência para testes/fakes: uma instância descartável.
 pub fn step(
     world: &mut World,
-    dt: f32,
-    gravity: f32,
+    dt: Fixed,
+    gravity: Fixed,
     bus: &mut GameBus,
 ) -> Result<StepStats, EngineError> {
     Physics::new().step(world, dt, gravity, bus)
@@ -177,13 +178,13 @@ pub fn overlaps_entities(world: &World, a: EntityId, b: EntityId) -> bool {
 }
 
 /// `phys.sweep(e,dx,dy)`: verdadeiro se o deslocamento AABB não colide.
-pub fn can_sweep(world: &World, entity: EntityId, dx: f32, dy: f32) -> bool {
+pub fn can_sweep(world: &World, entity: EntityId, dx: Fixed, dy: Fixed) -> bool {
     let Ok(mut t) = world.transform(entity) else {
         return false;
     };
     let own = world.collider(entity).ok().unwrap_or(Collider {
-        w: 0.0,
-        h: 0.0,
+        w: Fixed::ZERO,
+        h: Fixed::ZERO,
         solid: false,
     });
     t.x += dx;

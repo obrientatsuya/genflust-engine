@@ -14,6 +14,8 @@ pub(crate) fn table(lua: &Lua, shared: &Shared) -> Result<Table> {
         "new",
         lua.create_function(move |_, (tag, x, y): (String, Option<f32>, Option<f32>)| {
             s.guard_draw("ent.new")?;
+            let x = x.map(|v| s.fixed(f64::from(v), "ent.new x")).transpose()?;
+            let y = y.map(|v| s.fixed(f64::from(v), "ent.new y")).transpose()?;
             Ok(s.world.lock().expect("poisoned").spawn(tag, x, y).raw())
         })?,
     )?;
@@ -23,6 +25,12 @@ pub(crate) fn table(lua: &Lua, shared: &Shared) -> Result<Table> {
         lua.create_function(
             move |_, (preset, x, y): (String, Option<f32>, Option<f32>)| {
                 s.guard_draw("ent.spawn")?;
+                let x = x
+                    .map(|v| s.fixed(f64::from(v), "ent.spawn x"))
+                    .transpose()?;
+                let y = y
+                    .map(|v| s.fixed(f64::from(v), "ent.spawn y"))
+                    .transpose()?;
                 let mut world = s.world.lock().expect("poisoned");
                 let id = world.spawn(preset.clone(), x, y);
                 if let Some(p) = core::presets::preset(&preset) {
@@ -82,13 +90,18 @@ pub(crate) fn table(lua: &Lua, shared: &Shared) -> Result<Table> {
     let s = shared.clone();
     ent.set(
         "pos",
-        lua.create_function(move |_, raw: u64| s.with_entity(raw, |world, id| world.pos(id)))?,
+        lua.create_function(move |_, raw: u64| {
+            s.with_entity(raw, |world, id| world.pos(id))
+                .map(|(x, y)| (x.to_f32(), y.to_f32()))
+        })?,
     )?;
     let s = shared.clone();
     ent.set(
         "set_vel",
         lua.create_function(move |_, (raw, vx, vy): (u64, f32, f32)| {
             s.guard_draw("ent.set_vel")?;
+            let vx = s.fixed(f64::from(vx), "ent.set_vel vx")?;
+            let vy = s.fixed(f64::from(vy), "ent.set_vel vy")?;
             s.with_entity(raw, |world, id| world.set_velocity(id, vx, vy))
         })?,
     )?;
@@ -97,6 +110,8 @@ pub(crate) fn table(lua: &Lua, shared: &Shared) -> Result<Table> {
         "set_pos",
         lua.create_function(move |_, (raw, x, y): (u64, f32, f32)| {
             s.guard_draw("ent.set_pos")?;
+            let x = s.fixed(f64::from(x), "ent.set_pos x")?;
+            let y = s.fixed(f64::from(y), "ent.set_pos y")?;
             s.with_entity(raw, |world, id| world.set_transform(id, Transform { x, y }))
         })?,
     )?;

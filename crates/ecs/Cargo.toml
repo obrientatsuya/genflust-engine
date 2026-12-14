@@ -6,5 +6,6 @@ rust-version.workspace = true
 
 [dependencies]
 api = { workspace = true }
+math = { workspace = true, features = ["serde"] }
 serde = { workspace = true }
 toml = { workspace = true }

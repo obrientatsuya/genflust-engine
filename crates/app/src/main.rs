@@ -9,7 +9,7 @@ use core::DEFAULT_SEED;
 
 fn usage() {
     eprintln!(
-        "engine <run|state|log|replay|filmstrip|ascii|profile|bench|diff|check|screenshot|test|cycle|new> [--window] [--log] [--record] [--overlay] [--select N] [--vsync on|off] [--stats] [--frames N|LISTA] [--frame N] [--seed S] [--filter FILTRO] [--full] [--out ARQUIVO] [--format toon|json|text] [--expect EXPR] [inputs.toon | a.png b.png | nome]"
+        "engine <run|state|log|replay|filmstrip|ascii|profile|bench|diff|check|screenshot|test|cycle|new|snapshot> [--window] [--log] [--record] [--overlay] [--select N] [--vsync on|off] [--stats] [--frames N|LISTA] [--frame N] [--seed S] [--filter FILTRO] [--full] [--out ARQUIVO] [--format toon|json|text] [--expect EXPR] [inputs.toon | a.png b.png | nome]"
     );
 }
 
@@ -60,11 +60,15 @@ fn main() -> ExitCode {
     let mut select: Option<u64> = None;
     let mut expect: Vec<String> = Vec::new();
     let mut name: Option<String> = None;
+    let mut snapshot_action: Option<String> = None;
+    let mut snapshot_path: Option<PathBuf> = None;
 
     while let Some(arg) = args.next() {
         match arg.as_str() {
             "run" | "state" | "log" | "replay" | "filmstrip" | "ascii" | "profile" | "bench"
-            | "diff" | "check" | "screenshot" | "test" | "cycle" | "new" => command = Some(arg),
+            | "diff" | "check" | "screenshot" | "test" | "cycle" | "new" | "snapshot" => {
+                command = Some(arg)
+            }
             "--window" => window = true,
             "--log" => log = true,
             "--record" => record = true,
@@ -149,6 +153,12 @@ fn main() -> ExitCode {
             other if command.as_deref() == Some("new") && name.is_none() => {
                 name = Some(other.to_string());
             }
+            other if command.as_deref() == Some("snapshot") && snapshot_action.is_none() => {
+                snapshot_action = Some(other.to_string());
+            }
+            other if command.as_deref() == Some("snapshot") && snapshot_path.is_none() => {
+                snapshot_path = Some(PathBuf::from(other));
+            }
             other if command.as_deref() == Some("replay") && replay.is_none() => {
                 replay = Some(PathBuf::from(other));
             }
@@ -173,6 +183,9 @@ fn main() -> ExitCode {
     }
     if cmd == "new" && name.is_none() {
         return usage_error("new exige o nome do projeto: engine new meu_jogo");
+    }
+    if cmd == "snapshot" && (snapshot_action.is_none() || snapshot_path.is_none()) {
+        return usage_error("snapshot exige save|restore e um arquivo");
     }
     if cmd == "diff" && diff.len() != 2 {
         return usage_error("diff exige dois PNGs: engine diff a.png b.png");
@@ -199,6 +212,7 @@ fn main() -> ExitCode {
         "test" => cli::Command::Test,
         "cycle" => cli::Command::Cycle,
         "new" => cli::Command::New,
+        "snapshot" => cli::Command::Snapshot,
         _ => cli::Command::Screenshot,
     };
     let cli = cli::Cli {
@@ -224,6 +238,8 @@ fn main() -> ExitCode {
         stats,
         expect,
         name,
+        snapshot_action,
+        snapshot_path,
         command,
     };
     ExitCode::from(app::execute(cli, root) as u8)

@@ -5,7 +5,8 @@
 use std::collections::BTreeMap;
 
 use api::EngineError;
-use ecs::{EntityId, PropValue};
+use ecs::{EntityId, PropValue, World};
+mod bus_snapshot;
 
 pub type Payload = BTreeMap<String, PropValue>;
 
@@ -131,6 +132,101 @@ impl GameBus {
     pub fn is_empty(&self) -> bool {
         self.len() == 0
     }
+
+    /// Snapshot das filas em voo: referências por key (nunca ID de runtime).
+    pub fn snapshot(&self, world: &World) -> Result<BusSnapshot, EngineError> {
+        let mut messages = Vec::new();
+        for message in &self.messages {
+            messages.push(MessageSnapshot {
+                target: key(world, message.target)?,
+                origin: key_opt(world, message.origin),
+                name: message.name.clone(),
+                payload: message.payload.clone(),
+            });
+        }
+        let events = self
+            .events
+            .iter()
+            .map(|event| EventSnapshot {
+                origin: key_opt(world, event.origin),
+                name: event.name.clone(),
+                payload: event.payload.clone(),
+            })
+            .collect();
+        Ok(BusSnapshot {
+            messages,
+            events,
+            cap: self.cap,
+        })
+    }
+
+    /// Reconstrói as filas validando cada destino na key contra o mundo.
+    pub fn restore(world: &World, snapshot: &BusSnapshot) -> Result<Self, EngineError> {
+        let mut messages = Vec::new();
+        for message in &snapshot.messages {
+            let target = resolve(world, &message.target)?;
+            messages.push(Message {
+                target,
+                origin: message.origin.as_deref().and_then(|k| world.resolve(k)),
+                name: message.name.clone(),
+                payload: message.payload.clone(),
+            });
+        }
+        let events = snapshot
+            .events
+            .iter()
+            .map(|event| GameEvent {
+                origin: event.origin.as_deref().and_then(|k| world.resolve(k)),
+                name: event.name.clone(),
+                payload: event.payload.clone(),
+            })
+            .collect();
+        Ok(Self {
+            messages,
+            events,
+            observed: Vec::new(),
+            cap: snapshot.cap.max(1),
+        })
+    }
+}
+
+pub use bus_snapshot::{BusSnapshot, EventSnapshot, MessageSnapshot};
+
+fn key(world: &World, entity: EntityId) -> Result<String, EngineError> {
+    world
+        .name(entity)
+        .ok()
+        .flatten()
+        .map(str::to_string)
+        .filter(|k| !k.is_empty())
+        .ok_or_else(|| {
+            EngineError::new(
+                "E041",
+                format!("fila referencia entidade sem key: {entity}"),
+                "dê set_name/key a entidades que enviam/recebem mensagens antes do snapshot",
+            )
+        })
+}
+
+fn key_opt(world: &World, entity: Option<EntityId>) -> Option<String> {
+    entity.and_then(|e| {
+        world
+            .name(e)
+            .ok()
+            .flatten()
+            .map(str::to_string)
+            .filter(|k| !k.is_empty())
+    })
+}
+
+fn resolve(world: &World, key: &str) -> Result<EntityId, EngineError> {
+    world.resolve(key).ok_or_else(|| {
+        EngineError::new(
+            "E041",
+            format!("destino de mensagem ausente no snapshot: {key}"),
+            "restaure o snapshot com a cena/keys correspondentes",
+        )
+    })
 }
 
 /// Payload é um mapa curto de valores serializáveis; tabela/função é

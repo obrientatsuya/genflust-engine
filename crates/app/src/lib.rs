@@ -20,9 +20,12 @@ mod project_io;
 mod project_mount;
 mod replay;
 mod replay_format;
+mod snapshot;
+mod snapshotcmd;
 mod state;
 mod testcmd;
 
 pub use check::collect_check;
 pub use commands::execute;
 pub use project::Project;
+pub use snapshot::ProjectSnapshot;

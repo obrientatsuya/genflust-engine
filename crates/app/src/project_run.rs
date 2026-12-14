@@ -120,6 +120,7 @@ impl Project {
         self.bus.lock().expect("poisoned").clear();
         self.host.clear_controllers();
         self.last_entities.clear();
+        self.scene = name.to_string();
         self.events.publish(
             "scene_changed",
             "engine",

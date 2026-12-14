@@ -2,6 +2,7 @@
 resolver = "3"
 members = [
   "crates/api",
+  "crates/math",
   "crates/ecs",
   "crates/core",
   "crates/gfx",
@@ -27,6 +28,7 @@ rust-version = "1.99.1"
 
 [workspace.dependencies]
 api = { path = "crates/api" }
+math = { path = "crates/math", default-features = false }
 ecs = { path = "crates/ecs" }
 core = { path = "crates/core" }
 gfx = { path = "crates/gfx" }

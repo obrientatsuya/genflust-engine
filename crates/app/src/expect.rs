@@ -124,10 +124,10 @@ fn evaluate(path: &str, world: &World, tick: u64) -> Actual {
     };
     match field {
         "exists" => Actual::Bool(true),
-        "pos.x" => number(world, entity, |w, e| w.pos(e).map(|p| p.0 as f64)),
-        "pos.y" => number(world, entity, |w, e| w.pos(e).map(|p| p.1 as f64)),
-        "vel.x" => number(world, entity, |w, e| w.velocity(e).map(|v| v.x as f64)),
-        "vel.y" => number(world, entity, |w, e| w.velocity(e).map(|v| v.y as f64)),
+        "pos.x" => number(world, entity, |w, e| w.pos(e).map(|p| p.0.to_f64())),
+        "pos.y" => number(world, entity, |w, e| w.pos(e).map(|p| p.1.to_f64())),
+        "vel.x" => number(world, entity, |w, e| w.velocity(e).map(|v| v.x.to_f64())),
+        "vel.y" => number(world, entity, |w, e| w.velocity(e).map(|v| v.y.to_f64())),
         _ => prop(world, entity, field),
     }
 }
@@ -213,7 +213,11 @@ mod tests {
     #[test]
     fn evaluates_entity_and_props() {
         let mut w = World::new();
-        let e = w.spawn("player", Some(4.0), Some(7.0));
+        let e = w.spawn(
+            "player",
+            Some(core::math::Fixed::from_int(4)),
+            Some(core::math::Fixed::from_int(7)),
+        );
         w.set_name(e, "player").unwrap();
         w.set_prop(e, "hp", PropValue::Int(3));
         w.barrier();

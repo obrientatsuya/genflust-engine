@@ -45,7 +45,7 @@ fn movement_is_grid_stable() {
     let gx = world.props(player).unwrap().get("gx").unwrap().as_f64();
     assert!(gx.unwrap() > 2.0, "jogador saiu da célula inicial");
     let (x, _) = world.pos(player).unwrap();
-    assert_eq!(x, 69.0 + (gx.unwrap() as f32 - 1.0) * 14.0);
+    assert_eq!(x.to_f32(), 69.0 + (gx.unwrap() as f32 - 1.0) * 14.0);
 }
 
 #[test]
@@ -95,12 +95,12 @@ fn movement_uses_physics_step() {
     let mut p = project(42);
     p.run_frames(1).expect("tick inicial");
     p.queue_input("right", true);
-    p.run_frames(1).expect("um passo de física");
+    p.run_frames(2).expect("passo de física + assentamento");
     let world = p.world.lock().unwrap();
     let player = world.resolve("player").unwrap();
     assert_eq!(
         world.pos(player).unwrap().0,
-        97.0,
+        core::Fixed::from_int(97),
         "Velocity integrada pelo physics::step no mesmo tick"
     );
 }

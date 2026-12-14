@@ -10,7 +10,7 @@ Atualizado: 2026-12-14. Leia antes de começar e atualize no fim da sessão.
 - Docs reconciliados no PR #93. `ENGINE_BACKLOG.toon` é o snapshot de planejamento de 2026-10-16, **não** o board.
 - Board real: GitHub issues/Projects. Fase 1 fechada: #7/#11/#47/#50/#92 resolvidas. Fase 2 concluida: #97/#103 (epic/aceite), #98 (input), #127/#131 (log; causal adiada para msg/evt), #133/#139/#144/#149 (tasks), #159 (overlay). Fechadas nesta sessão: #8, #17, #21, #82, #83, #86, #99, #100, #101, #102, #105, #106, #107, #108, #109, #110, #111, #112, #113, #114, #116, #117, #118, #119, #120, #121, #122, #123, #124, #125, #7, #11, #47, #50, #92, #128, #129, #130, #133, #134, #135, #136, #137, #139, #140, #141, #142, #143, #144, #145, #146, #147, #148, #149, #150, #151, #152, #153, #159, #160, #161, #162, #163.
 - Fase 1 fechada: #7/#11/#47/#50/#92 com evidencia; #47/#92 eram roll-ups e agora estao resolvidos. Migracao de componentes/`atan2` (fase 3) e buffers (fase 6) seguem documentadas nos ADRs 0005/0006.
-- Fase 3 concluida (2026-12-14): Bomberman jogavel em `examples/bomberman` com cena TOML, presets, controladores, mensagens/eventos de proximo tick, attach/detach, troca de cena, `physics` (AABB/sweep/contatos), `engine test`/`cycle`/`new` e cenarios Luau isolados. Issues #165-#226 fechadas; roteiro e evidencias em `docs/fase3.md`; `check: ok`, `test: ok`, `cycle: ok`, replay reproduzivel.
+- Fase 3 concluida (2026-12-14): Bomberman jogavel com cena TOML, presets, controladores, mensagens/eventos de proximo tick, attach/detach, troca de cena, `physics` (AABB/sweep/contatos), `engine test`/`cycle`/`new`/`snapshot`, Q16.16 em componentes/cena/snapshot/fisica e rollback completo. Issues #165-#226 fechadas; evidencias em `docs/fase3.md`.
 - Fase 1 fechada: #7/#11/#47/#50/#92 com evidencia; #47/#92 eram roll-ups e agora estao resolvidos. Migracao de componentes/`atan2` segue documentada no ADR 0005; ponte por buffers (fase 6) no ADR 0006.
 - Fases 4-11 criadas: 433 issues; fase 11 com `scope:future` (Deferred). Total aberto: 433 (fases 4-11); fase 3 fechada.
 - Auditoria 2026-12-14: 643 itens no `ENGINE_BACKLOG.toon`; 433 issues abertas (fases 4-11); fase 3 (#165-#226) fechada; nenhuma aberta de fase 1/2.
@@ -21,7 +21,7 @@ Atualizado: 2026-12-14. Leia antes de começar e atualize no fim da sessão.
 ## Decisões vigentes
 
 - **TDD:** 1 issue = 1 teste que falha primeiro; implementação mínima; refactor; gates; PR com CI verde.
-- **Matemática:** ponto fixo **Q16.16** (i32) para a simulação (ADR 0005 revisado). `core::Fixed` implementado/medido; migração de `Transform`/`Velocity`/cena e `atan2` ficam para a física na fase 3 (#50 fechada).
+- **Matemática:** ponto fixo **Q16.16** (i32) (ADR 0005). `math::Fixed` é reexportado como `core::Fixed`; `Transform`, `Velocity`, `Collider`, sockets/hierarquia, cena, snapshot e física já usam `Fixed`. Conversão para Luau/render fica nas bordas; `atan2` segue fora do MVP.
 - **Arquitetura:** `api` só contratos; `app` é a composition root; núcleo não importa backend/ferramenta (R3/R4).
 - **Board:** GitHub é a fonte; `ENGINE_BACKLOG.toon` é histórico de planejamento.
 - **Ferramentas:** `luau-analyze` 0.750 é vendorizado em `tools/luau-analyze/` (sidecar; VERSION + SHA256 + LICENSE). `LUAU_ANALYZE` sobrescreve; plataforma sem binário = E026 com correção.
@@ -37,13 +37,13 @@ Atualizado: 2026-12-14. Leia antes de começar e atualize no fim da sessão.
 ## Próxima task
 
 **Fase 3:** concluida; aceite em `docs/fase3.md` e `docs/evidencias.md`. Bomberman usa cena, presets, controladores, msg/evt, attach/detach, `physics`, `test`/`cycle`/`new`.
-**Próxima:** fase 4 (contratos/diagnostico: `check` completo + lints, `why`, schemas, snapshots/rewind, invariantes, goldens Linux+Windows). Fases 4-11 seguem no board por fase.
+**Próxima:** fase 4 (contratos/diagnóstico: `check` completo + lints, `why`, schemas gerados, rewind por inputs, invariantes, goldens Linux+Windows). Snapshot completo já entregue na fase 3.
 
 ## Gaps conhecidos
 
 - `Project` agora vive em `app` e é o único lugar que instancia `SoftwareRenderer`/`Registry`/`ScriptHost`; `cli` não importa backends.
 - `InputSource` tem implementação real (`crates/input`); `AudioSink` ainda só tem fake; replay implementado (captura por frame + `inputs.toon`).
-- Snapshot cobre entidades persistentes, props, collider, controlador, relação e sessão; faltam filas em voo, cena e tick/RNG para rollback completo (fase 4).
+- Snapshot completo (schema 1): entidades, props, collider, controlador, relações, sessão, filas em voo (por key), tick, frame_hash, cena e RNG. `engine snapshot save|restore` e `Project::snapshot/restore`; estado persistente de controlador vai em `ent.get/set`.
 - Janela OS existe atrás da feature `desktop` (`run --window`); build padrão segue headless. Pacing/catch-up/suspensão implementados e medidos no Windows (`--stats`); falta amostra Linux. Replay usa a mesma captura de input.
 - Barramento de eventos cobre spawn/remocao/state/run/check/erro/asset; `msg`/`evt` publicam `message`/`event` com origem causal no log (fase 3).
 - Log JSONL: opt-in `run --log` grava `out/log.jsonl` (fila de 100k eventos); `engine log` filtra `kind:`/`tick:`; rotação em 1 MiB (`*.1`).
@@ -56,7 +56,7 @@ Atualizado: 2026-12-14. Leia antes de começar e atualize no fim da sessão.
 - `--format text` é humano; TOON continua a saída padrão para agente. JSONL de log ainda não grava em arquivo (helper `fmt-json::line` pronto).
 - Script: `check` roda typecheck strict via `luau-analyze` 0.750 vendorizado (E052 com `file`/`line`); lints (variável não usada etc.) ainda não falham o check. Runtime/binding também apontam linha (`crates/script/tests/errors.rs`).
 - Medição do `check` com typecheck registrada (#86/#83, `docs/medicoes.md`: mediana 24,47 ms); ponte por buffers medida (#11/ADR 0006; implementacao na fase 6).
-- `core::Fixed` Q16.16 existe e tem golden hash cross-OS; `Transform`/`Velocity`/cena ainda usam f32 e o snapshot ainda nao foi versionado para Fixed (#50 fechada; migracao na fase 3).
+- `core::Fixed` Q16.16 tem golden hash cross-OS e agora cobre `Transform`/`Velocity`/cena/snapshot/fisica; restam apenas APIs de borda em f32 f64 (Luau/render).
 
 ## Verificar
 

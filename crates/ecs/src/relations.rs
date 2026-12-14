@@ -7,13 +7,13 @@ use crate::{EntityId, Lifecycle};
 
 impl World {
     /// Registra um socket nomeado (offset local relativo ao pai).
-    pub fn add_socket(&mut self, entity: EntityId, name: &str, x: f32, y: f32) {
+    pub fn add_socket(&mut self, entity: EntityId, name: &str, x: math::Fixed, y: math::Fixed) {
         if let Ok(slot) = self.slot_mut(entity) {
             slot.sockets.insert(name.to_string(), (x, y));
         }
     }
 
-    pub fn socket(&self, entity: EntityId, name: &str) -> Option<(f32, f32)> {
+    pub fn socket(&self, entity: EntityId, name: &str) -> Option<(math::Fixed, math::Fixed)> {
         self.slot(entity)
             .ok()
             .and_then(|slot| slot.sockets.get(name).copied())
@@ -57,7 +57,7 @@ impl World {
             Some(name) => self
                 .socket(parent, name)
                 .ok_or_else(|| ComponentError::Socket(name.to_string()))?,
-            None => (0.0, 0.0),
+            None => (math::Fixed::ZERO, math::Fixed::ZERO),
         };
         let p = self
             .transforms
@@ -75,6 +75,47 @@ impl World {
             // Preserva o mundo no momento do attach e passa a acompanhar o pai.
             (c.x - p.x, c.y - p.y)
         };
+        self.slot_mut(child)?.attach = Some(Attach {
+            parent,
+            offset_x,
+            offset_y,
+        });
+        Ok(())
+    }
+
+    /// Restaura uma relação já resolvida (snapshot): offset local preservado.
+    pub fn attach_with_offset(
+        &mut self,
+        child: EntityId,
+        parent: EntityId,
+        offset_x: math::Fixed,
+        offset_y: math::Fixed,
+    ) -> Result<(), ComponentError> {
+        if child == parent {
+            return Err(ComponentError::Cycle);
+        }
+        self.active_slot(child)?;
+        self.active_slot(parent)?;
+        if self.transforms.get(child.index()).is_none()
+            || self.transforms.get(parent.index()).is_none()
+        {
+            return Err(ComponentError::Missing("Transform"));
+        }
+        let mut cursor = Some(parent);
+        let mut guard = 0;
+        while let Some(id) = cursor {
+            if id == child {
+                return Err(ComponentError::Cycle);
+            }
+            cursor = self
+                .slot(id)
+                .ok()
+                .and_then(|slot| slot.attach.map(|a| a.parent));
+            guard += 1;
+            if guard > self.slots.len() as u32 {
+                return Err(ComponentError::Cycle);
+            }
+        }
         self.slot_mut(child)?.attach = Some(Attach {
             parent,
             offset_x,

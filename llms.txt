@@ -3,6 +3,7 @@
 # Fluxo: engine cycle (check + run + expectativas) | engine test --expect "player.pos.x==5 @frame 10"
 # Rodar: engine check | engine run [--frames N] [--seed S] | engine state [--filter tag:x|name:y|id:N] [--full]
 # Novo: engine new <nome> (cria main.luau, engine.toml, assets/, AGENTS.md e llms.txt; nunca sobrescreve)
+# Snapshot: engine snapshot save out/snap.toml [--frames N] | engine snapshot restore out/snap.toml [--frames N]
 # Replay: engine run --frames N --record [--out out/inputs.toon] | engine replay out/inputs.toon [--seed S]
 # Log: engine run --log | engine log [--filter kind:x|tick:N|tick:a-b] (JSONL em out/log.jsonl)
 # Visual: engine screenshot [--out a.png] | filmstrip --frames 0,10 | ascii [--frame N] | --overlay [--select N]

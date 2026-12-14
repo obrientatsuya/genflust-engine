@@ -17,7 +17,7 @@ use crate::components::{Sprite, Transform, Velocity};
 #[derive(Debug, Clone, PartialEq)]
 pub enum Op {
     /// `ent.new(tag, [x], [y])`: reserva ID já no tick, ativa na barreira.
-    Spawn { tag: String, x: Option<f32>, y: Option<f32> },
+    Spawn { tag: String, x: Option<math::Fixed>, y: Option<math::Fixed> },
     /// Remove na barreira (marca `PendingRemoval` já).
     Kill { entity: EntityId },
 }
@@ -42,7 +42,7 @@ pub(crate) struct Slot {
     pub(crate) tags: Vec<String>,
     pub(crate) controller: Option<ControllerConfig>,
     pub(crate) props: Props,
-    pub(crate) sockets: BTreeMap<String, (f32, f32)>,
+    pub(crate) sockets: BTreeMap<String, (math::Fixed, math::Fixed)>,
     pub(crate) attach: Option<Attach>,
     pub(crate) remove_policy: RemovePolicy,
 }
