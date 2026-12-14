@@ -8,7 +8,7 @@ Atualizado: 2026-12-13. Leia antes de começar e atualize no fim da sessão.
 - Sessão 2026-12-12/13 (pós-#95): #21 coberto por suíte compartilhada (`crates/contract-suite`) rodando contra fakes e `SoftwareRenderer`/`Registry`; #50 com `core::Fixed` Q16.16 implementado/medido; #86 medido em `docs/medicoes.md`; erros de script com `file`/`line` reais; composition root em `app`; #83 com `luau-analyze` 0.750 vendorizado. 91/91 testes; PR #96 mergeada em `main` (`70f50c2`) com CI verde (Ubuntu/Windows/Fedora).
 - Fase 2 iniciada em `eng/fase-2-input`: crate `input` com `InputState` (down/pressed/released/axis por tick), ações `[input]` no `engine.toml`, bindings Luau `input.*`, fase `input` no tick e no trace; `crates/window` com viewport escala inteira/letterbox, mouse lógico e foco. 107/107 testes; PR #104 com CI verde.
 - Docs reconciliados no PR #93. `ENGINE_BACKLOG.toon` é o snapshot de planejamento de 2026-10-16, **não** o board.
-- Board real: GitHub issues/Projects. Fase 1 aberta: #7, #11, #47, #50, #92. Fase 2: #97 (epic), #98 (input), #101/#102 (mouse/foco), #105 (janela), #106-#109 (subtasks), #103 (milestone). Fechadas nesta sessão: #8, #17, #21, #82, #83, #86, #99, #100.
+- Board real: GitHub issues/Projects. Fase 1 aberta: #7, #11, #47, #50, #92. Fase 2: #97 (epic), #98 (input), #105 (janela), #106 (backend), #108/#109 (pacing/suspensão), #103 (milestone). Fechadas nesta sessão: #8, #17, #21, #82, #83, #86, #99, #100, #101, #102, #107.
 - #9/#10 fechadas com evidência. #47/#92 seguem abertas por roll-up; #7/#11/#50 idem.
 - #19 implementado: traits de fronteira + fakes + `SoftwareRenderer`/`Registry` reais; #21 fechou o S04 com a mesma suíte nos dois lados.
 - #17 fechado: `Project`/execução saíram de `cli` para `app` (composition root); `cli` só tem modelo de comando, config e formatação. `cargo xtask arch-check` agora falha se a direção de dependência (R4) for violada.
@@ -25,7 +25,7 @@ Atualizado: 2026-12-13. Leia antes de começar e atualize no fim da sessão.
 
 ## Próxima task
 
-**Fase 2:** #99/#100 e S02/S03/S04 lógicos fechados; viewport/mouse/foco em `crates/window`. Próximo: S01 do #105 (backend OS softbuffer/miniquad), depois pacing/suspensão (#108/#109) e events/state/log/replay.
+**Fase 2:** input completo (S01/S02) e S02/S03/S04 lógicos fechados; viewport/mouse/foco em `crates/window`. Próximo: #106 (backend OS softbuffer/miniquad), depois #108/#109 (pacing/suspensão) e events/state/log/replay.
 **Fase 1:** restam #50 (migração de componentes/`atan2`, fase 3), #11 (ponte de buffers, fase 6) e roll-ups #7/#47/#92.
 
 ## Gaps conhecidos
