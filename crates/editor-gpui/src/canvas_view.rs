@@ -35,6 +35,9 @@ impl EditorView {
     }
 
     fn canvas_scrolled(&mut self, event: &ScrollWheelEvent, cx: &mut Context<Self>) {
+        // Wheel over the canvas is zoom only; never let the outer scroll
+        // container scroll the workspace page at the same time.
+        cx.stop_propagation();
         let delta = match event.delta {
             ScrollDelta::Pixels(p) => f32::from(p.y),
             ScrollDelta::Lines(p) => p.y,
