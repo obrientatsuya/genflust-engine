@@ -10,18 +10,18 @@ use crate::vfx_validate::vfx_err;
 
 pub fn load_vfx_file(path: &Path) -> Result<VfxDoc, EngineError> {
     let text = std::fs::read_to_string(path).map_err(|e| {
-        vfx_err(format!("não consegui ler efeito {}: {e}", path.display()))
+        vfx_err(format!("could not read effect {}: {e}", path.display()))
             .at(path.display().to_string(), 0)
     })?;
     let doc: VfxDoc = toml::from_str(&text)
-        .map_err(|e| vfx_err(format!("TOML inválido: {e}")).at(path.display().to_string(), 0))?;
+        .map_err(|e| vfx_err(format!("invalid TOML: {e}")).at(path.display().to_string(), 0))?;
     doc.validate()
         .map_err(|e| e.at(path.display().to_string(), 0))?;
     if let Some(stem) = path.file_stem().and_then(|s| s.to_str())
         && stem != doc.name
     {
         return Err(vfx_err(format!(
-            "nome '{}' difere do arquivo vfx/{stem}.toml",
+            "name '{}' differs from file vfx/{stem}.toml",
             doc.name
         ))
         .at(path.display().to_string(), 0));
@@ -31,7 +31,7 @@ pub fn load_vfx_file(path: &Path) -> Result<VfxDoc, EngineError> {
 
 pub fn render_vfx(doc: &VfxDoc) -> Result<String, EngineError> {
     doc.validate()?;
-    toml::to_string(doc).map_err(|e| vfx_err(format!("falha ao serializar TOML: {e}")))
+    toml::to_string(doc).map_err(|e| vfx_err(format!("failed to serialize TOML: {e}")))
 }
 
 pub fn default_vfx_text(name: &str) -> Result<String, EngineError> {
@@ -70,7 +70,7 @@ pub fn load_vfx_dir(root: &Path) -> (BTreeMap<String, VfxDoc>, Vec<EngineError>)
 
 pub fn vfx_revision(path: &Path) -> Result<String, EngineError> {
     let bytes = std::fs::read(path)
-        .map_err(|e| vfx_err(format!("não consegui ler {}: {e}", path.display())))?;
+        .map_err(|e| vfx_err(format!("could not read {}: {e}", path.display())))?;
     Ok(format!("{:016x}", fnv1a(&bytes)))
 }
 
@@ -96,10 +96,10 @@ pub fn dependency_errors(
             EngineError::new(
                 "E161",
                 format!(
-                    "efeito '{}' declara [[sound]] mas o projeto não tem a capacidade audio",
+                    "effect '{}' declares [[sound]] but the project lacks the audio capability",
                     doc.name
                 ),
-                "adicione features = [\"audio\"] no engine.toml ou remova [[sound]] do efeito",
+                "add features = [\"audio\"] to engine.toml or remove [[sound]] from the effect",
             )
             .at(format!("vfx/{}.toml", doc.name), 0),
         );
@@ -110,10 +110,10 @@ pub fn dependency_errors(
                 EngineError::new(
                     "E161",
                     format!(
-                        "efeito '{}' referencia textura inexistente: {texture}",
+                        "effect '{}' references a missing texture: {texture}",
                         doc.name
                     ),
-                    format!("crie assets/{texture}.png ou remova emitter.texture"),
+                    format!("create assets/{texture}.png or remove emitter.texture"),
                 )
                 .at(format!("vfx/{}.toml", doc.name), 0),
             );

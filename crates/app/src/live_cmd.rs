@@ -91,7 +91,7 @@ pub fn run(
         if watcher.changed() {
             watcher.refresh();
             bus.set_tick(project.clock.frame);
-            bus.publish("file_changed", "watcher", Value::s("arquivo alterado"));
+            bus.publish("file_changed", "watcher", Value::s("file changed"));
             match project.hot_reload() {
                 Ok(()) => {
                     bus.emit("reload", Value::s("hot reload ok"))?;

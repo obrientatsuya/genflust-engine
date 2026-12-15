@@ -40,7 +40,7 @@ pub struct CompositionStep {
 }
 
 fn emitter_err(index: usize) -> EngineError {
-    vfx_err(format!("emitter[{index}] não existe"))
+    vfx_err(format!("emitter[{index}] does not exist"))
 }
 
 impl VfxSession {
@@ -52,14 +52,14 @@ impl VfxSession {
     }
 
     pub fn add_emitter(&mut self) -> Result<usize, EngineError> {
-        self.edit("adicionar emissor", |doc| {
+        self.edit("add emitter", |doc| {
             doc.emitters.push(EmitterSpec::default());
             Ok(doc.emitters.len() - 1)
         })
     }
 
     pub fn remove_emitter(&mut self, index: usize) -> Result<(), EngineError> {
-        self.edit("remover emissor", |doc| {
+        self.edit("remove emitter", |doc| {
             if index >= doc.emitters.len() {
                 return Err(emitter_err(index));
             }
@@ -205,7 +205,7 @@ impl VfxSession {
         t: f32,
         value: f32,
     ) -> Result<(), EngineError> {
-        self.edit("mover keyframe", |doc| {
+        self.edit("move keyframe", |doc| {
             Self::curve_mut(doc, property).move_key(index, t, value)
         })
     }
@@ -215,7 +215,7 @@ impl VfxSession {
         property: CurveProperty,
         index: usize,
     ) -> Result<(), EngineError> {
-        self.edit("remover keyframe", |doc| {
+        self.edit("remove keyframe", |doc| {
             Self::curve_mut(doc, property).remove_key(index)
         })
     }
@@ -234,9 +234,9 @@ impl VfxSession {
     }
 
     pub fn set_gradient_color(&mut self, index: usize, color: u8) -> Result<(), EngineError> {
-        self.edit("cor do gradient", |doc| {
+        self.edit("gradient color", |doc| {
             let Some(slot) = doc.gradient.colors.get_mut(index) else {
-                return Err(vfx_err(format!("gradient[{index}] não existe")));
+                return Err(vfx_err(format!("gradient[{index}] does not exist")));
             };
             *slot = color;
             Ok(())
@@ -244,14 +244,14 @@ impl VfxSession {
     }
 
     pub fn add_gradient_color(&mut self, color: u8) -> Result<(), EngineError> {
-        self.edit("cor do gradient", |doc| {
+        self.edit("gradient color", |doc| {
             doc.gradient.colors.push(color);
             Ok(())
         })
     }
 
     pub fn remove_gradient_color(&mut self, index: usize) -> Result<(), EngineError> {
-        self.edit("cor do gradient", |doc| {
+        self.edit("gradient color", |doc| {
             if index >= doc.gradient.colors.len() || doc.gradient.colors.len() <= 1 {
                 return Err(vfx_err("gradient precisa de ao menos uma cor"));
             }

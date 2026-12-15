@@ -9,7 +9,7 @@ fn io_err(path: &Path, e: std::io::Error, what: &str) -> EngineError {
     EngineError::new(
         "E158",
         format!("{what} {}: {e}", path.display()),
-        "verifique permissões de escrita e espaço em disco",
+        "check write permissions and disk space",
     )
 }
 
@@ -22,13 +22,13 @@ pub(crate) fn temp_path(target: &Path, tag: &str) -> PathBuf {
 /// Grava um arquivo via temporário + rename na mesma pasta.
 pub(crate) fn write_atomic(target: &Path, bytes: &[u8]) -> Result<(), EngineError> {
     if let Some(parent) = target.parent() {
-        std::fs::create_dir_all(parent).map_err(|e| io_err(parent, e, "não consegui criar"))?;
+        std::fs::create_dir_all(parent).map_err(|e| io_err(parent, e, "could not create"))?;
     }
     let temp = temp_path(target, "atomic");
-    std::fs::write(&temp, bytes).map_err(|e| io_err(&temp, e, "não consegui escrever"))?;
+    std::fs::write(&temp, bytes).map_err(|e| io_err(&temp, e, "could not write"))?;
     if let Err(e) = std::fs::rename(&temp, target) {
         let _ = std::fs::remove_file(&temp);
-        return Err(io_err(target, e, "não consegui publicar"));
+        return Err(io_err(target, e, "could not publish"));
     }
     Ok(())
 }
@@ -43,7 +43,7 @@ pub(crate) fn publish_pair(
     fail_after_first: bool,
 ) -> Result<(), EngineError> {
     if let Some(parent) = png_path.parent() {
-        std::fs::create_dir_all(parent).map_err(|e| io_err(parent, e, "não consegui criar"))?;
+        std::fs::create_dir_all(parent).map_err(|e| io_err(parent, e, "could not create"))?;
     }
     let png_tmp = temp_path(png_path, "pair");
     let toml_tmp = temp_path(toml_path, "pair");
@@ -53,27 +53,27 @@ pub(crate) fn publish_pair(
     };
     if let Err(e) = std::fs::write(&png_tmp, png_bytes) {
         cleanup();
-        return Err(io_err(&png_tmp, e, "não consegui escrever"));
+        return Err(io_err(&png_tmp, e, "could not write"));
     }
     if let Err(e) = std::fs::write(&toml_tmp, toml_bytes) {
         cleanup();
-        return Err(io_err(&toml_tmp, e, "não consegui escrever"));
+        return Err(io_err(&toml_tmp, e, "could not write"));
     }
     if let Err(e) = std::fs::rename(&png_tmp, png_path) {
         cleanup();
-        return Err(io_err(png_path, e, "não consegui publicar"));
+        return Err(io_err(png_path, e, "could not publish"));
     }
     if fail_after_first {
         let _ = std::fs::remove_file(&toml_tmp);
         return Err(EngineError::new(
             "E158",
-            "falha simulada após publicar o PNG e antes do sidecar",
-            "reabra o asset: o par inconsistente é diagnosticado como E155",
+            "simulated failure after publishing PNG and before sidecar",
+            "reopen: the inconsistent pair is diagnosed as E155",
         ));
     }
     if let Err(e) = std::fs::rename(&toml_tmp, toml_path) {
         cleanup();
-        return Err(io_err(toml_path, e, "não consegui publicar"));
+        return Err(io_err(toml_path, e, "could not publish"));
     }
     Ok(())
 }

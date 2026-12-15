@@ -79,13 +79,13 @@ impl Curve {
     /// 0..=1, valores dentro da faixa da propriedade, tangentes finitas.
     pub fn validate(&self, property: &str, min: f32, max: f32) -> Result<(), EngineError> {
         if self.keys.is_empty() {
-            return Err(invalid(format!("curva '{property}' sem keyframes")));
+            return Err(invalid(format!("curve '{property}' has no keyframes")));
         }
         let mut last: Option<f32> = None;
         for key in &self.keys {
             if !key.t.is_finite() || !key.value.is_finite() || key.t < 0.0 || key.t > 1.0 {
                 return Err(invalid(format!(
-                    "curva '{property}': keyframe inválido (t={}, value={})",
+                    "curve '{property}': invalid keyframe (t={}, value={})",
                     key.t, key.value
                 )));
             }
@@ -93,20 +93,20 @@ impl Curve {
                 && key.t <= prev + 1e-6
             {
                 return Err(invalid(format!(
-                    "curva '{property}': tempo duplicado/fora de ordem em t={}",
+                    "curve '{property}': duplicate/out-of-order time at t={}",
                     key.t
                 )));
             }
             if key.value < min || key.value > max {
                 return Err(invalid(format!(
-                    "curva '{property}': valor {} fora de {min}..={max}",
+                    "curve '{property}': value {} outside {min}..={max}",
                     key.value
                 )));
             }
             for tangent in [key.tangent_in, key.tangent_out].into_iter().flatten() {
                 if !tangent.is_finite() {
                     return Err(invalid(format!(
-                        "curva '{property}': tangente não finita em t={}",
+                        "curve '{property}': non-finite tangent at t={}",
                         key.t
                     )));
                 }
@@ -173,11 +173,11 @@ impl Curve {
         tangent_out: Option<f32>,
     ) -> Result<bool, EngineError> {
         if !t.is_finite() || !(0.0..=1.0).contains(&t) || !value.is_finite() {
-            return Err(invalid(format!("keyframe inválido em t={t}")));
+            return Err(invalid(format!("invalid keyframe at t={t}")));
         }
         for tangent in [tangent_in, tangent_out].into_iter().flatten() {
             if !tangent.is_finite() {
-                return Err(invalid("tangente de keyframe não finita"));
+                return Err(invalid("non-finite keyframe tangent"));
             }
         }
         if let Some(existing) = self.keys.iter_mut().find(|k| (k.t - t).abs() < 1e-6) {
@@ -206,10 +206,10 @@ impl Curve {
         new_value: f32,
     ) -> Result<(), EngineError> {
         if index >= self.keys.len() {
-            return Err(invalid(format!("keyframe {index} não existe")));
+            return Err(invalid(format!("keyframe {index} does not exist")));
         }
         if !new_t.is_finite() || !(0.0..=1.0).contains(&new_t) || !new_value.is_finite() {
-            return Err(invalid(format!("keyframe inválido em t={new_t}")));
+            return Err(invalid(format!("invalid keyframe at t={new_t}")));
         }
         if self
             .keys
@@ -217,7 +217,7 @@ impl Curve {
             .enumerate()
             .any(|(i, key)| i != index && (key.t - new_t).abs() < 1e-6)
         {
-            return Err(invalid(format!("tempo duplicado em t={new_t}")));
+            return Err(invalid(format!("duplicate time at t={new_t}")));
         }
         self.keys[index].t = new_t;
         self.keys[index].value = new_value;
@@ -228,7 +228,7 @@ impl Curve {
 
     pub fn remove_key(&mut self, index: usize) -> Result<(), EngineError> {
         if index >= self.keys.len() || self.keys.len() <= 1 {
-            return Err(invalid("curva precisa de ao menos um keyframe"));
+            return Err(invalid("curve needs at least one keyframe"));
         }
         self.keys.remove(index);
         Ok(())
@@ -251,7 +251,7 @@ impl Curve {
 fn invalid(msg: impl Into<String>) -> EngineError {
     EngineError::new(
         "E160",
-        format!("VFX inválido: {}", msg.into()),
-        "use keyframes em 0..=1 com tempos estritamente crescentes e valores nas faixas",
+        format!("Invalid VFX: {}", msg.into()),
+        "use keyframes in 0..=1 with strictly increasing times and values in range",
     )
 }

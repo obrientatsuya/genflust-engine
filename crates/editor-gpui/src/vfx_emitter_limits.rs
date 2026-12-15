@@ -1,90 +1,103 @@
-//! Controles de emissão contínua e limites do emissor (ENG-08-01-S01),
-//! separados de vfx_emitter_form.rs para manter R1.
+//! Continuous emission and physical limit controls for one emitter card.
+use gpui::{Context, IntoElement, ParentElement, Styled, div};
+
 use super::design;
 use super::vfx_inspector::{action_btn, row};
 use super::vfx_view::VfxView;
-use gpui::{Context, IntoElement, ParentElement, Styled, div};
 
 pub(super) fn emission_row(
     index: usize,
+    rate: f32,
+    duration: f32,
     delay: f32,
     cx: &mut Context<VfxView>,
 ) -> impl IntoElement {
     div()
         .flex()
-        .flex_row()
-        .flex_wrap()
+        .flex_col()
         .gap_1()
-        .child(action_btn(
-            ("emission-rate-", index),
-            "rate -",
-            design::ButtonKind::Ghost,
-            cx,
-            move |this| {
-                let r = this
-                    .session
-                    .update_emitter(index, "rate", |e| e.rate = (e.rate - 4.0).max(0.1));
-                this.attempt(r);
-            },
+        .child(row(
+            "rate/dur/delay",
+            format!("{rate:.0}/s · {duration:.2}s · +{delay:.2}s"),
+            design::TEXT,
         ))
-        .child(action_btn(
-            ("emission-rate+", index),
-            "rate +",
-            design::ButtonKind::Ghost,
-            cx,
-            move |this| {
-                let r = this
-                    .session
-                    .update_emitter(index, "rate", |e| e.rate += 4.0);
-                this.attempt(r);
-            },
-        ))
-        .child(action_btn(
-            ("emission-dur-", index),
-            "dur -",
-            design::ButtonKind::Ghost,
-            cx,
-            move |this| {
-                let r = this
-                    .session
-                    .update_emitter(index, "dur", |e| e.duration = (e.duration - 0.1).max(0.05));
-                this.attempt(r);
-            },
-        ))
-        .child(action_btn(
-            ("emission-dur+", index),
-            "dur +",
-            design::ButtonKind::Ghost,
-            cx,
-            move |this| {
-                let r = this
-                    .session
-                    .update_emitter(index, "dur", |e| e.duration += 0.1);
-                this.attempt(r);
-            },
-        ))
-        .child(action_btn(
-            ("emission-delay-", index),
-            "delay -",
-            design::ButtonKind::Ghost,
-            cx,
-            move |this| {
-                let r = this
-                    .session
-                    .set_emitter_delay(index, (delay - 0.05).max(0.0));
-                this.attempt(r);
-            },
-        ))
-        .child(action_btn(
-            ("emission-delay+", index),
-            "delay +",
-            design::ButtonKind::Ghost,
-            cx,
-            move |this| {
-                let r = this.session.set_emitter_delay(index, delay + 0.05);
-                this.attempt(r);
-            },
-        ))
+        .child(
+            div()
+                .flex()
+                .flex_row()
+                .flex_wrap()
+                .gap_1()
+                .child(action_btn(
+                    ("emission-rate-", index),
+                    "rate -",
+                    design::ButtonKind::Ghost,
+                    cx,
+                    move |this| {
+                        let r = this
+                            .session
+                            .update_emitter(index, "rate", |e| e.rate = (e.rate - 4.0).max(0.1));
+                        this.attempt(r);
+                    },
+                ))
+                .child(action_btn(
+                    ("emission-rate+", index),
+                    "rate +",
+                    design::ButtonKind::Ghost,
+                    cx,
+                    move |this| {
+                        let r = this
+                            .session
+                            .update_emitter(index, "rate", |e| e.rate += 4.0);
+                        this.attempt(r);
+                    },
+                ))
+                .child(action_btn(
+                    ("emission-dur-", index),
+                    "dur -",
+                    design::ButtonKind::Ghost,
+                    cx,
+                    move |this| {
+                        let r = this.session.update_emitter(index, "dur", |e| {
+                            e.duration = (e.duration - 0.1).max(0.05)
+                        });
+                        this.attempt(r);
+                    },
+                ))
+                .child(action_btn(
+                    ("emission-dur+", index),
+                    "dur +",
+                    design::ButtonKind::Ghost,
+                    cx,
+                    move |this| {
+                        let r = this
+                            .session
+                            .update_emitter(index, "dur", |e| e.duration += 0.1);
+                        this.attempt(r);
+                    },
+                ))
+                .child(action_btn(
+                    ("emission-delay-", index),
+                    "delay -",
+                    design::ButtonKind::Ghost,
+                    cx,
+                    move |this| {
+                        let r = this
+                            .session
+                            .set_emitter_delay(index, (delay - 0.05).max(0.0));
+                        this.attempt(r);
+                    },
+                ))
+                .child(action_btn(
+                    ("emission-delay+", index),
+                    "delay +",
+                    design::ButtonKind::Ghost,
+                    cx,
+                    move |this| {
+                        let r = this.session.set_emitter_delay(index, delay + 0.05);
+                        this.attempt(r);
+                    },
+                )),
+        )
 }
 
 pub(super) fn limits_form(
@@ -101,7 +114,7 @@ pub(super) fn limits_form(
         .flex_col()
         .gap_1()
         .child(row(
-            "vida / vel / grav",
+            "life/speed/g",
             format!(
                 "{:.2}-{:.2}s · {:.0}-{:.0} · {:.0}",
                 life[0], life[1], speed[0], speed[1], gravity
@@ -136,7 +149,7 @@ pub(super) fn limits_form(
                 ))
                 .child(action_btn(
                     ("life-", index),
-                    "vida -",
+                    "life -",
                     design::ButtonKind::Ghost,
                     cx,
                     move |this| {
@@ -150,7 +163,7 @@ pub(super) fn limits_form(
                 ))
                 .child(action_btn(
                     ("life+", index),
-                    "vida +",
+                    "life +",
                     design::ButtonKind::Ghost,
                     cx,
                     move |this| {
@@ -164,7 +177,7 @@ pub(super) fn limits_form(
                 ))
                 .child(action_btn(
                     ("speed-", index),
-                    "vel -",
+                    "speed -",
                     design::ButtonKind::Ghost,
                     cx,
                     move |this| {
@@ -178,7 +191,7 @@ pub(super) fn limits_form(
                 ))
                 .child(action_btn(
                     ("speed+", index),
-                    "vel +",
+                    "speed +",
                     design::ButtonKind::Ghost,
                     cx,
                     move |this| {
@@ -204,7 +217,7 @@ pub(super) fn limits_form(
                 ))
                 .child(action_btn(
                     ("texture", index),
-                    "textura",
+                    "texture",
                     design::ButtonKind::Ghost,
                     cx,
                     move |this| {

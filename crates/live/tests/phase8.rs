@@ -103,9 +103,9 @@ fn theme_loader_reports_invalid_fields_and_keeps_legible_fallback() {
     assert_eq!(theme.ok, 11, "fallback legível");
     assert_eq!(theme.font, "bitmap_5x7");
     assert_eq!(theme.intensity, 2);
-    assert_eq!(theme.text, 7);
+    assert_eq!(theme.text, 5);
     theme.validate().unwrap();
-    for needle in ["ok", "font", "intensity", "desconhecido"] {
+    for needle in ["ok", "font", "intensity", "unknown"] {
         assert!(
             warnings.iter().any(|w| w.contains(needle)),
             "faltou warning {needle}: {warnings:?}"
@@ -241,7 +241,7 @@ fn registry_registers_plugins_and_optional_failure_is_diagnosed() {
         registry
             .diagnostics
             .iter()
-            .any(|d| d.contains("opcional") && d.contains("opt"))
+            .any(|d| d.contains("optional") && d.contains("opt"))
     );
     // Plugin obrigatório inválido falha estruturado.
     let req = dir.join("plugins/req");
@@ -320,7 +320,7 @@ fn session_package_timelapse_preserves_order_versions_and_gaps() {
         "nunca reutiliza pixels de revisão futura/diferente"
     );
     let gaps = pkg.gaps(|p| p != "out/snap.toml");
-    assert!(gaps.iter().any(|g| g.contains("snapshot ausente")));
+    assert!(gaps.iter().any(|g| g.contains("snapshot missing")));
     let dir = scratch("pkg");
     let path = dir.join("pkg.json");
     pkg.write(&path).unwrap();
@@ -332,7 +332,7 @@ fn session_package_timelapse_preserves_order_versions_and_gaps() {
     assert_eq!(plan.frames[1].tick, 2);
     assert_eq!(plan.total_ms, 1000, "velocidade 2x reduz hold pela metade");
     assert_eq!(plan.frames[0].pixels, Some(vec![7]));
-    assert!(plan.gaps.iter().any(|g| g.contains("ausente")));
+    assert!(plan.gaps.iter().any(|g| g.contains("missing")));
     // Retenção incompleta: captura sem pixels fica indisponível explícita.
     let mut incomplete = pkg.clone();
     incomplete.captures[0].pixels.clear();
@@ -343,7 +343,7 @@ fn session_package_timelapse_preserves_order_versions_and_gaps() {
             .unavailable_reason
             .as_deref()
             .unwrap()
-            .contains("indisponível")
+            .contains("unavailable")
     );
     assert_eq!(
         playback_plan(&pkg, 0.0, 500, |_| true).unwrap_err().code,

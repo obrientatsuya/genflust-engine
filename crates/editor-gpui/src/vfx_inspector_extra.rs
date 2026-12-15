@@ -1,4 +1,4 @@
-//! Seções extras do inspetor de VFX: tela, tween/easing e som/seed.
+//! Extra VFX inspector sections: screen effects, tween/easing and sound/seed.
 use gpui::{Context, IntoElement, ParentElement, Styled, div, rgb};
 use juice::{ScreenKind, TweenSpec};
 
@@ -9,11 +9,12 @@ use super::vfx_view::VfxView;
 pub(super) fn extra_sections(view: &VfxView, cx: &mut Context<VfxView>) -> impl IntoElement {
     let session = &view.session;
     let mut panel = div().flex().flex_col().gap_2();
-    // Efeitos de tela
+
+    // Screen effects
     panel = panel.child(design::divider());
     panel = panel.child(design::section_header(
-        "Efeito de tela",
-        Some("apresentação vs simulação".into()),
+        "Screen effect",
+        Some("presentation vs simulation".into()),
     ));
     if let Some(screen) = session.doc.screen.clone() {
         let kind = screen.kind;
@@ -22,20 +23,27 @@ pub(super) fn extra_sections(view: &VfxView, cx: &mut Context<VfxView>) -> impl 
             div()
                 .flex()
                 .flex_row()
-                .gap_1()
                 .items_center()
-                .child(design::badge(kind.label(), design::ACCENT))
-                .child(design::badge(
-                    domain.label(),
-                    if domain.label() == "simulation" {
-                        design::WARN
-                    } else {
-                        design::OK
-                    },
-                ))
+                .justify_between()
+                .gap_2()
+                .child(
+                    div()
+                        .flex()
+                        .flex_row()
+                        .gap_1()
+                        .child(design::badge(kind.label(), design::PINK))
+                        .child(design::badge(
+                            domain.label(),
+                            if domain.label() == "simulation" {
+                                design::WARN
+                            } else {
+                                design::OK
+                            },
+                        )),
+                )
                 .child(action_btn(
                     "screen-disable",
-                    "remover",
+                    "remove",
                     design::ButtonKind::Ghost,
                     cx,
                     |this| {
@@ -48,10 +56,11 @@ pub(super) fn extra_sections(view: &VfxView, cx: &mut Context<VfxView>) -> impl 
             div()
                 .flex()
                 .flex_row()
+                .flex_wrap()
                 .gap_1()
                 .child(action_btn(
                     "screen-kind",
-                    "tipo ▸",
+                    "type ▸",
                     design::ButtonKind::Secondary,
                     cx,
                     move |this| {
@@ -107,14 +116,14 @@ pub(super) fn extra_sections(view: &VfxView, cx: &mut Context<VfxView>) -> impl 
                 )),
         );
         panel = panel.child(row(
-            "amplitude / duração",
+            "amplitude / duration",
             format!("{:.2} / {:.2}s", screen.amplitude, screen.duration),
             design::TEXT,
         ));
     } else {
         panel = panel.child(action_btn(
             "screen-add",
-            "+ adicionar tela",
+            "+ add screen effect",
             design::ButtonKind::Ghost,
             cx,
             |this| {
@@ -128,7 +137,7 @@ pub(super) fn extra_sections(view: &VfxView, cx: &mut Context<VfxView>) -> impl 
     panel = panel.child(design::divider());
     panel = panel.child(design::section_header(
         "Tween & easing",
-        Some("destino validado antes do preview".into()),
+        Some("target validated before preview".into()),
     ));
     if let Some(tween) = session.doc.tween.clone() {
         let TweenSpec {
@@ -139,8 +148,8 @@ pub(super) fn extra_sections(view: &VfxView, cx: &mut Context<VfxView>) -> impl 
             ..
         } = tween;
         panel = panel.child(row(
-            "destino",
-            format!("{property} → {to:.1} em {duration:.2}s ({ease})"),
+            "target",
+            format!("{property} → {to:.1} in {duration:.2}s ({ease})"),
             design::TEXT,
         ));
         let props: Vec<&'static str> = juice::ALLOWED_TWEEN_PROPERTIES.to_vec();
@@ -153,7 +162,7 @@ pub(super) fn extra_sections(view: &VfxView, cx: &mut Context<VfxView>) -> impl 
                 .gap_1()
                 .child(action_btn(
                     "tween-prop",
-                    "propriedade ▸",
+                    "property ▸",
                     design::ButtonKind::Secondary,
                     cx,
                     move |this| {
@@ -187,7 +196,7 @@ pub(super) fn extra_sections(view: &VfxView, cx: &mut Context<VfxView>) -> impl 
                 ))
                 .child(action_btn(
                     "tween-off",
-                    "remover",
+                    "remove",
                     design::ButtonKind::Ghost,
                     cx,
                     |this| {
@@ -196,13 +205,12 @@ pub(super) fn extra_sections(view: &VfxView, cx: &mut Context<VfxView>) -> impl 
                     },
                 )),
         );
-        // Rejeição explícita de destino inválido (mesmo caminho do editor).
         panel = panel.child(
             div()
                 .text_xs()
                 .text_color(rgb(design::TEXT_FAINT))
                 .child(format!(
-                    "permitidos: {}",
+                    "allowed: {}",
                     juice::ALLOWED_TWEEN_PROPERTIES.join("|")
                 )),
         );
@@ -219,10 +227,10 @@ pub(super) fn extra_sections(view: &VfxView, cx: &mut Context<VfxView>) -> impl 
         ));
     }
 
-    // Som e seed
+    // Sound and seed
     panel = panel.child(design::divider());
     panel = panel.child(design::section_header(
-        "Som & seed",
+        "Sound & seed",
         Some(format!("seed {}", session.doc.seed)),
     ));
     panel = panel.child(
@@ -233,7 +241,7 @@ pub(super) fn extra_sections(view: &VfxView, cx: &mut Context<VfxView>) -> impl 
             .gap_1()
             .child(action_btn(
                 "sound-add",
-                "+ som",
+                "+ sound",
                 design::ButtonKind::Ghost,
                 cx,
                 |this| {
@@ -243,7 +251,7 @@ pub(super) fn extra_sections(view: &VfxView, cx: &mut Context<VfxView>) -> impl 
             ))
             .child(action_btn(
                 "sound-rm",
-                "- som",
+                "- sound",
                 design::ButtonKind::Ghost,
                 cx,
                 |this| {

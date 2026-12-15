@@ -1,6 +1,5 @@
-//! Janela do editor de sprites (ENG-07/08): chrome denso Linear-like + área de
-//! trabalho Zed-like (workspace/canvas/inspetor), com design system RCD
-//! compartilhado (`design.rs`) e menu de comandos (Ctrl+K).
+//! Sprite editor window: dense Linear-like chrome, Zed-like workbench
+//! (workspace / canvas / inspector) and shared design tokens.
 use editor_core::{CanvasAction, ShellAction, ShellState};
 use gpui::{
     Context, FocusHandle, FontWeight, IntoElement, KeyDownEvent, MouseButton, ParentElement,
@@ -74,7 +73,7 @@ impl EditorView {
             .h_full()
             .min_w(px(0.))
             .p_3()
-            .gap_2()
+            .gap_3()
             .overflow_y_scroll()
             .bg(rgb(design::BG))
             .child(
@@ -92,17 +91,17 @@ impl EditorView {
                             .gap_2()
                             .child(
                                 div()
-                                    .text_lg()
+                                    .text_xl()
                                     .font_weight(FontWeight::BOLD)
                                     .text_color(rgb(design::TEXT))
-                                    .child(format!("Sprite · {}", doc.name)),
+                                    .child(doc.name.clone()),
                             )
                             .child(design::badge(
                                 self.shell.session.tool.label(),
                                 design::ACCENT,
                             ))
                             .child(design::badge(
-                                format!("{} camada(s)", self.shell.session.layer_count()),
+                                format!("{} layers", self.shell.session.layer_count()),
                                 design::TEXT_MUTED,
                             )),
                     )
@@ -116,16 +115,16 @@ impl EditorView {
             .child(
                 design::panel_card()
                     .child(design::section_header(
-                        "Ferramentas & paleta",
-                        Some("clique para pintar e arrastar".into()),
+                        "Tools & palette",
+                        Some("click or drag to paint".into()),
                     ))
                     .child(edit_view::edit_toolbar(&self.shell, cx)),
             )
             .child(
                 design::panel_card()
                     .child(design::section_header(
-                        "Canvas pixel-perfect",
-                        Some("zoom real 1..64 · grid overlay · preview 1x".into()),
+                        "Pixel-perfect canvas",
+                        Some("true zoom 1..64 · grid overlay · 1x preview".into()),
                     ))
                     .child(self.canvas_area(cx)),
             )
@@ -151,6 +150,12 @@ impl Render for EditorView {
             .size_full()
             .bg(rgb(design::BG))
             .text_color(rgb(design::TEXT))
+            .child(
+                div()
+                    .h(px(2.))
+                    .w_full()
+                    .bg(design::gradient(90.0, design::PINK, design::CYAN)),
+            )
             .child(self.header(cx))
             .child(
                 div()

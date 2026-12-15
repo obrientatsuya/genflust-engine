@@ -21,7 +21,7 @@ pub(crate) fn move_index(idx: usize, from: usize, to: usize) -> usize {
 
 impl EditSession {
     pub fn add_frame(&mut self) -> Result<usize, EngineError> {
-        self.edit("adicionar frame", |s| {
+        self.edit("add frame", |s| {
             let len = (s.width() as usize) * (s.height() as usize);
             let blank = vec![TRANSPARENT; len];
             let new_frame = vec![blank; s.layers.len()];
@@ -39,11 +39,11 @@ impl EditSession {
     pub fn duplicate_frame(&mut self, index: usize) -> Result<usize, EngineError> {
         if index >= self.frames.len() {
             return Err(idx_err(
-                format!("frame {index} não existe"),
-                "use um índice de 0..frames-1",
+                format!("frame {index} does not exist"),
+                "use an index in 0..frames-1",
             ));
         }
-        self.edit("duplicar frame", move |s| {
+        self.edit("duplicate frame", move |s| {
             let copy = s.frames[index].clone();
             s.frames.insert(index + 1, copy);
             if !s.doc.meta.frame_durations.is_empty() {
@@ -76,17 +76,17 @@ impl EditSession {
     pub fn remove_frame(&mut self, index: usize) -> Result<(), EngineError> {
         if index >= self.frames.len() {
             return Err(idx_err(
-                format!("frame {index} não existe"),
-                "use um índice de 0..frames-1",
+                format!("frame {index} does not exist"),
+                "use an index in 0..frames-1",
             ));
         }
         if self.frames.len() <= 1 {
             return Err(idx_err(
-                "não é possível remover o último frame".into(),
-                "mantenha ao menos um frame no documento",
+                "cannot remove the last frame".into(),
+                "keep at least one frame in the document",
             ));
         }
-        self.edit("remover frame", move |s| {
+        self.edit("remove frame", move |s| {
             s.frames.remove(index);
             if !s.doc.meta.frame_durations.is_empty() && index < s.doc.meta.frame_durations.len() {
                 s.doc.meta.frame_durations.remove(index);
@@ -126,14 +126,14 @@ impl EditSession {
     pub fn move_frame(&mut self, from: usize, to: usize) -> Result<(), EngineError> {
         if from >= self.frames.len() || to >= self.frames.len() {
             return Err(idx_err(
-                format!("frame fora de 0..{}", self.frames.len().saturating_sub(1)),
-                "use índices válidos de frame",
+                format!("frame outside 0..{}", self.frames.len().saturating_sub(1)),
+                "use valid frame indices",
             ));
         }
         if from == to {
             return Ok(());
         }
-        self.edit("reordenar frames", move |s| {
+        self.edit("reorder frames", move |s| {
             let frame = s.frames.remove(from);
             s.frames.insert(to, frame);
             if !s.doc.meta.frame_durations.is_empty() && from < s.doc.meta.frame_durations.len() {
@@ -164,17 +164,17 @@ impl EditSession {
     pub fn set_frame_duration(&mut self, frame: usize, ticks: u32) -> Result<(), EngineError> {
         if frame >= self.frames.len() {
             return Err(idx_err(
-                format!("frame {frame} não existe"),
-                "use um índice de 0..frames-1",
+                format!("frame {frame} does not exist"),
+                "use an index in 0..frames-1",
             ));
         }
         if ticks == 0 {
             return Err(idx_err(
-                "duração de frame deve ser > 0 ticks".into(),
-                "use ticks inteiros a 60Hz (ex.: 8 = ~7,5 fps)",
+                "frame duration must be > 0 ticks".into(),
+                "use integer ticks at 60Hz (e.g. 8 = ~7.5 fps)",
             ));
         }
-        self.edit("duração do frame", move |s| {
+        self.edit("frame duration", move |s| {
             if s.doc.meta.frame_durations.is_empty() {
                 let fps = s.doc.meta.fps.max(1);
                 let meta = s.doc.meta.clone();

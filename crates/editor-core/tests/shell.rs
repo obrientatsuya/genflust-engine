@@ -113,28 +113,24 @@ fn missing_project_or_sprite_reference_is_diagnosed() {
     );
     let err = open_sprite(&root, "ghost").unwrap_err();
     assert_eq!(err.code, "E151");
-    assert!(err.msg.contains("referência inválida"), "{}", err.msg);
+    assert!(err.msg.contains("invalid reference"), "{}", err.msg);
     assert!(err.msg.contains("main.luau"), "{}", err.msg);
     assert!(err.file.ends_with("assets/ghost.png"), "{}", err.file);
 
     let unreferenced = open_sprite(&root, "nobody").unwrap_err();
     assert_eq!(unreferenced.code, "E151");
     assert!(
-        unreferenced.msg.contains("não encontrado"),
+        unreferenced.msg.contains("not found"),
         "{}",
         unreferenced.msg
     );
 
     let bad_name = open_sprite(&root, "Bad Name").unwrap_err();
     assert_eq!(bad_name.code, "E151");
-    assert!(bad_name.msg.contains("inválido"), "{}", bad_name.msg);
+    assert!(bad_name.msg.contains("invalid"), "{}", bad_name.msg);
 
     let diags = diagnose_references(&root).unwrap();
-    assert!(
-        diags
-            .iter()
-            .any(|d| d.contains("placeholder sem arte: ghost"))
-    );
+    assert!(diags.iter().any(|d| d.contains("without art")));
     assert!(diags.iter().all(|d| !d.contains("hero")));
 
     let empty = scratch("empty");
@@ -151,7 +147,7 @@ fn shell_panels_and_command_actions_are_deterministic() {
     let mut shell = ShellState::open(&root, "hero").unwrap();
     assert_eq!(shell.panel, Panel::Asset);
     assert!(shell.title().contains("hero") && shell.title().contains("2x2"));
-    assert!(shell.status.contains("asset aberto"));
+    assert!(shell.status.contains("asset open"));
 
     // Adiciona um segundo sprite e atualiza o painel workspace.
     gfx::write_indexed_png(
@@ -164,7 +160,7 @@ fn shell_panels_and_command_actions_are_deterministic() {
     .unwrap();
     shell.apply(ShellAction::Refresh).unwrap();
     assert_eq!(shell.workspace.sprites, vec!["coin", "hero"]);
-    assert!(shell.status.contains("atualizado"));
+    assert!(shell.status.contains("refreshed"));
 
     shell.apply(ShellAction::ReloadAsset).unwrap();
     assert_eq!(shell.document.name, "hero");
@@ -178,6 +174,6 @@ fn shell_panels_and_command_actions_are_deterministic() {
         "erro não corrompe o documento atual"
     );
     assert_eq!(ShellAction::all().len(), 3);
-    assert_eq!(ShellAction::Refresh.label(), "Atualizar workspace");
+    assert_eq!(ShellAction::Refresh.label(), "Refresh workspace");
     std::fs::remove_dir_all(&root).ok();
 }

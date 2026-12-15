@@ -12,7 +12,7 @@ pub fn parse(mut iter: impl Iterator<Item = String>) -> Result<cli::Cli, ExitCod
         parse_flag(&mut raw, arg, &mut command, &mut iter)?;
     }
     let Some(cmd) = command else {
-        return Err(usage_error("falta o comando"));
+        return Err(usage_error("missing command"));
     };
     let mut name = None;
     let mut snapshot_action = None;
@@ -43,13 +43,11 @@ pub fn parse(mut iter: impl Iterator<Item = String>) -> Result<cli::Cli, ExitCod
         }
         "rewind" => {
             let Some(arg) = raw.positionals.first() else {
-                return Err(usage_error(
-                    "rewind exige o número de frames: engine rewind 10",
-                ));
+                return Err(usage_error("rewind requires frame count: engine rewind 10"));
             };
             rewind_back = Some(
                 arg.parse::<u64>()
-                    .map_err(|_| usage_error(&format!("rewind inválido: {arg}")))?,
+                    .map_err(|_| usage_error(&format!("invalid rewind: {arg}")))?,
             );
         }
         "plugin" => {
@@ -89,55 +87,57 @@ pub fn parse(mut iter: impl Iterator<Item = String>) -> Result<cli::Cli, ExitCod
         raw.out = PathBuf::from("out/record.gif");
     }
     if cmd == "replay" && raw.replay.is_none() {
-        return Err(usage_error("replay exige o arquivo inputs.toon"));
+        return Err(usage_error("replay requires inputs.toon"));
     }
     if cmd == "new" && name.is_none() {
-        return Err(usage_error(
-            "new exige o nome do projeto: engine new meu_jogo",
-        ));
+        return Err(usage_error("new requires project name: engine new my_game"));
     }
     if cmd == "snapshot" && (snapshot_action.is_none() || snapshot_path.is_none()) {
-        return Err(usage_error("snapshot exige save|restore e um arquivo"));
+        return Err(usage_error("snapshot requires save|restore and a file"));
     }
     if cmd == "diff" && raw.diff.len() != 2 {
-        return Err(usage_error("diff exige dois PNGs: engine diff a.png b.png"));
+        return Err(usage_error(
+            "diff requires two PNGs: engine diff a.png b.png",
+        ));
     }
     if cmd == "eval" && eval_code.is_none() {
         return Err(usage_error(
-            "eval exige código Luau: engine eval \"return 1+1\"",
+            "eval requires Luau code: engine eval \"return 1+1\"",
         ));
     }
     if cmd == "why" && query.is_empty() {
         return Err(usage_error(
-            "why exige uma pergunta: engine why invisible player",
+            "why requires a question: engine why invisible player",
         ));
     }
     if cmd == "search" && query.is_empty() {
         return Err(usage_error(
-            "search exige um termo: engine search \"screen shake\"",
+            "search requires a term: engine search \"screen shake\"",
         ));
     }
     if cmd == "plugin" && plugin_action.is_none() {
-        return Err(usage_error("plugin exige add|rm|list|info"));
+        return Err(usage_error("plugin requires add|rm|list|info"));
     }
     if cmd == "telemetry" && action.is_none() {
-        return Err(usage_error("telemetry exige on|off|export"));
+        return Err(usage_error("telemetry requires on|off|export"));
     }
     if cmd == "scaffold" && (action.is_none() || action_arg.is_none()) {
         return Err(usage_error(
-            "scaffold exige system|entity|controller|scene e um nome",
+            "scaffold requires system|entity|controller|scene and a name",
         ));
     }
     if cmd == "edit" && (action.is_none() || action_arg.is_none()) {
         return Err(usage_error(
-            "edit exige sprite|vfx e um nome: engine edit sprite player",
+            "edit requires sprite|vfx and a name: engine edit sprite player",
         ));
     }
     if cmd == "art" && action.as_deref() != Some("todo") {
-        return Err(usage_error("art exige a ação todo: engine art todo [nome]"));
+        return Err(usage_error(
+            "art requires action todo: engine art todo [name]",
+        ));
     }
     if raw.select.is_some() && !raw.overlay {
-        return Err(usage_error("--select exige --overlay"));
+        return Err(usage_error("--select requires --overlay"));
     }
     let parsed = match cmd.as_str() {
         "run" => cli::Command::Run,
@@ -176,7 +176,7 @@ pub fn parse(mut iter: impl Iterator<Item = String>) -> Result<cli::Cli, ExitCod
         "edit" => cli::Command::Edit,
         "record" => cli::Command::Record,
         "screenshot" => cli::Command::Screenshot,
-        other => return Err(usage_error(&format!("comando desconhecido: {other}"))),
+        other => return Err(usage_error(&format!("unknown command: {other}"))),
     };
     Ok(cli::Cli {
         format: raw.format,

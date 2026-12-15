@@ -43,20 +43,20 @@ pub(crate) fn encode_mp4_with(
     encoder: &str,
 ) -> Result<(), EngineError> {
     if frames.is_empty() {
-        return Err(record_err("sem frames para MP4"));
+        return Err(record_err("no frames for MP4"));
     }
     if !probe(encoder) {
         return Err(EngineError::new(
             "E165",
-            format!("codec MP4 indisponível: '{encoder}' não encontrado/executável"),
-            "instale ffmpeg (ou defina ENGINE_FFMPEG) e tente de novo; use .gif como fallback sem codec",
+            format!("MP4 codec unavailable: '{encoder}' not found/executable"),
+            "install ffmpeg (or set ENGINE_FFMPEG) and try again; use .gif as codec-free fallback",
         ));
     }
     if let Some(parent) = out.parent()
         && !parent.as_os_str().is_empty()
     {
         std::fs::create_dir_all(parent)
-            .map_err(|e| record_err(format!("não consegui criar {}: {e}", parent.display())))?;
+            .map_err(|e| record_err(format!("could not create {}: {e}", parent.display())))?;
     }
     let temp_dir = out
         .parent()
@@ -64,7 +64,7 @@ pub(crate) fn encode_mp4_with(
         .join(format!(".record-tmp-{}", std::process::id()));
     let _ = std::fs::remove_dir_all(&temp_dir);
     std::fs::create_dir_all(&temp_dir)
-        .map_err(|e| record_err(format!("não consegui criar temporários: {e}")))?;
+        .map_err(|e| record_err(format!("could not create temporary files: {e}")))?;
     let result = encode_in_temp(out, width, height, fps, frames, palette, encoder, &temp_dir);
     let _ = std::fs::remove_dir_all(&temp_dir);
     result
@@ -115,8 +115,8 @@ fn encode_in_temp(
         .map_err(|e| {
             EngineError::new(
                 "E165",
-                format!("falha ao executar encoder '{encoder}': {e}"),
-                "instale ffmpeg (ou defina ENGINE_FFMPEG) ou exporte .gif",
+                format!("failed to run encoder '{encoder}': {e}"),
+                "install ffmpeg (or set ENGINE_FFMPEG) or export .gif",
             )
         })?;
     if !status.status.success() {
@@ -132,14 +132,14 @@ fn encode_in_temp(
             .collect();
         return Err(EngineError::new(
             "E165",
-            format!("encoder MP4 falhou: {}", tail.trim()),
-            "verifique o ffmpeg/libx264 ou exporte .gif; screenshots e replay continuam disponíveis",
+            format!("MP4 encoder failed: {}", tail.trim()),
+            "check ffmpeg/libx264 or export .gif; screenshots and replay remain available",
         ));
     }
     if let Err(e) = std::fs::rename(&temp_out, out) {
         let _ = std::fs::remove_file(&temp_out);
         return Err(record_err(format!(
-            "não consegui publicar {}: {e}",
+            "could not publish {}: {e}",
             out.display()
         )));
     }

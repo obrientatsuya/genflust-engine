@@ -158,8 +158,8 @@ fn vfx_errors(root: &Path) -> Vec<EngineError> {
     if !docs.is_empty() && !features.iter().any(|f| f == "juice") {
         errors.push(EngineError::new(
             "E161",
-            "vfx/*.toml declarado sem a capacidade juice",
-            "adicione features = [\"juice\"] no engine.toml ou remova vfx/",
+            "vfx/*.toml declared without the juice capability",
+            "add features = [\"juice\"] to engine.toml or remove vfx/",
         ));
     }
     if !features.iter().any(|f| f == "juice") {
@@ -185,8 +185,8 @@ fn vfx_errors(root: &Path) -> Vec<EngineError> {
                 errors.push(
                     EngineError::new(
                         "E161",
-                        format!("juice.fx referencia efeito inexistente: {name}"),
-                        format!("crie vfx/{name}.toml ou use explosion|hit|dust"),
+                        format!("juice.fx references a missing effect: {name}"),
+                        format!("create vfx/{name}.toml or use explosion|hit|dust"),
                     )
                     .at(rel.clone(), line),
                 );

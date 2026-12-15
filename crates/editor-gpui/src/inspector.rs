@@ -1,5 +1,4 @@
-//! Inspetor do sprite (Zed-like property rail + Linear-like KPI/badges):
-//! resumo no topo-esquerdo (F-pattern), metadados, paleta e diagnósticos.
+//! Sprite inspector: F-pattern summary KPIs, metadata, palette and diagnostics.
 use std::collections::BTreeSet;
 
 use editor_core::ShellState;
@@ -17,20 +16,20 @@ pub(super) fn inspector_panel(
     let used: BTreeSet<u8> = doc.pixels.iter().copied().filter(|p| *p < 32).collect();
     let palette_swatches = (0..32usize).map(|index| {
         let c = shell.session.doc.palette.colors[index];
-        let selected = shell.session.color as usize == index;
         let color = (u32::from(c.r) << 16) | (u32::from(c.g) << 8) | u32::from(c.b);
+        let selected = shell.session.color as usize == index;
         div()
             .id(("insp-color", index))
-            .w(px(14.))
-            .h(px(14.))
+            .w(px(15.))
+            .h(px(15.))
             .rounded_sm()
             .cursor_pointer()
             .bg(rgb(color))
             .border_1()
             .border_color(rgb(if selected {
-                design::ACCENT
+                design::TEXT
             } else {
-                design::BORDER
+                design::BORDER_STRONG
             }))
             .on_click(cx.listener(move |this: &mut EditorView, _, _, cx| {
                 this.shell.set_color(index as u8);
@@ -59,7 +58,12 @@ pub(super) fn inspector_panel(
             .flex()
             .flex_col()
             .gap_1()
-            .child(design::badge("erro", design::ERR))
+            .p_2()
+            .rounded_md()
+            .bg(rgb(design::SURFACE))
+            .border_1()
+            .border_color(rgb(design::ERR))
+            .child(design::badge("ERROR", design::ERR))
             .child(
                 div()
                     .text_xs()
@@ -69,23 +73,32 @@ pub(super) fn inspector_panel(
     } else if shell.diagnostics.is_empty() {
         div()
             .flex()
-            .flex_row()
-            .items_center()
-            .gap_2()
-            .child(design::badge("ok", design::OK))
+            .flex_col()
+            .gap_1()
+            .p_2()
+            .rounded_md()
+            .bg(rgb(design::SURFACE))
+            .border_1()
+            .border_color(rgb(design::BORDER))
+            .child(design::badge("OK", design::OK))
             .child(
                 div()
                     .text_xs()
                     .text_color(rgb(design::TEXT_MUTED))
-                    .child("Sem diagnósticos de referência"),
+                    .child("No reference diagnostics"),
             )
     } else {
         div()
             .flex()
             .flex_col()
             .gap_1()
+            .p_2()
+            .rounded_md()
+            .bg(rgb(design::SURFACE))
+            .border_1()
+            .border_color(rgb(design::WARN))
             .child(design::badge(
-                format!("{} diagnóstico(s)", shell.diagnostics.len()),
+                format!("{} diagnostic(s)", shell.diagnostics.len()),
                 design::WARN,
             ))
             .children(shell.diagnostics.iter().take(4).map(|d| {
@@ -105,11 +118,11 @@ pub(super) fn inspector_panel(
         .gap_3()
         .overflow_y_scroll()
         .bg(rgb(design::PANEL))
-        .border_1()
+        .border_l_1()
         .border_color(rgb(design::BORDER))
         .text_sm()
         .child(design::section_header(
-            "Resumo",
+            "Summary",
             Some(format!(
                 "rev {}",
                 doc.revision.chars().take(8).collect::<String>()
@@ -122,39 +135,35 @@ pub(super) fn inspector_panel(
                 .flex_wrap()
                 .gap_2()
                 .child(design::kpi(
-                    "tamanho",
+                    "size",
                     format!("{}×{}", doc.width, doc.height),
                     design::TEXT,
                 ))
                 .child(design::kpi(
-                    "camadas",
+                    "layers",
                     shell.session.layer_count().to_string(),
                     design::INFO,
                 ))
                 .child(design::kpi(
                     "frames",
                     shell.session.frame_count().to_string(),
-                    design::INFO,
+                    design::CYAN,
                 ))
+                .child(design::kpi("used", used.len().to_string(), design::PINK))
                 .child(design::kpi(
-                    "cores usadas",
-                    used.len().to_string(),
-                    design::ACCENT,
-                ))
-                .child(design::kpi(
-                    "histórico",
+                    "history",
                     format!("{}↶", shell.session.history.undo_count()),
                     design::TEXT_MUTED,
                 )),
         )
         .child(design::divider())
-        .child(design::section_header("Metadados", Some(doc.name.clone())))
+        .child(design::section_header("Metadata", Some(doc.name.clone())))
         .child(design::field_row(
             "sidecar",
             format!("frames {} · fps {}", meta.frames, meta.fps),
             design::TEXT,
         ))
-        .child(design::field_row("pivô", pivot, design::TEXT))
+        .child(design::field_row("pivot", pivot, design::TEXT))
         .child(design::field_row("hitbox", hitbox, design::TEXT))
         .child(design::field_row(
             "tags",
@@ -165,7 +174,7 @@ pub(super) fn inspector_panel(
             },
             design::TEXT,
         ))
-        .child(design::field_row("animações", animations, design::TEXT))
+        .child(design::field_row("animations", animations, design::TEXT))
         .child(design::field_row(
             "sockets/slices",
             format!("{} / {}", meta.sockets.len(), meta.slices.len()),
@@ -173,8 +182,8 @@ pub(super) fn inspector_panel(
         ))
         .child(design::divider())
         .child(design::section_header(
-            "Paleta do projeto",
-            Some(format!("{} entradas", used.len())),
+            "Project palette",
+            Some(format!("{} / 32", used.len())),
         ))
         .child(
             div()
@@ -185,6 +194,6 @@ pub(super) fn inspector_panel(
                 .children(palette_swatches),
         )
         .child(design::divider())
-        .child(design::section_header("Diagnósticos", None))
+        .child(design::section_header("Diagnostics", None))
         .child(diag)
 }

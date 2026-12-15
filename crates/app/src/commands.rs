@@ -33,8 +33,8 @@ pub fn execute(cli: Cli, root: PathBuf) -> i32 {
         return report_error(
             &EngineError::new(
                 "E110",
-                "--frames com lista só é válido com filmstrip",
-                "use --frames N para run/screenshot ou engine filmstrip --frames 0,10",
+                "--frames with a list is only valid for filmstrip",
+                "use --frames N for run/screenshot or engine filmstrip --frames 0,10",
             ),
             fmt.as_ref(),
         );
@@ -43,8 +43,8 @@ pub fn execute(cli: Cli, root: PathBuf) -> i32 {
         return report_error(
             &EngineError::new(
                 "E110",
-                "--frame só é válido com ascii",
-                "use engine ascii --frame N ou --frames N",
+                "--frame is only valid with ascii",
+                "use engine ascii --frame N or --frames N",
             ),
             fmt.as_ref(),
         );
@@ -63,8 +63,8 @@ pub fn execute(cli: Cli, root: PathBuf) -> i32 {
         return report_error(
             &EngineError::new(
                 "E110",
-                "--overlay só é válido com run, screenshot, filmstrip, ascii, live ou record",
-                "use engine screenshot --overlay ou remova --overlay",
+                "--overlay is only valid with run, screenshot, filmstrip, ascii, live or record",
+                "use engine screenshot --overlay or remove --overlay",
             ),
             fmt.as_ref(),
         );
@@ -73,8 +73,8 @@ pub fn execute(cli: Cli, root: PathBuf) -> i32 {
         return report_error(
             &EngineError::new(
                 "E145",
-                "--sound só é válido com live",
-                "use engine live --sound ou remova --sound",
+                "--sound is only valid with live",
+                "use engine live --sound or remove --sound",
             ),
             fmt.as_ref(),
         );
@@ -83,8 +83,8 @@ pub fn execute(cli: Cli, root: PathBuf) -> i32 {
         return report_error(
             &EngineError::new(
                 "E142",
-                "--since last só é válido com state ou log",
-                "use engine state --since last ou engine log --since last",
+                "--since last is only valid with state or log",
+                "use engine state --since last or engine log --since last",
             ),
             fmt.as_ref(),
         );
@@ -93,7 +93,7 @@ pub fn execute(cli: Cli, root: PathBuf) -> i32 {
         return report_error(
             &EngineError::new(
                 "E145",
-                "--theme/--calm só são válidos com live",
+                "--theme/--calm are only valid with live",
                 "use engine live --theme neon --calm",
             ),
             fmt.as_ref(),
@@ -103,7 +103,7 @@ pub fn execute(cli: Cli, root: PathBuf) -> i32 {
         return report_error(
             &EngineError::new(
                 "E122",
-                "--expect só é válido com test ou cycle",
+                "--expect is only valid with test or cycle",
                 "use engine test --expect \"player.pos.x==5 @frame 120\"",
             ),
             fmt.as_ref(),
@@ -137,15 +137,15 @@ fn window_mode(cli: Cli, root: &Path) -> Result<i32, EngineError> {
     if !matches!(cli.command, Command::Run) {
         return Err(EngineError::new(
             "E105",
-            "--window só é válido com run",
-            "use engine run --window (a janela roda até fechar)",
+            "--window is only valid with run",
+            "use engine run --window (the window runs until closed)",
         ));
     }
     if cli.log {
         return Err(EngineError::new(
             "E107",
-            "log em modo janela ainda não é suportado",
-            "rode engine run --log no modo headless ou remova --log",
+            "logging in window mode is not supported yet",
+            "run engine run --log headless or remove --log",
         ));
     }
     #[cfg(feature = "desktop")]
@@ -171,8 +171,8 @@ fn window_mode(cli: Cli, root: &Path) -> Result<i32, EngineError> {
         let _ = (cli, root);
         Err(EngineError::new(
             "E105",
-            "engine compilado sem backend de janela",
-            "rode cargo run -p app --features desktop -- run --window",
+            "engine built without the window backend",
+            "run cargo run -p app --features desktop -- run --window",
         ))
     }
 }

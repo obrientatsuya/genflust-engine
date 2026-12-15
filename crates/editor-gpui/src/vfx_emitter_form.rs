@@ -1,5 +1,4 @@
-//! Formulário do emissor (ENG-08-01-S01): vida, velocidade, gravidade, forma,
-//! rotação, burst/contínuo e limites visíveis; validação única do VfxSession.
+//! Emitter card: shape, count, burst/continuous/loop and emission controls.
 use gpui::{Context, IntoElement, ParentElement, Styled, div, rgb};
 use juice::{EmitterSpec, Shape};
 
@@ -7,6 +6,7 @@ use super::design;
 use super::vfx_emitter_limits::{emission_row, limits_form};
 use super::vfx_inspector::action_btn;
 use super::vfx_view::VfxView;
+
 pub(super) fn emitter_form(
     index: usize,
     emitter: &EmitterSpec,
@@ -29,26 +29,40 @@ pub(super) fn emitter_form(
     div()
         .flex()
         .flex_col()
-        .gap_1()
+        .gap_2()
         .p_2()
-        .rounded_md()
+        .rounded_lg()
         .bg(rgb(design::SURFACE))
         .border_1()
-        .border_color(rgb(design::BORDER))
+        .border_color(rgb(design::BORDER_STRONG))
         .child(
             div()
                 .flex()
                 .flex_row()
                 .items_center()
                 .justify_between()
-                .child(div().text_xs().text_color(rgb(design::TEXT)).child(format!(
-                    "#{index} {}{}",
-                    shape.label(),
-                    if continuous { " contínuo" } else { " burst" }
-                )))
+                .child(
+                    div()
+                        .flex()
+                        .flex_row()
+                        .items_center()
+                        .gap_2()
+                        .child(design::status_dot(design::PINK))
+                        .child(
+                            div()
+                                .text_xs()
+                                .font_weight(gpui::FontWeight::BOLD)
+                                .text_color(rgb(design::TEXT))
+                                .child(format!(
+                                    "#{index} {}{}",
+                                    shape.label(),
+                                    if continuous { " continuous" } else { " burst" }
+                                )),
+                        ),
+                )
                 .child(action_btn(
                     ("emitter-rm", index),
-                    "remover",
+                    "remove",
                     design::ButtonKind::Ghost,
                     cx,
                     move |this| {
@@ -65,7 +79,7 @@ pub(super) fn emitter_form(
                 .gap_1()
                 .child(action_btn(
                     ("emitter-shape", index),
-                    "forma ▸",
+                    "shape ▸",
                     design::ButtonKind::Secondary,
                     cx,
                     move |this| {
@@ -121,7 +135,7 @@ pub(super) fn emitter_form(
                 ))
                 .child(action_btn(
                     ("emitter-cont", index),
-                    "contínuo",
+                    "continuous",
                     if continuous {
                         design::ButtonKind::Primary
                     } else {
@@ -162,6 +176,6 @@ pub(super) fn emitter_form(
                     },
                 )),
         )
-        .child(emission_row(index, delay, cx))
+        .child(emission_row(index, rate, duration, delay, cx))
         .child(limits_form(index, life, speed, gravity, rotation, spin, cx))
 }

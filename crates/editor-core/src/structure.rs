@@ -14,7 +14,7 @@ impl EditSession {
     pub fn add_layer(&mut self, name: &str) -> Result<usize, EngineError> {
         self.validate_new_layer_name(name)?;
         let layer_name = name.to_string();
-        self.edit("adicionar camada", move |s| {
+        self.edit("add layer", move |s| {
             let len = (s.width() as usize) * (s.height() as usize);
             let at = (s.active_layer + 1).min(s.layers.len());
             s.layers.insert(
@@ -35,17 +35,17 @@ impl EditSession {
     pub fn remove_layer(&mut self, index: usize) -> Result<(), EngineError> {
         if index >= self.layers.len() {
             return Err(idx_err(
-                format!("camada {index} não existe"),
-                "use um índice de 0..layers-1",
+                format!("layer {index} does not exist"),
+                "use an index in 0..layers-1",
             ));
         }
         if self.layers.len() <= 1 {
             return Err(idx_err(
-                "não é possível remover a última camada".into(),
-                "mantenha ao menos uma camada no documento",
+                "cannot remove the last layer".into(),
+                "keep at least one layer in the document",
             ));
         }
-        self.edit("remover camada", move |s| {
+        self.edit("remove layer", move |s| {
             let old_active = s.active_layer;
             s.layers.remove(index);
             for frame in &mut s.frames {
@@ -66,16 +66,16 @@ impl EditSession {
         if from >= self.layers.len() || to >= self.layers.len() {
             return Err(idx_err(
                 format!(
-                    "índice de camada fora de 0..{}",
+                    "layer index outside 0..{}",
                     self.layers.len().saturating_sub(1)
                 ),
-                "use índices válidos de camada",
+                "use valid layer indices",
             ));
         }
         if from == to {
             return Ok(());
         }
-        self.edit("reordenar camadas", move |s| {
+        self.edit("reorder layers", move |s| {
             let layer = s.layers.remove(from);
             s.layers.insert(to, layer);
             for frame in &mut s.frames {
@@ -90,11 +90,11 @@ impl EditSession {
     pub fn set_layer_visible(&mut self, index: usize, visible: bool) -> Result<(), EngineError> {
         if index >= self.layers.len() {
             return Err(idx_err(
-                format!("camada {index} não existe"),
-                "use um índice de 0..layers-1",
+                format!("layer {index} does not exist"),
+                "use an index in 0..layers-1",
             ));
         }
-        self.edit("visibilidade da camada", move |s| {
+        self.edit("layer visibility", move |s| {
             s.layers[index].visible = visible;
             Ok(())
         })

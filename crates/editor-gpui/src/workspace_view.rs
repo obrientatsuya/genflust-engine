@@ -1,5 +1,5 @@
-//! Painel Workspace (Linear-like): lista densa de assets/layers/frames com
-//! contagem precisa, seleção clara e estado vazio com próxima ação (RCD).
+//! Workspace rail: dense asset/layer/frame/file lists with clear selection
+//! and an actionable empty state.
 use editor_core::ShellState;
 use gpui::{Context, IntoElement, ParentElement, Styled, div, prelude::*, px, rgb};
 
@@ -18,21 +18,21 @@ pub(super) fn workspace_panel(
         .p_3()
         .gap_3()
         .bg(rgb(design::PANEL))
-        .border_1()
+        .border_r_1()
         .border_color(rgb(design::BORDER))
         .text_sm();
     panel = panel.child(design::section_header(
-        "Projeto",
+        "Project",
         Some(format!(
-            "{} assets · {} cenas",
+            "{} assets · {} scenes",
             shell.workspace.sprites.len(),
             shell.workspace.scenes.len()
         )),
     ));
     if shell.workspace.sprites.is_empty() {
         panel = panel.child(design::empty_state(
-            "Nenhum sprite em assets/",
-            "Crie assets/<nome>.png ou rode engine art todo <nome>",
+            "No sprites in assets/",
+            "Create assets/<name>.png or run engine art todo <name>",
         ));
     } else {
         for (index, name) in shell.workspace.sprites.iter().enumerate() {
@@ -45,6 +45,7 @@ pub(super) fn workspace_panel(
                     .flex_row()
                     .items_center()
                     .gap_2()
+                    .w_full()
                     .px_2()
                     .py_1()
                     .rounded_md()
@@ -52,8 +53,15 @@ pub(super) fn workspace_panel(
                     .bg(rgb(if selected {
                         design::ELEVATED
                     } else {
-                        design::PANEL
+                        design::SURFACE
                     }))
+                    .border_1()
+                    .border_color(rgb(if selected {
+                        design::ACCENT
+                    } else {
+                        design::BORDER
+                    }))
+                    .hover(|style| style.bg(rgb(design::HOVER)))
                     .text_color(rgb(if selected {
                         design::TEXT
                     } else {
@@ -65,33 +73,34 @@ pub(super) fn workspace_panel(
                         }
                         cx.notify();
                     }))
-                    .child(div().w(px(6.)).h(px(6.)).rounded_sm().bg(rgb(if selected {
-                        design::ACCENT
+                    .child(design::status_dot(if selected {
+                        design::PINK
                     } else {
                         design::TEXT_FAINT
-                    })))
+                    }))
                     .child(name.clone()),
             );
         }
     }
-    panel = panel.child(div().h(px(1.)).w_full().bg(rgb(design::BORDER)));
+    panel = panel.child(design::divider());
     panel = panel.child(super::edit_view::layers_and_frames(shell, cx));
-    panel = panel.child(div().h(px(1.)).w_full().bg(rgb(design::BORDER)));
+    panel = panel.child(design::divider());
     let files = shell.workspace.files.iter().take(12).map(|file| {
         div()
             .text_xs()
             .text_color(rgb(design::TEXT_FAINT))
             .child(file.clone())
     });
-    panel.child(
+    panel = panel.child(
         div()
             .flex()
             .flex_col()
             .gap_1()
             .child(design::section_header(
-                "Arquivos",
-                Some(format!("{} no projeto", shell.workspace.files.len())),
+                "Files",
+                Some(format!("{} in project", shell.workspace.files.len())),
             ))
             .children(files),
-    )
+    );
+    panel
 }

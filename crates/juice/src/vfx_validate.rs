@@ -57,12 +57,12 @@ impl VfxDoc {
     pub fn validate(&self) -> Result<(), EngineError> {
         if self.schema != VFX_SCHEMA {
             return Err(vfx_err(format!(
-                "schema {} incompatível (atual {VFX_SCHEMA})",
+                "schema {} incompatible (current {VFX_SCHEMA})",
                 self.schema
             )));
         }
         if !valid_name(&self.name) {
-            return Err(vfx_err(format!("nome de efeito inválido: {:?}", self.name)));
+            return Err(vfx_err(format!("invalid effect name: {:?}", self.name)));
         }
         if self.emitters.is_empty()
             && self.screen.is_none()
@@ -70,12 +70,12 @@ impl VfxDoc {
             && self.tween.is_none()
         {
             return Err(vfx_err(
-                "efeito vazio: adicione emitter, screen, sound ou tween",
+                "empty effect: add an emitter, screen, sound or tween",
             ));
         }
         if self.emitters.len() > MAX_EMITTERS {
             return Err(vfx_err(format!(
-                "no máximo {MAX_EMITTERS} emissores por efeito"
+                "at most {MAX_EMITTERS} emitters per effect"
             )));
         }
         for (index, emitter) in self.emitters.iter().enumerate() {
@@ -86,7 +86,7 @@ impl VfxDoc {
         }
         for sound in &self.sounds {
             if !valid_name(&sound.name) {
-                return Err(vfx_err(format!("nome de som inválido: {:?}", sound.name)));
+                return Err(vfx_err(format!("invalid sound name: {:?}", sound.name)));
             }
             finite_range("sound.volume", sound.volume, 0.0, 1.0)?;
             finite_range("sound.delay", sound.delay, 0.0, 10.0)?;
@@ -102,7 +102,7 @@ impl VfxDoc {
             || self.gradient.colors.iter().any(|&c| c >= 32)
         {
             return Err(vfx_err(
-                "gradient.colors precisa de 1..=8 índices de paleta (0..31)",
+                "gradient.colors needs 1..=8 palette indices (0..31)",
             ));
         }
         Ok(())
@@ -113,13 +113,13 @@ pub fn validate_emitter(emitter: &EmitterSpec, index: usize) -> Result<(), Engin
     let p = |field: &str| format!("emitter[{index}].{field}");
     if !emitter.burst && !emitter.continuous {
         return Err(vfx_err(format!(
-            "{}: ative burst e/ou continuous",
+            "{}: enable burst and/or continuous",
             p("burst")
         )));
     }
     if emitter.burst && (emitter.count == 0 || emitter.count > MAX_COUNT) {
         return Err(vfx_err(format!(
-            "{} deve estar em 1..={MAX_COUNT}",
+            "{} must be in 1..={MAX_COUNT}",
             p("count")
         )));
     }
@@ -149,7 +149,7 @@ pub fn validate_emitter(emitter: &EmitterSpec, index: usize) -> Result<(), Engin
     if let Some(texture) = &emitter.texture
         && !valid_name(texture)
     {
-        return Err(vfx_err(format!("{} inválido: {texture:?}", p("texture"))));
+        return Err(vfx_err(format!("{} invalid: {texture:?}", p("texture"))));
     }
     Ok(())
 }
@@ -167,7 +167,7 @@ pub fn validate_screen(screen: &ScreenSpec) -> Result<(), EngineError> {
         && domain != screen.kind.domain()
     {
         return Err(vfx_err(format!(
-            "screen.domain {} incompatível com {} ({} é {})",
+            "screen.domain {} incompatible with {} ({} -> {})",
             domain.label(),
             screen.kind.label(),
             screen.kind.label(),
@@ -177,7 +177,7 @@ pub fn validate_screen(screen: &ScreenSpec) -> Result<(), EngineError> {
     if let Some(color) = screen.color
         && color >= 32
     {
-        return Err(vfx_err("screen.color deve ser índice 0..31"));
+        return Err(vfx_err("screen.color must be an index 0..31"));
     }
     if let Some(curve) = &screen.curve {
         curve.validate("screen", 0.0, 1.0)?;
@@ -188,19 +188,19 @@ pub fn validate_screen(screen: &ScreenSpec) -> Result<(), EngineError> {
 pub fn validate_tween(tween: &TweenSpec) -> Result<(), EngineError> {
     if !ALLOWED_TWEEN_PROPERTIES.contains(&tween.property.as_str()) {
         return Err(vfx_err(format!(
-            "tween.property inválida: {:?}; use {}",
+            "invalid tween.property: {:?}; use {}",
             tween.property,
             ALLOWED_TWEEN_PROPERTIES.join("|")
         )));
     }
     if !tween.to.is_finite() {
-        return Err(vfx_err("tween.to precisa ser finito"));
+        return Err(vfx_err("tween.to must be finite"));
     }
     finite_range("tween.duration", tween.duration, 0.01, 10.0)?;
     finite_range("tween.delay", tween.delay, 0.0, 10.0)?;
     if !SUPPORTED_EASINGS.contains(&tween.ease.as_str()) {
         return Err(vfx_err(format!(
-            "tween.ease inválido: {:?}; use {}",
+            "invalid tween.ease: {:?}; use {}",
             tween.ease,
             SUPPORTED_EASINGS.join("|")
         )));
@@ -217,7 +217,7 @@ pub fn valid_name(name: &str) -> bool {
 
 fn finite_range(field: &str, value: f32, min: f32, max: f32) -> Result<(), EngineError> {
     if !value.is_finite() || value < min || value > max {
-        return Err(vfx_err(format!("{field}={value} fora de {min}..={max}")));
+        return Err(vfx_err(format!("{field}={value} outside {min}..={max}")));
     }
     Ok(())
 }
@@ -225,7 +225,7 @@ fn finite_range(field: &str, value: f32, min: f32, max: f32) -> Result<(), Engin
 pub fn vfx_err(msg: impl Into<String>) -> EngineError {
     EngineError::new(
         "E160",
-        format!("VFX inválido: {}", msg.into()),
-        "corrija o campo/faixa no vfx/<nome>.toml ou no editor e rode engine check",
+        format!("Invalid VFX: {}", msg.into()),
+        "fix the field/range in vfx/<name>.toml or in the editor and run engine check",
     )
 }

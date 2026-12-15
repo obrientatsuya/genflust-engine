@@ -19,12 +19,12 @@ impl EditSession {
             let (w, h) = (self.width() as f32, self.height() as f32);
             if !x.is_finite() || !y.is_finite() || x < 0.0 || y < 0.0 || x > w || y > h {
                 return Err(meta_edit_err(
-                    format!("pivô fora do sprite: ({x},{y}) em {w}x{h}"),
-                    "use coordenadas finitas dentro do tamanho do sprite",
+                    format!("pivot outside sprite: ({x},{y}) in {w}x{h}"),
+                    "use finite coordinates inside the sprite size",
                 ));
             }
         }
-        self.edit("editar pivô", move |s| {
+        self.edit("edit pivot", move |s| {
             s.doc.meta.pivot = pivot;
             Ok(())
         })
@@ -42,12 +42,12 @@ impl EditSession {
                 && y + h <= sh;
             if !valid {
                 return Err(meta_edit_err(
-                    format!("hitbox inválida: [{x},{y},{w},{h}] em {sw}x{sh}"),
-                    "use x,y >= 0, w,h > 0 e x+w <= largura, y+h <= altura",
+                    format!("invalid hitbox: [{x},{y},{w},{h}] in {sw}x{sh}"),
+                    "use x,y >= 0, w,h > 0 and x+w <= width, y+h <= height",
                 ));
             }
         }
-        self.edit("editar hitbox", move |s| {
+        self.edit("edit hitbox", move |s| {
             s.doc.meta.hitbox = hitbox;
             Ok(())
         })
@@ -57,12 +57,12 @@ impl EditSession {
         self.validate_socket(name, x, y)?;
         if self.doc.meta.sockets.iter().any(|s| s.name == name) {
             return Err(meta_edit_err(
-                format!("socket duplicado: {name}"),
-                "escolha outro nome ou edite o socket existente",
+                format!("duplicate socket: {name}"),
+                "choose another name or edit the existing socket",
             ));
         }
         let owned = name.to_string();
-        self.edit("adicionar socket", move |s| {
+        self.edit("add socket", move |s| {
             s.doc.meta.sockets.push(Socket { name: owned, x, y });
             Ok(())
         })
@@ -78,11 +78,11 @@ impl EditSession {
             .position(|s| s.name == name)
             .ok_or_else(|| {
                 meta_edit_err(
-                    format!("socket não encontrado: {name}"),
-                    "adicione o socket antes de editar",
+                    format!("socket not found: {name}"),
+                    "add the socket before editing",
                 )
             })?;
-        self.edit("editar socket", move |s| {
+        self.edit("edit socket", move |s| {
             s.doc.meta.sockets[index].x = x;
             s.doc.meta.sockets[index].y = y;
             Ok(())
@@ -93,17 +93,17 @@ impl EditSession {
     pub fn remove_socket(&mut self, name: &str) -> Result<(), EngineError> {
         let Some(index) = self.doc.meta.sockets.iter().position(|s| s.name == name) else {
             return Err(meta_edit_err(
-                format!("socket não encontrado: {name}"),
-                "use um socket existente",
+                format!("socket not found: {name}"),
+                "use an existing socket",
             ));
         };
         if let Some((file, line)) = self.socket_usage(name) {
             return Err(meta_edit_err(
-                format!("socket '{name}' em uso em {file}:{line}; remova a referência primeiro"),
-                "troque o socket no attach/cena ou mantenha o socket no asset",
+                format!("socket '{name}' in use at {file}:{line}; remove the reference first"),
+                "change the socket in attach/scene or keep it in the asset",
             ));
         }
-        self.edit("remover socket", move |s| {
+        self.edit("remove socket", move |s| {
             s.doc.meta.sockets.remove(index);
             Ok(())
         })
@@ -163,14 +163,14 @@ impl EditSession {
     ) -> Result<(), EngineError> {
         if !assets::valid_name(name) || name.is_empty() {
             return Err(meta_edit_err(
-                format!("nome de slice inválido: {name:?}"),
-                "use lower_snake_case sem espaços",
+                format!("invalid slice name: {name:?}"),
+                "use lower_snake_case without spaces",
             ));
         }
         if self.doc.meta.slices.iter().any(|s| s.name == name) {
             return Err(meta_edit_err(
-                format!("slice duplicado: {name}"),
-                "escolha outro nome ou edite o slice existente",
+                format!("duplicate slice: {name}"),
+                "choose another name or edit the existing slice",
             ));
         }
         let slice = Slice {
@@ -182,8 +182,8 @@ impl EditSession {
             margin,
         };
         validate_slice(&slice, self.width(), self.height())
-            .map_err(|e| meta_edit_err(e.msg, "ajuste x/y/w/h/margens ao sprite"))?;
-        self.edit("adicionar slice", move |s| {
+            .map_err(|e| meta_edit_err(e.msg, "fit x/y/w/h/margins to the sprite"))?;
+        self.edit("add slice", move |s| {
             s.doc.meta.slices.push(slice);
             Ok(())
         })
@@ -197,16 +197,13 @@ impl EditSession {
             .iter()
             .position(|s| s.name == name)
             .ok_or_else(|| {
-                meta_edit_err(
-                    format!("slice não encontrado: {name}"),
-                    "use um slice existente",
-                )
+                meta_edit_err(format!("slice not found: {name}"), "use an existing slice")
             })?;
         let mut candidate = self.doc.meta.slices[index].clone();
         candidate.margin = margin;
         validate_slice(&candidate, self.width(), self.height())
             .map_err(|e| meta_edit_err(e.msg, "margens left+right <= w e top+bottom <= h"))?;
-        self.edit("editar margens do slice", move |s| {
+        self.edit("edit slice margins", move |s| {
             s.doc.meta.slices[index].margin = margin;
             Ok(())
         })
@@ -220,12 +217,9 @@ impl EditSession {
             .iter()
             .position(|s| s.name == name)
             .ok_or_else(|| {
-                meta_edit_err(
-                    format!("slice não encontrado: {name}"),
-                    "use um slice existente",
-                )
+                meta_edit_err(format!("slice not found: {name}"), "use an existing slice")
             })?;
-        self.edit("remover slice", move |s| {
+        self.edit("remove slice", move |s| {
             s.doc.meta.slices.remove(index);
             Ok(())
         })
@@ -250,7 +244,7 @@ impl EditSession {
             first_index,
         };
         let grid = tileset_grid(&meta, self.width(), self.height())?;
-        self.edit("editar tileset", move |s| {
+        self.edit("edit tileset", move |s| {
             s.doc.meta.tileset = Some(meta);
             Ok(())
         })?;
@@ -262,7 +256,7 @@ impl EditSession {
             EngineError::new(
                 "E153",
                 e.msg,
-                "corrija o metadado no editor antes de salvar",
+                "fix the metadata in the editor before saving",
             )
         })?;
         if let Some([x, y, w, h]) = self.doc.meta.hitbox {
@@ -270,7 +264,7 @@ impl EditSession {
             if x < 0.0 || y < 0.0 || w <= 0.0 || h <= 0.0 || x + w > sw || y + h > sh {
                 return Err(meta_edit_err(
                     format!("hitbox fora do sprite: [{x},{y},{w},{h}]"),
-                    "ajuste hitbox aos limites do sprite",
+                    "fit hitbox within sprite bounds",
                 ));
             }
         }
@@ -280,15 +274,15 @@ impl EditSession {
     fn validate_socket(&self, name: &str, x: f32, y: f32) -> Result<(), EngineError> {
         if !assets::valid_name(name) || name.is_empty() {
             return Err(meta_edit_err(
-                format!("nome de socket inválido: {name:?}"),
-                "use lower_snake_case sem espaços",
+                format!("invalid socket name: {name:?}"),
+                "use lower_snake_case without spaces",
             ));
         }
         let (w, h) = (self.width() as f32, self.height() as f32);
         if !x.is_finite() || !y.is_finite() || x < 0.0 || y < 0.0 || x > w || y > h {
             return Err(meta_edit_err(
-                format!("socket fora do sprite: ({x},{y}) em {w}x{h}"),
-                "use coordenadas dentro do sprite",
+                format!("socket outside sprite: ({x},{y}) in {w}x{h}"),
+                "use coordinates inside the sprite",
             ));
         }
         Ok(())

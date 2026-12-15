@@ -56,8 +56,8 @@ impl CanvasKeymap {
         if key.is_empty() || key.contains(' ') {
             return Err(EngineError::new(
                 "E152",
-                "atalho de canvas inválido",
-                "use uma tecla sem espaço, ex.: g, f, left, ctrl-z",
+                "invalid canvas shortcut",
+                "use a key without space, e.g. g, f, left, ctrl-z",
             ));
         }
         if let Some((other, _)) = self
@@ -67,8 +67,8 @@ impl CanvasKeymap {
         {
             return Err(EngineError::new(
                 "E152",
-                format!("atalho '{key}' já pertence a {}", other.label()),
-                "escolha outra tecla ou remova o atalho conflitante",
+                format!("shortcut '{key}' already belongs to {}", other.label()),
+                "pick another key or remove the conflicting shortcut",
             ));
         }
         self.bindings.insert(action, key);

@@ -24,11 +24,11 @@ fn parse_frame_list(value: &str) -> Result<Vec<u64>, String> {
         let frame = part
             .trim()
             .parse::<u64>()
-            .map_err(|_| format!("frame inválido: {part}"))?;
+            .map_err(|_| format!("invalid frame: {part}"))?;
         frames.push(frame);
     }
     if frames.is_empty() {
-        return Err("lista de frames vazia".to_string());
+        return Err("empty frame list".to_string());
     }
     Ok(frames)
 }
@@ -117,7 +117,7 @@ fn next_value(
     what: &str,
 ) -> Result<String, ExitCode> {
     args.next()
-        .ok_or_else(|| usage_error(&format!("{flag} exige {what}")))
+        .ok_or_else(|| usage_error(&format!("{flag} requires {what}")))
 }
 
 pub(crate) fn parse_flag(
@@ -139,40 +139,40 @@ pub(crate) fn parse_flag(
             let v = next_value(args, "--fps", "1..60")?;
             raw.fps = match v.parse::<u32>() {
                 Ok(n) if (1..=60).contains(&n) => n,
-                _ => return Err(usage_error(&format!("--fps inválido: {v} (use 1..60)"))),
+                _ => return Err(usage_error(&format!("invalid --fps: {v} (use 1..60)"))),
             };
         }
         "--scale" => {
             let v = next_value(args, "--scale", "1..8")?;
             raw.scale = match v.parse::<u32>() {
                 Ok(n) if (1..=8).contains(&n) => n,
-                _ => return Err(usage_error(&format!("--scale inválido: {v} (use 1..8)"))),
+                _ => return Err(usage_error(&format!("invalid --scale: {v} (use 1..8)"))),
             };
         }
         "--budget" => {
-            let v = next_value(args, "--budget", "um número de tokens")?;
+            let v = next_value(args, "--budget", "a token count")?;
             raw.budget = match v.parse::<usize>() {
                 Ok(n) if n > 0 => n,
-                _ => return Err(usage_error(&format!("--budget inválido: {v}"))),
+                _ => return Err(usage_error(&format!("invalid --budget: {v}"))),
             };
             raw.budget_set = true;
         }
         "--since" => {
             let v = next_value(args, "--since", "last")?;
             if v != "last" {
-                return Err(usage_error(&format!("--since inválido: {v} (use last)")));
+                return Err(usage_error(&format!("invalid --since: {v} (use last)")));
             }
             raw.since = true;
         }
         "--page" => {
-            let v = next_value(args, "--page", "um número de página")?;
+            let v = next_value(args, "--page", "a page number")?;
             raw.page = match v.parse::<usize>() {
                 Ok(n) if n > 0 => n,
-                _ => return Err(usage_error(&format!("--page inválido: {v}"))),
+                _ => return Err(usage_error(&format!("invalid --page: {v}"))),
             };
         }
-        "--theme" => raw.theme = Some(next_value(args, "--theme", "um tema")?),
-        "--template" => raw.template = Some(next_value(args, "--template", "um template")?),
+        "--theme" => raw.theme = Some(next_value(args, "--theme", "a theme")?),
+        "--template" => raw.template = Some(next_value(args, "--template", "a template")?),
         "--log" => raw.log = true,
         "--record" => raw.record = true,
         "--overlay" => raw.overlay = true,
@@ -180,64 +180,60 @@ pub(crate) fn parse_flag(
         "--stats" => raw.stats = true,
         "--expect" => raw
             .expect
-            .push(next_value(args, "--expect", "uma expressão")?),
+            .push(next_value(args, "--expect", "an expression")?),
         "--select" => {
-            let v = next_value(args, "--select", "um id de entidade")?;
+            let v = next_value(args, "--select", "an entity id")?;
             raw.select = Some(
                 v.parse()
-                    .map_err(|_| usage_error(&format!("--select inválido: {v}")))?,
+                    .map_err(|_| usage_error(&format!("invalid --select: {v}")))?,
             );
         }
         "--filter" => {
-            raw.filter = Some(next_value(
-                args,
-                "--filter",
-                "um valor (tag:x|name:y|id:N)",
-            )?)
+            raw.filter = Some(next_value(args, "--filter", "a value (tag:x|name:y|id:N)")?)
         }
         "--vsync" => {
             let v = next_value(args, "--vsync", "on|off")?;
             raw.vsync = match v.as_str() {
                 "on" => true,
                 "off" => false,
-                other => return Err(usage_error(&format!("--vsync inválido: {other}"))),
+                other => return Err(usage_error(&format!("invalid --vsync: {other}"))),
             };
         }
         "--format" => {
-            let v = next_value(args, "--format", "um valor")?;
+            let v = next_value(args, "--format", "a value")?;
             raw.format = match v.as_str() {
                 "toon" | "json" | "text" => v,
-                other => return Err(usage_error(&format!("--format inválido: {other}"))),
+                other => return Err(usage_error(&format!("invalid --format: {other}"))),
             };
         }
         "--emit" => {
             let v = next_value(args, "--emit", "api|d.luau|editor|docs")?;
             raw.emit = match v.as_str() {
                 "api" | "d.luau" | "editor" | "docs" => Some(v),
-                other => return Err(usage_error(&format!("--emit inválido: {other}"))),
+                other => return Err(usage_error(&format!("invalid --emit: {other}"))),
             };
         }
         "--seed" => {
-            let v = next_value(args, "--seed", "um valor")?;
+            let v = next_value(args, "--seed", "a value")?;
             raw.seed = v
                 .parse()
-                .map_err(|_| usage_error(&format!("--seed inválido: {v}")))?;
+                .map_err(|_| usage_error(&format!("invalid --seed: {v}")))?;
             raw.seed_set = true;
         }
         "--timeout" => {
-            let v = next_value(args, "--timeout", "milissegundos")?;
+            let v = next_value(args, "--timeout", "milliseconds")?;
             raw.timeout_ms = Some(
                 v.parse()
-                    .map_err(|_| usage_error(&format!("--timeout inválido: {v}")))?,
+                    .map_err(|_| usage_error(&format!("invalid --timeout: {v}")))?,
             );
         }
         "--frames" => {
-            let v = next_value(args, "--frames", "um valor")?;
+            let v = next_value(args, "--frames", "a value")?;
             let as_list = v.contains(',') || command.as_deref() == Some("filmstrip");
             if as_list {
                 raw.frame_list = Some(
                     parse_frame_list(&v)
-                        .map_err(|e| usage_error(&format!("--frames inválido: {e}")))?,
+                        .map_err(|e| usage_error(&format!("invalid --frames: {v}: {e}")))?,
                 );
                 raw.frames_set = true;
             } else {
@@ -246,23 +242,23 @@ pub(crate) fn parse_flag(
                         raw.frames = n;
                         raw.frames_set = true;
                     }
-                    _ => return Err(usage_error(&format!("--frames inválido: {v}"))),
+                    _ => return Err(usage_error(&format!("invalid --frames: {v}"))),
                 }
             }
         }
         "--frame" => {
-            let v = next_value(args, "--frame", "um valor")?;
+            let v = next_value(args, "--frame", "a value")?;
             raw.frame = Some(
                 v.parse()
-                    .map_err(|_| usage_error(&format!("--frame inválido: {v}")))?,
+                    .map_err(|_| usage_error(&format!("invalid --frame: {v}")))?,
             );
         }
         "--out" => {
-            raw.out = PathBuf::from(next_value(args, "--out", "um valor")?);
+            raw.out = PathBuf::from(next_value(args, "--out", "a value")?);
             raw.out_set = true;
         }
         other if other.starts_with("--") => {
-            return Err(usage_error(&format!("flag desconhecida: {other}")));
+            return Err(usage_error(&format!("unknown flag: {other}")));
         }
         other => raw.positionals.push(other.to_string()),
     }

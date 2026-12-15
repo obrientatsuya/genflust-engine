@@ -1,9 +1,9 @@
-//! Inspetor de VFX (Zed-like property rail): formulários compactos para
-//! emissor, curvas/keyframes, gradiente, tela, tween/easing e som. Toda edição
-//! passa pela validação única do `VfxSession` (E160) e entra no histórico.
+//! VFX inspector: emitters, life curves/keyframes and palette-only gradient.
+//! Every edit goes through `VfxSession` validation (E160) and history.
 use editor_core::CurveProperty;
 use gpui::{
-    Context, Div, ElementId, IntoElement, ParentElement, Stateful, Styled, div, prelude::*, px, rgb,
+    Context, Div, ElementId, FontWeight, IntoElement, ParentElement, Stateful, Styled, div,
+    prelude::*, px, rgb,
 };
 
 use super::design;
@@ -38,18 +38,18 @@ pub(super) fn inspector(view: &VfxView, cx: &mut Context<VfxView>) -> impl IntoE
         .gap_3()
         .overflow_y_scroll()
         .bg(rgb(design::PANEL))
-        .border_1()
+        .border_l_1()
         .border_color(rgb(design::BORDER))
         .text_sm();
 
-    // Emissores
+    // Emitters
     panel = panel.child(design::section_header(
-        "Emissor",
-        Some(format!("{} de 4", session.doc.emitters.len())),
+        "Emitter",
+        Some(format!("{} of 4", session.doc.emitters.len())),
     ));
     panel = panel.child(action_btn(
         "emitter-add",
-        "+ emissor",
+        "+ emitter",
         design::ButtonKind::Ghost,
         cx,
         |this| {
@@ -61,11 +61,11 @@ pub(super) fn inspector(view: &VfxView, cx: &mut Context<VfxView>) -> impl IntoE
         panel = panel.child(super::vfx_emitter_form::emitter_form(index, emitter, cx));
     }
 
-    // Curvas
+    // Life curves
     panel = panel.child(design::divider());
     panel = panel.child(design::section_header(
-        "Curvas de vida",
-        Some("0..1 normalizado".into()),
+        "Life curves",
+        Some("0..1 normalized".into()),
     ));
     panel = panel.child(
         div().flex().flex_row().gap_1().children(
@@ -111,7 +111,7 @@ pub(super) fn inspector(view: &VfxView, cx: &mut Context<VfxView>) -> impl IntoE
                     .text_xs()
                     .text_color(rgb(design::TEXT_FAINT))
                     .child(format!(
-                        "amostra min {min:.2} max {max:.2} · faixa {lo}..{hi} (clip no extremo)"
+                        "sample min {min:.2} max {max:.2} · range {lo}..{hi} (clip at extremes)"
                     ))
             }),
     );
@@ -124,90 +124,117 @@ pub(super) fn inspector(view: &VfxView, cx: &mut Context<VfxView>) -> impl IntoE
         panel = panel.child(
             div()
                 .flex()
-                .flex_row()
-                .items_center()
+                .flex_col()
                 .gap_1()
-                .px_1()
+                .w_full()
+                .p_1()
                 .rounded_md()
                 .bg(rgb(if selected {
                     design::ELEVATED
                 } else {
                     design::SURFACE
                 }))
+                .border_1()
+                .border_color(rgb(if selected {
+                    design::CYAN
+                } else {
+                    design::BORDER
+                }))
                 .child(
                     div()
-                        .text_xs()
-                        .text_color(rgb(design::TEXT))
-                        .child(format!("#{kindex} t={t:.2} v={v:.2}")),
+                        .flex()
+                        .flex_row()
+                        .items_center()
+                        .justify_between()
+                        .child(
+                            div()
+                                .text_xs()
+                                .font_weight(FontWeight::BOLD)
+                                .text_color(rgb(design::TEXT))
+                                .child(format!("#{kindex} t={t:.2} v={v:.2}")),
+                        )
+                        .child(action_btn(
+                            ("k-pick", kindex),
+                            "select",
+                            design::ButtonKind::Ghost,
+                            cx,
+                            move |this| this.selected_key = kindex,
+                        )),
                 )
-                .child(action_btn(
-                    ("k-pick", kindex),
-                    "•",
-                    design::ButtonKind::Ghost,
-                    cx,
-                    move |this| this.selected_key = kindex,
-                ))
-                .child(action_btn(
-                    ("k-tm", kindex),
-                    "t-",
-                    design::ButtonKind::Ghost,
-                    cx,
-                    move |this| {
-                        let r = this
-                            .session
-                            .move_curve_key(prop, kindex, (t - 0.05).max(0.0), v);
-                        this.attempt(r);
-                    },
-                ))
-                .child(action_btn(
-                    ("k-tp", kindex),
-                    "t+",
-                    design::ButtonKind::Ghost,
-                    cx,
-                    move |this| {
-                        let r = this
-                            .session
-                            .move_curve_key(prop, kindex, (t + 0.05).min(1.0), v);
-                        this.attempt(r);
-                    },
-                ))
-                .child(action_btn(
-                    ("k-vm", kindex),
-                    "v-",
-                    design::ButtonKind::Ghost,
-                    cx,
-                    move |this| {
-                        let r = this.session.move_curve_key(prop, kindex, t, v - 0.1);
-                        this.attempt(r);
-                    },
-                ))
-                .child(action_btn(
-                    ("k-vp", kindex),
-                    "v+",
-                    design::ButtonKind::Ghost,
-                    cx,
-                    move |this| {
-                        let r = this.session.move_curve_key(prop, kindex, t, v + 0.1);
-                        this.attempt(r);
-                    },
-                ))
-                .child(action_btn(
-                    ("k-rm", kindex),
-                    "rem",
-                    design::ButtonKind::Ghost,
-                    cx,
-                    move |this| {
-                        let r = this.session.remove_curve_key(prop, kindex);
-                        this.attempt(r);
-                    },
-                )),
+                .child(
+                    div()
+                        .flex()
+                        .flex_row()
+                        .flex_wrap()
+                        .gap_1()
+                        .child(action_btn(
+                            ("k-tm", kindex),
+                            "t-",
+                            design::ButtonKind::Ghost,
+                            cx,
+                            move |this| {
+                                let r = this.session.move_curve_key(
+                                    prop,
+                                    kindex,
+                                    (t - 0.05).max(0.0),
+                                    v,
+                                );
+                                this.attempt(r);
+                            },
+                        ))
+                        .child(action_btn(
+                            ("k-tp", kindex),
+                            "t+",
+                            design::ButtonKind::Ghost,
+                            cx,
+                            move |this| {
+                                let r = this.session.move_curve_key(
+                                    prop,
+                                    kindex,
+                                    (t + 0.05).min(1.0),
+                                    v,
+                                );
+                                this.attempt(r);
+                            },
+                        ))
+                        .child(action_btn(
+                            ("k-vm", kindex),
+                            "v-",
+                            design::ButtonKind::Ghost,
+                            cx,
+                            move |this| {
+                                let r = this.session.move_curve_key(prop, kindex, t, v - 0.1);
+                                this.attempt(r);
+                            },
+                        ))
+                        .child(action_btn(
+                            ("k-vp", kindex),
+                            "v+",
+                            design::ButtonKind::Ghost,
+                            cx,
+                            move |this| {
+                                let r = this.session.move_curve_key(prop, kindex, t, v + 0.1);
+                                this.attempt(r);
+                            },
+                        ))
+                        .child(action_btn(
+                            ("k-rm", kindex),
+                            "rm",
+                            design::ButtonKind::Ghost,
+                            cx,
+                            move |this| {
+                                let r = this.session.remove_curve_key(prop, kindex);
+                                this.attempt(r);
+                            },
+                        )),
+                ),
         );
     }
     let prop = view.selected_curve;
     let mid_value = session.curve(prop).sample(0.5);
     panel = panel.child(action_btn(
         "curve-add",
-        "+ chave em t=0.5",
+        "+ key at t=0.5",
         design::ButtonKind::Ghost,
         cx,
         move |this| {
@@ -216,71 +243,7 @@ pub(super) fn inspector(view: &VfxView, cx: &mut Context<VfxView>) -> impl IntoE
         },
     ));
 
-    // Gradiente
-    panel = panel.child(design::divider());
-    panel = panel.child(design::section_header(
-        "Gradiente (só paleta)",
-        Some("política step".into()),
-    ));
-    let swatches = session
-        .doc
-        .gradient
-        .colors
-        .iter()
-        .enumerate()
-        .map(|(i, color)| {
-            let c = *color;
-            let rgba = session.palette.rgba(c);
-            let rgbv = (u32::from(rgba.r) << 16) | (u32::from(rgba.g) << 8) | u32::from(rgba.b);
-            action_btn(
-                ("grad", i),
-                &format!("{i}:{c}"),
-                design::ButtonKind::Ghost,
-                cx,
-                move |this| {
-                    let next = (c + 1) % 32;
-                    let r = this.session.set_gradient_color(i, next);
-                    this.attempt(r);
-                },
-            )
-            .bg(rgb(rgbv))
-            .text_color(rgb(if c > 7 { design::BG } else { design::TEXT }))
-        });
-    panel = panel.child(
-        div()
-            .flex()
-            .flex_row()
-            .flex_wrap()
-            .gap_1()
-            .children(swatches),
-    );
-    panel = panel.child(
-        div()
-            .flex()
-            .flex_row()
-            .gap_1()
-            .child(action_btn(
-                "grad-add",
-                "+ cor",
-                design::ButtonKind::Ghost,
-                cx,
-                |this| {
-                    let r = this.session.add_gradient_color(1);
-                    this.attempt(r);
-                },
-            ))
-            .child(action_btn(
-                "grad-rm",
-                "- cor",
-                design::ButtonKind::Ghost,
-                cx,
-                |this| {
-                    let len = this.session.doc.gradient.colors.len();
-                    let r = this.session.remove_gradient_color(len.saturating_sub(1));
-                    this.attempt(r);
-                },
-            )),
-    );
+    panel = panel.child(super::vfx_gradient::gradient_section(view, cx));
     panel = panel.child(super::vfx_inspector_extra::extra_sections(view, cx));
     panel
 }

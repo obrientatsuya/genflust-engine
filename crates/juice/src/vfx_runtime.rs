@@ -27,10 +27,10 @@ impl Juice {
             return Err(EngineError::new(
                 "E161",
                 format!(
-                    "efeito '{}' declara [[sound]] mas a capacidade audio está ausente",
+                    "effect '{}' declares [[sound]] but audio support is unavailable",
                     effect.name
                 ),
-                "adicione features = [\"audio\"] no engine.toml ou remova [[sound]] do efeito",
+                "add features = [\"audio\"] to engine.toml or remove [[sound]] from the effect",
             ));
         }
         if self.active.len() >= MAX_ACTIVE_VFX {

@@ -20,8 +20,8 @@ pub(crate) fn run(
         "vfx" => edit_vfx(root, name.unwrap_or("")),
         other => Err(EngineError::new(
             "E150",
-            format!("alvo de editor inválido: {other}"),
-            "use engine edit sprite <nome> ou engine edit vfx <nome>",
+            format!("invalid editor target: {other}"),
+            "use engine edit sprite <name> or engine edit vfx <name>",
         )),
     }
 }
@@ -37,8 +37,8 @@ fn edit_sprite(root: &Path, name: &str) -> Result<i32, EngineError> {
     let _ = (root, name);
     Err(EngineError::new(
         "E150",
-        "engine compilado sem o editor (feature `editor`)",
-        "rode cargo run -p app --features editor -- edit sprite <nome>",
+        "engine built without the editor (feature `editor`)",
+        "run cargo run -p app --features editor -- edit sprite <name>",
     ))
 }
 
@@ -53,7 +53,7 @@ fn edit_vfx(root: &Path, name: &str) -> Result<i32, EngineError> {
     let _ = (root, name);
     Err(EngineError::new(
         "E150",
-        "engine compilado sem o editor (feature `editor`)",
-        "rode cargo run -p app --features editor -- edit vfx <nome>",
+        "engine built without the editor (feature `editor`)",
+        "run cargo run -p app --features editor -- edit vfx <name>",
     ))
 }

@@ -30,17 +30,17 @@ pub enum Tool {
 impl Tool {
     pub fn label(self) -> &'static str {
         match self {
-            Tool::Pencil => "Lápis",
-            Tool::Eraser => "Borracha",
-            Tool::Eyedropper => "Conta-gotas",
-            Tool::Line => "Linha",
-            Tool::Rect => "Retângulo",
-            Tool::RectFilled => "Retângulo cheio",
-            Tool::Ellipse => "Elipse",
-            Tool::EllipseFilled => "Elipse cheia",
-            Tool::Bucket => "Balde",
-            Tool::Select => "Seleção",
-            Tool::Move => "Mover",
+            Tool::Pencil => "Pencil",
+            Tool::Eraser => "Eraser",
+            Tool::Eyedropper => "Eyedropper",
+            Tool::Line => "Line",
+            Tool::Rect => "Rectangle",
+            Tool::RectFilled => "Rect fill",
+            Tool::Ellipse => "Ellipse",
+            Tool::EllipseFilled => "Ellipse fill",
+            Tool::Bucket => "Bucket",
+            Tool::Select => "Select",
+            Tool::Move => "Move",
         }
     }
 

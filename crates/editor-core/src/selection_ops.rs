@@ -11,7 +11,7 @@ impl EditSession {
                 let before = self.snapshot();
                 let base_pixels = self.active_pixels().to_vec();
                 self.pending = Some(PendingGesture {
-                    label: "seleção".into(),
+                    label: "selection".into(),
                     before,
                     tool: Tool::Select,
                     start: (x, y),
@@ -111,8 +111,8 @@ impl EditSession {
         let sel = self.selection.ok_or_else(|| {
             EngineError::new(
                 "E153",
-                "não há seleção para copiar",
-                "use a ferramenta seleção para marcar uma região primeiro",
+                "nothing selected to copy",
+                "use the select tool to mark a region first",
             )
         })?;
         let w = self.width();
@@ -124,8 +124,8 @@ impl EditSession {
                 if value >= 32 && value != TRANSPARENT {
                     return Err(EngineError::new(
                         "E153",
-                        format!("índice de paleta inválido na cópia: {value}"),
-                        "corrija a paleta/índices antes de copiar",
+                        format!("invalid palette index in copy: {value}"),
+                        "fix palette/indices before copying",
                     ));
                 }
                 pixels.push(value);
@@ -147,27 +147,27 @@ impl EditSession {
         if frame >= self.frames.len() {
             return Err(EngineError::new(
                 "E153",
-                format!("frame {frame} não existe"),
-                "adicione o frame antes de colar",
+                format!("frame {frame} does not exist"),
+                "add the frame before pasting",
             ));
         }
         let clip = self.clipboard.clone().ok_or_else(|| {
             EngineError::new(
                 "E153",
-                "clipboard vazio",
-                "selecione uma região e use copy_selection antes de colar",
+                "clipboard is empty",
+                "select a region and use copy_selection before pasting",
             )
         })?;
         if clip.palette_hash != Clipboard::palette_hash(&self.doc.palette) {
             return Err(EngineError::new(
                 "E153",
-                "paleta mudou desde a cópia; colagem cancelada",
-                "copie a região novamente com a paleta atual",
+                "palette changed since copy; paste cancelled",
+                "copy the region again with the current palette",
             ));
         }
         let width = self.width() as i32;
         let height = self.height() as i32;
-        self.edit("colar", move |session| {
+        self.edit("paste", move |session| {
             let layer = session.active_layer;
             let w = session.width() as usize;
             for cy in 0..clip.height {

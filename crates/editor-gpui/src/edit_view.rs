@@ -1,10 +1,8 @@
-//! Ferramentas de edição (ENG-07/08): chips compactos estilo Linear/Zed com
-//! atalhos visíveis, cores da paleta, camadas e frames sob o design system.
-use editor_core::{ShellState, Tool};
-use gpui::{Context, IntoElement, ParentElement, Styled, div, prelude::*, px, rgb};
-
+//! Editing controls: tool chips, palette swatches, layers and frames.
 use super::design;
 use super::view::EditorView;
+use editor_core::{ShellState, Tool};
+use gpui::{Context, IntoElement, ParentElement, Styled, div, prelude::*, px, rgb};
 
 pub(super) fn edit_toolbar(shell: &ShellState, cx: &mut Context<EditorView>) -> impl IntoElement {
     let tools = Tool::all().into_iter().map(|tool| {
@@ -20,6 +18,13 @@ pub(super) fn edit_toolbar(shell: &ShellState, cx: &mut Context<EditorView>) -> 
             } else {
                 design::ELEVATED
             }))
+            .hover(|style| {
+                style.bg(rgb(if selected {
+                    design::ACCENT_HOVER
+                } else {
+                    design::HOVER
+                }))
+            })
             .text_color(rgb(if selected {
                 design::ACCENT_TEXT
             } else {
@@ -27,7 +32,7 @@ pub(super) fn edit_toolbar(shell: &ShellState, cx: &mut Context<EditorView>) -> 
             }))
             .border_1()
             .border_color(rgb(if selected {
-                design::ACCENT
+                design::ACCENT_HOVER
             } else {
                 design::BORDER
             }))
@@ -44,16 +49,16 @@ pub(super) fn edit_toolbar(shell: &ShellState, cx: &mut Context<EditorView>) -> 
         let color = (u32::from(c.r) << 16) | (u32::from(c.g) << 8) | u32::from(c.b);
         div()
             .id(("color-swatch", index))
-            .w(px(16.))
-            .h(px(16.))
+            .w(px(17.))
+            .h(px(17.))
             .rounded_sm()
             .cursor_pointer()
             .bg(rgb(color))
             .border_1()
             .border_color(rgb(if selected {
-                design::ACCENT
+                design::TEXT
             } else {
-                design::BORDER
+                design::BORDER_STRONG
             }))
             .on_click(cx.listener(move |this: &mut EditorView, _, _, cx| {
                 this.shell.set_color(index as u8);
@@ -69,14 +74,14 @@ pub(super) fn edit_toolbar(shell: &ShellState, cx: &mut Context<EditorView>) -> 
             div()
                 .flex()
                 .flex_row()
-                .flex_wrap()
                 .items_center()
                 .gap_1()
                 .child(
                     div()
                         .text_xs()
+                        .font_weight(gpui::FontWeight::BOLD)
                         .text_color(rgb(design::TEXT_FAINT))
-                        .child(format!("cor {}", shell.session.color)),
+                        .child(format!("COLOR {}", shell.session.color)),
                 )
                 .children(colors),
         )
@@ -98,6 +103,7 @@ pub(super) fn layers_and_frames(
             .items_center()
             .justify_between()
             .gap_2()
+            .w_full()
             .px_2()
             .py_1()
             .rounded_md()
@@ -105,27 +111,38 @@ pub(super) fn layers_and_frames(
             .bg(rgb(if selected {
                 design::ELEVATED
             } else {
-                design::PANEL
+                design::SURFACE
             }))
-            .text_color(rgb(if selected {
-                design::TEXT
+            .border_1()
+            .border_color(rgb(if selected {
+                design::CYAN
             } else {
-                design::TEXT_MUTED
+                design::BORDER
             }))
+            .hover(|style| style.bg(rgb(design::HOVER)))
             .on_click(cx.listener(move |this: &mut EditorView, _, _, cx| {
                 let _ = this.shell.session.set_active_layer(index);
                 this.shell.sync_from_session();
                 cx.notify();
             }))
-            .child(format!(
-                "{} {name}{}",
-                if selected { "▸" } else { " " },
-                if visible { "" } else { " (oculta)" }
-            ))
+            .child(
+                div()
+                    .text_xs()
+                    .text_color(rgb(if selected {
+                        design::TEXT
+                    } else {
+                        design::TEXT_MUTED
+                    }))
+                    .child(format!(
+                        "{} {name}{}",
+                        if selected { "▸" } else { " " },
+                        if visible { "" } else { " (hidden)" }
+                    )),
+            )
             .child(
                 design::button(
                     ("layer-vis", index),
-                    if visible { "ocultar" } else { "mostrar" },
+                    if visible { "hide" } else { "show" },
                     design::ButtonKind::Ghost,
                 )
                 .on_click(cx.listener(move |this: &mut EditorView, _, _, cx| {
@@ -139,21 +156,28 @@ pub(super) fn layers_and_frames(
         .flex()
         .flex_col()
         .gap_2()
-        .child(design::section_header(
-            "Camadas",
-            Some(format!("{}", shell.session.layer_count())),
-        ))
         .child(
-            design::button("add-layer", "+ camada", design::ButtonKind::Ghost).on_click(
-                cx.listener(|this: &mut EditorView, _, _, cx| {
-                    let name = format!("layer_{}", this.shell.session.layer_count() + 1);
-                    if let Err(err) = this.shell.session.add_layer(&name) {
-                        this.shell.last_error = Some(format!("{}: {}", err.code, err.msg));
-                    }
-                    this.shell.sync_from_session();
-                    cx.notify();
-                }),
-            ),
+            div()
+                .flex()
+                .flex_row()
+                .items_center()
+                .justify_between()
+                .child(design::section_header(
+                    "Layers",
+                    Some(format!("{}", shell.session.layer_count())),
+                ))
+                .child(
+                    design::button("add-layer", "+ layer", design::ButtonKind::Ghost).on_click(
+                        cx.listener(|this: &mut EditorView, _, _, cx| {
+                            let name = format!("layer_{}", this.shell.session.layer_count() + 1);
+                            if let Err(err) = this.shell.session.add_layer(&name) {
+                                this.shell.last_error = Some(format!("{}: {}", err.code, err.msg));
+                            }
+                            this.shell.sync_from_session();
+                            cx.notify();
+                        }),
+                    ),
+                ),
         )
         .child(div().flex().flex_col().gap_1().children(layers))
         .child(design::section_header(
@@ -168,6 +192,7 @@ pub(super) fn layers_and_frames(
             div()
                 .flex()
                 .flex_row()
+                .flex_wrap()
                 .items_center()
                 .gap_1()
                 .child(
@@ -227,7 +252,6 @@ pub(super) fn layers_and_frames(
                 ),
         )
 }
-
 fn tool_for_key(key: &str) -> Option<Tool> {
     match key {
         "b" => Some(Tool::Pencil),
@@ -242,7 +266,6 @@ fn tool_for_key(key: &str) -> Option<Tool> {
         _ => None,
     }
 }
-
 pub(super) fn handle_edit_key(
     shell: &mut ShellState,
     key: &str,

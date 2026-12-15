@@ -29,9 +29,9 @@ pub enum ShellAction {
 impl ShellAction {
     pub fn label(&self) -> &'static str {
         match self {
-            ShellAction::Refresh => "Atualizar workspace",
-            ShellAction::ReloadAsset => "Recarregar asset",
-            ShellAction::Check => "Validar projeto",
+            ShellAction::Refresh => "Refresh workspace",
+            ShellAction::ReloadAsset => "Reload asset",
+            ShellAction::Check => "Validate project",
         }
     }
 
@@ -76,7 +76,7 @@ impl ShellState {
             keymap,
             panel: Panel::Asset,
             diagnostics,
-            status: format!("asset aberto: {sprite}"),
+            status: format!("asset open: {sprite}"),
             last_error: None,
         })
     }
@@ -104,7 +104,7 @@ impl ShellState {
         self.document = document;
         self.workspace = workspace;
         self.diagnostics = diagnostics;
-        self.status = format!("asset aberto: {name}");
+        self.status = format!("asset open: {name}");
         self.last_error = None;
         Ok(())
     }
@@ -123,7 +123,7 @@ impl ShellState {
                 self.status = if self.diagnostics.is_empty() {
                     "check: ok".into()
                 } else {
-                    format!("check: {} diagnóstico(s)", self.diagnostics.len())
+                    format!("check: {} diagnostic(s)", self.diagnostics.len())
                 };
                 self.last_error = None;
                 Ok(())
@@ -162,7 +162,7 @@ impl ShellState {
 
     pub fn rebind_canvas(&mut self, action: CanvasAction, key: &str) -> Result<(), EngineError> {
         self.keymap.rebind(action, key)?;
-        self.status = format!("atalho {}: {}", action.label(), self.keymap.key(action));
+        self.status = format!("shortcut {}: {}", action.label(), self.keymap.key(action));
         self.last_error = None;
         Ok(())
     }
@@ -170,7 +170,7 @@ impl ShellState {
     pub fn refresh(&mut self) -> Result<(), EngineError> {
         let name = self.document.name.clone();
         self.open_asset(&name)?;
-        self.status = "workspace atualizado".into();
+        self.status = "workspace refreshed".into();
         Ok(())
     }
 
@@ -179,14 +179,14 @@ impl ShellState {
     pub fn set_tool(&mut self, tool: Tool) {
         self.session.set_tool(tool);
         self.sync_from_session();
-        self.status = format!("ferramenta: {}", tool.label());
+        self.status = format!("tool: {}", tool.label());
         self.last_error = None;
     }
 
     pub fn set_color(&mut self, index: u8) {
         match self.session.set_color(index) {
             Ok(()) => {
-                self.status = format!("cor {index}");
+                self.status = format!("color {index}");
                 self.last_error = None;
             }
             Err(e) => self.last_error = Some(format!("{}: {}", e.code, e.msg)),
@@ -225,7 +225,7 @@ impl ShellState {
     pub fn cancel_gesture(&mut self) {
         if self.session.cancel_gesture() {
             self.sync_from_session();
-            self.status = "gesto cancelado".into();
+            self.status = "gesture cancelled".into();
         }
         self.last_error = None;
     }
@@ -233,14 +233,14 @@ impl ShellState {
     pub fn undo(&mut self) {
         if let Some(label) = self.session.undo() {
             self.sync_from_session();
-            self.status = format!("desfeito: {label}");
+            self.status = format!("undo: {label}");
         }
     }
 
     pub fn redo(&mut self) {
         if let Some(label) = self.session.redo() {
             self.sync_from_session();
-            self.status = format!("refeito: {label}");
+            self.status = format!("redo: {label}");
         }
     }
 
@@ -248,7 +248,7 @@ impl ShellState {
         match self.session.save() {
             Ok(()) => {
                 self.sync_from_session();
-                self.status = format!("salvo: {}", self.document.name);
+                self.status = format!("saved: {}", self.document.name);
                 self.last_error = None;
                 Ok(())
             }

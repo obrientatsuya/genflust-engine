@@ -22,6 +22,8 @@ mod vfx_emitter_form;
 #[cfg(feature = "gpui")]
 mod vfx_emitter_limits;
 #[cfg(feature = "gpui")]
+mod vfx_gradient;
+#[cfg(feature = "gpui")]
 mod vfx_inspector;
 #[cfg(feature = "gpui")]
 mod vfx_inspector_extra;
@@ -70,8 +72,8 @@ pub fn run_shell(root: &Path, sprite: &str) -> Result<(), EngineError> {
     let _ = (root, sprite);
     Err(EngineError::new(
         "E150",
-        "editor-gpui compilado sem GPUI (feature gpui)",
-        "habilite a feature editor do binário: cargo run -p app --features editor -- edit sprite <nome>",
+        "editor-gpui compiled without GPUI (feature gpui)",
+        "enable the editor feature of the binary: cargo run -p app --features editor -- edit sprite <name>",
     ))
 }
 
@@ -87,8 +89,8 @@ pub fn run_vfx_shell(root: &Path, name: &str) -> Result<(), EngineError> {
     let _ = (root, name);
     Err(EngineError::new(
         "E150",
-        "editor-gpui compilado sem GPUI (feature gpui)",
-        "habilite a feature editor do binário: cargo run -p app --features editor -- edit vfx <nome>",
+        "editor-gpui compiled without GPUI (feature gpui)",
+        "enable the editor feature of the binary: cargo run -p app --features editor -- edit vfx <name>",
     ))
 }
 
@@ -98,7 +100,7 @@ pub fn run_state(state: ShellState) -> Result<(), EngineError> {
     use gpui::AppContext as _;
     let mut state = Some(state);
     open_editor_window(1040.0, 680.0, move |window, cx| {
-        let state = state.take().expect("shell de sprites único");
+        let state = state.take().expect("single sprite shell");
         cx.new(|cx| EditorView::new(state, window, cx))
     })
 }
@@ -110,7 +112,7 @@ pub fn run_vfx_state(session: VfxSession, root: &Path) -> Result<(), EngineError
     let root = root.to_path_buf();
     let mut session = Some(session);
     open_editor_window(1280.0, 760.0, move |window, cx| {
-        let session = session.take().expect("shell de vfx único");
+        let session = session.take().expect("single vfx shell");
         cx.new(|cx| VfxView::new(session, &root, window, cx))
     })
 }
@@ -146,8 +148,8 @@ fn open_editor_window<V: gpui::Render + 'static>(
     if let Some(err) = outcome.borrow_mut().take() {
         return Err(EngineError::new(
             "E150",
-            format!("não consegui abrir a janela do editor: {err}"),
-            "verifique a sessão gráfica disponível ou rode engine check/screenshot no modo headless",
+            format!("could not open editor window: {err}"),
+            "check the graphical session or run engine check/screenshot headless",
         ));
     }
     Ok(())
@@ -171,7 +173,7 @@ mod tests {
         let dir = std::env::temp_dir().join(format!("genflust-editor-vfx-{}", std::process::id()));
         let _ = std::fs::remove_dir_all(&dir);
         let err = match open_vfx_state(&dir, "explosion") {
-            Ok(_) => panic!("projeto ausente não pode abrir sessão VFX"),
+            Ok(_) => panic!("missing project cannot open VFX session"),
             Err(err) => err,
         };
         assert_eq!(err.code, "E151");

@@ -116,10 +116,10 @@ impl History {
             return Err(EngineError::new(
                 "E157",
                 format!(
-                    "histórico atingiu o limite de memória: {} bytes usados, {} necessários, limite {}",
+                    "history reached memory limit: {} bytes used, {} needed, limit {}",
                     kept, added, self.limit_bytes
                 ),
-                "salve e reabra o documento para limpar o histórico ou aumente o limite de memória",
+                "save and reopen the document to clear history or raise the memory limit",
             ));
         }
         self.entries.truncate(self.cursor);

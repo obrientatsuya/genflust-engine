@@ -25,12 +25,12 @@ impl EditSession {
     pub fn edit_color(&mut self, index: usize, color: Rgba) -> Result<ChangeScope, EngineError> {
         if index >= 32 {
             return Err(pal_err(
-                format!("índice de paleta inválido: {index}"),
-                "use 0..31; crie uma entrada não existe fora da paleta",
+                format!("invalid palette index: {index}"),
+                "use 0..31; no entry exists outside the palette",
             ));
         }
         let changed = self.doc.palette.colors[index] != color;
-        self.edit("editar cor da paleta", move |s| {
+        self.edit("edit palette colour", move |s| {
             s.doc.palette.colors[index] = color;
             Ok(())
         })?;
@@ -62,7 +62,7 @@ impl EditSession {
                 dropped: Vec::new(),
             });
         }
-        self.edit("trocar paleta", move |s| {
+        self.edit("swap palette", move |s| {
             s.doc.palette = palette;
             Ok(())
         })?;
@@ -82,19 +82,19 @@ impl EditSession {
     pub fn add_ramp(&mut self, name: &str, colors: Vec<u8>) -> Result<(), EngineError> {
         if !assets::valid_name(name) || name.is_empty() {
             return Err(pal_err(
-                format!("nome de ramp inválido: {name:?}"),
-                "use lower_snake_case sem espaços",
+                format!("invalid ramp name: {name:?}"),
+                "use lower_snake_case without spaces",
             ));
         }
         if self.doc.meta.ramps.iter().any(|r| r.name == name) {
             return Err(pal_err(
-                format!("ramp duplicada: {name}"),
-                "escolha outro nome ou edite a ramp existente",
+                format!("duplicate ramp: {name}"),
+                "choose another name or edit the existing ramp",
             ));
         }
         validate_ramp_colors(&colors)?;
         let owned = name.to_string();
-        self.edit("adicionar ramp", move |s| {
+        self.edit("add ramp", move |s| {
             s.doc.meta.ramps.push(Ramp {
                 name: owned,
                 colors,
@@ -111,13 +111,8 @@ impl EditSession {
             .ramps
             .iter()
             .position(|r| r.name == name)
-            .ok_or_else(|| {
-                pal_err(
-                    format!("ramp não encontrada: {name}"),
-                    "use uma ramp existente",
-                )
-            })?;
-        self.edit("editar ramp", move |s| {
+            .ok_or_else(|| pal_err(format!("ramp not found: {name}"), "use an existing ramp"))?;
+        self.edit("edit ramp", move |s| {
             s.doc.meta.ramps[index].colors = colors;
             Ok(())
         })
@@ -130,13 +125,8 @@ impl EditSession {
             .ramps
             .iter()
             .position(|r| r.name == name)
-            .ok_or_else(|| {
-                pal_err(
-                    format!("ramp não encontrada: {name}"),
-                    "use uma ramp existente",
-                )
-            })?;
-        self.edit("remover ramp", move |s| {
+            .ok_or_else(|| pal_err(format!("ramp not found: {name}"), "use an existing ramp"))?;
+        self.edit("remove ramp", move |s| {
             s.doc.meta.ramps.remove(index);
             Ok(())
         })
@@ -146,8 +136,8 @@ impl EditSession {
 fn validate_ramp_colors(colors: &[u8]) -> Result<(), EngineError> {
     if colors.is_empty() || colors.iter().any(|&c| c >= 32) {
         return Err(pal_err(
-            "ramp precisa de cores 0..31 e não pode ser vazia",
-            "use índices de paleta existentes (0..31)",
+            "ramp needs colours 0..31 and cannot be empty",
+            "use existing palette indices (0..31)",
         ));
     }
     Ok(())

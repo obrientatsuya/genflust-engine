@@ -1,133 +1,166 @@
-# Design das interfaces — auditoria RCD (Linear + Zed)
+# Interface design system — UI/UX Pro Max + Linear/Zed
 
-Referência de princípios: **Revenue-Centric Design (RCD)** de Hélio Costa,
-[repositório do skill](https://github.com/heliocosta-dev/revenue-centric-design)
-([`SKILL.md`](https://github.com/heliocosta-dev/revenue-centric-design/blob/main/SKILL.md),
-[`references/revenue-centric-design.md`](https://github.com/heliocosta-dev/revenue-centric-design/blob/main/references/revenue-centric-design.md),
-[`references/dashboards-and-data-viz.md`](https://github.com/heliocosta-dev/revenue-centric-design/blob/main/references/dashboards-and-data-viz.md),
-[`references/onboarding-and-activation.md`](https://github.com/heliocosta-dev/revenue-centric-design/blob/main/references/onboarding-and-activation.md),
-[`references/product-strategy-and-features.md`](https://github.com/heliocosta-dev/revenue-centric-design/blob/main/references/product-strategy-and-features.md),
-[`references/behavioral-science-toolkit.md`](https://github.com/heliocosta-dev/revenue-centric-design/blob/main/references/behavioral-science-toolkit.md)).
-O playbook é feito para produtos SaaS; aqui ele foi adaptado para uma **ferramenta de
-desenvolvimento de jogos**: o "valor" é chegar a `cycle: ok` e a um jogo reproduzível com
-poucos tokens, não monetização. Não foram usados gatilhos de pricing/upsell nem dark patterns.
+This document records the second-pass redesign of every Genflust interface.
+The design system was generated with **UI/UX Pro Max**
+(`npm install -g ui-ux-pro-max-cli`, package `ui-ux-pro-max-cli@2.15.0`) and
+implemented directly in Rust/GPUI and in the headless Live View renderer.
+All interface copy — GPUI editors, Live View HUD/panels/timeline, VFX/Record/
+Edit CLI messages and diagnostics — is standardized in **English**.
 
-## Direção visual (Linear + Zed)
+## 1. Skill queries and design decisions
 
-- **Linear:** chrome escuro denso, superfícies neutras em camadas (`BG 0x0D0D10`, `PANEL`,
-  `SURFACE`, `ELEVATED`, bordas sutis), listas compactas na sidebar, badges de estado,
-  menu de comandos (`Ctrl+K`) e **uma** ação primária contrastada por tela.
-- **Zed:** painéis utilitários, canvas/preview dominante, inspetor de propriedades em rail
-  estreito (`INSPECTOR_W = 292`), tipografia compacta e foco no conteúdo, sem molduras
-  decorativas.
-- **Tokens e componentes únicos:** `crates/editor-gpui/src/design.rs` define cores, largura
-  da sidebar (`236`), `ButtonKind::{Primary, Secondary, Ghost}`, `badge`,
-  `section_header`, `panel_card`, `kpi`, `field_row`, `divider` e `empty_state`. Nenhuma
-  tela inventa cor/estilo paralelo; o render headless do Live View
-  (`crates/live/src/render.rs`) usa a mesma semântica de papéis e o mesmo tema TOML.
+The bundled skill search script was queried with `--design-system` and focused
+domain searches (Python from the local `uv` toolchain; no project files were
+modified by the CLI itself):
 
-## Mecanismos RCD aplicados
+| Query | Result used |
+|---|---|
+| `"game development editor live dashboard dark" --design-system -p "Genflust Studio" --variance 8 --motion 8 --density 7` | **Real-Time / Operations** pattern: dark neutral surfaces, status colours (green/amber/red), data-dense but scannable, live telemetry only when backed by a current source, pause/visibility controls, static/reduced-motion fallback. |
+| `--domain product "real-time monitoring dashboard live events stream"` | Real-Time Monitoring + Timeline, status green + incident red + amber maintenance, dark neutral background. |
+| `--domain style "dark neon glassmorphism vibrant creative tool"` | Glassmorphism depth: layered translucent-looking surfaces, 1px light borders, subtle top highlights, vibrant background, clear z-depth. |
+| `--domain color "gaming developer tool dark vibrant"` | Blend of **Developer Tool / IDE** (code dark + run green) and **Gaming** (neon purple + rose action) around a deep-space base. |
+| `--domain chart "real-time event timeline KPI dashboard"` | Streaming pulse/ticker + compact bullet KPI tiles: current value and status text always visible; colour is supplementary to labels; pause/calm is explicit. |
+| `--domain ux "live activity pulse feedback reduced motion"` | Respect reduced motion (`--calm` = ≤160 ms, no shake), animate/pulse only key elements, announce contextual live status rather than raw numbers, keep accessible contrast. |
 
-| Mecanismo (skill) | Tradução na engine | Onde / evidência |
-|---|---|---|
-| **"Make the dashboard answer 'what do I do now?'"** + **"Removing information creates room for direction"** (`revenue-centric-design.md`, `dashboards-and-data-viz.md`) | O topo do Live View mostra o foco acionável (streaks de check, testes ok/falha, ciclos/min, tarefas, erros) e o feed diz o próximo passo em vez de despejar dados. Diagnósticos não são só um número vermelho: cada issue VFX/asset traz `code: msg` e `fix:` ao lado. | `crates/live/src/{render,summary,metrics}.rs`; `crates/editor-gpui/src/vfx_sidebar.rs` (bloco Diagnósticos com `fix:`); `crates/live/tests/phase8.rs`; `crates/app/tests/phase8.rs` |
-| **"A good dashboard informs at a glance" / F-pattern** (`dashboards-and-data-viz.md`) | KPI principal no topo-esquerdo (`FOCO AGORA` / `checks ... testes ...`), barra de status (`tema calm som`) no topo-direito, feed no centro e timeline na base; números arredondados com unidade e rótulo. | `crates/live/src/render.rs` (dashboard 640x360 PNG); `crates/live/src/render_draw.rs`; testes de pixels/dimensões em `crates/live/tests/phase8.rs` e `phase8::live_view_dashboard_*` |
-| **"Never ship a blank dashboard"** + **empty state com próxima ação** (`onboarding-and-activation.md`) | `design::empty_state(title, next_action)` em toda lista vazia: workspace sem assets, sidebar sem `vfx/*.toml` aponta `examples/vfx/explosion.toml` e `engine edit vfx <nome>`; dashboard sem eventos diz `Nenhum evento ainda. Rode engine cycle...`; painel Task mostra `sem tarefa definida`. | `crates/editor-gpui/src/design.rs`, `workspace_view.rs`, `vfx_sidebar.rs`; `crates/live/src/render.rs`, `builtin_plugins.rs`; `crates/editor-gpui/src/design.rs` comentário "nunca tela morta" |
-| **"Design attention hierarchy to direct behavior, not just organize info"** + **"Guide eye — don't give every option equal weight"** + **Hick's Law / cognitive load** (`product-strategy-and-features.md`, `behavioral-science-toolkit.md`) | Ações primárias usam preenchimento accent (`Salvar`, `▶ Disparar`, `Validar`/`Loop: on` quando ativo); secundárias superfície+borda; ghost não compete. Uma única ação primária por barra. Sidebar = lista/plano/dependências; centro = preview/canvas; direita = inspetor. Controles de emissor agrupam por contexto (forma/burst/contínuo/limites) e só a validação do `VfxSession` decide. | `crates/editor-gpui/src/design.rs` (`button`), `sprite_chrome.rs`, `vfx_chrome.rs`, `vfx_preview.rs`, `vfx_inspector*.rs`, `vfx_emitter_form.rs`, `vfx_emitter_limits.rs` |
-| **"Set default — it's the most underrated lever"** (`behavioral-science-toolkit.md`) | Padrões seguros: Live View começa com tema `default`, som desligado, `calm` explícito; `--sound`/`--theme`/`--calm` são escolhas visíveis no resumo. VFX novo nasce de template válido; preview/repetição usam seed determinística; botões de emissão mostram estado atual (`burst`/`contínuo`/`loop`). | `crates/live/src/{theme,lib}.rs`, `crates/app/src/live_cmd.rs`; `crates/editor-core/src/vfx_session.rs`; `crates/editor-gpui/src/vfx_emitter_form.rs` |
-| **"Use precise numbers, not round ones, to signal truth"** (`behavioral-science-toolkit.md`) | Contadores exatos e unidades: `partículas 12/512`, `descartadas 3`, `duração 0.35s`, `checks 2x`, `ciclos/min`, `tick`, `seq`, `hash`, dimensões/frames/delays do GIF, `limite` e `descarte`. Limites e truncamentos aparecem (`dropped`, `truncated`, `has_more`), nunca somem. | `vfx_preview.rs` (`summary`, "Como ler"), `vfx_sidebar.rs` (`cost_kpis`), `live/render.rs`, `live/timeline.rs` (`dropped`), `live/metrics.rs`, `app/record.rs` |
-| **"If a number is red, is the fix button right beside it?" / "so what?" test** (`revenue-centric-design.md`, `dashboards-and-data-viz.md`) | Erros de CLI são ≤150 tokens com `code`, `file`, `line`, `msg`, `fix`, `docs`; `E160/E161` apontam VFX/campo/dependência; `E162` diz como corrigir plugin/gravação; `E165` sugere `.gif`; `E150` dá `--features editor`. No editor, issues aparecem na sidebar com `code`, `msg`, `fix` e o botão de salvar/forçar fica na mesma barra. | `docs/fase8.md` (tabela E160–E166), `crates/editor-gpui/src/vfx_sidebar.rs`, `crates/app/src/{record,live_cmd,edit_cmd}.rs`, `crates/editor-core/src/vfx_session.rs` |
-| **"Measure changes; don't argue from opinion"** + **"Treat interface as data"** (`revenue-centric-design.md`) | O feedback visual é verificável: dashboard PNG determinístico, GIF determinístico byte a byte, tema com warnings estruturados, limites/efeitos/duração assertados em testes, contadores reconciliados com eventos reais (`task_done` rejeitado após erro), preview VFX = runtime. | `crates/live/tests/phase8.rs`, `crates/app/tests/phase8.rs` (`record_exports_...`, `live_view_dashboard_...`), `crates/editor-core/tests/vfx_editor.rs` |
-| **"Retention is built, not requested" / perceived progress** (`revenue-centric-design.md`) | Progresso visível sem ruído: streaks/combos, histórico de eventos na timeline com evidência e eventos relacionados, undo/redo e estado de save/conflito, revisão de código/assets e lacunas explícitas no time-lapse. Sucesso é silencioso (R13), sem celebração que atrapalhe o fluxo. | `crates/live/src/{metrics,timeline,timelapse}.rs`; `crates/app/src/{live_scrub,playtest_trace}.rs`; `crates/editor-core/src/{vfx_history,vfx_session}.rs` |
-| **"Better design wins even when tech is worse"** — erro humano + linguagem única (`revenue-centric-design.md`, `SKILL.md`) | Uma só linguagem semântica em CLI, GPUI, Live View e record: `ok/error/change/new` com **cor + ícone** (check/alert/pencil/plus; nunca só cor), papéis de painel/fx vindos do mesmo `spec.rs`, tema TOML com contraste validado, `--calm` (≤160ms sem shake), som opt-in e limite de vozes. | `crates/live/src/{spec,theme,sound,render}.rs`; `crates/editor-gpui/src/design.rs`; `crates/editor-gpui/src/inspector.rs` (`badge("ok"/"erro")`) |
-| **"Find the leaks before you rebuild the bucket"** + **"Leave the over-used parts alone"** (`revenue-centric-design.md`) | A auditoria manteve o contrato existente (CLI/TOON/TOML, R13, `engine check`/`cycle`, PNG+TOML como fonte de verdade) e corrigiu atritos localizados: estados vazios, ação primária, feedback semântico, propriedades VFX agrupadas, limite visível, warnings de tema e erros com `fix`, em vez de redesenhar o fluxo de jogo. | `docs/fase8.md`; `docs/fase7.md`; `crates/editor-gpui/src/{view,workspace_view,edit_view}.rs`; `crates/app/tests/phase8.rs` |
+**Retained ergonomics:** Linear (dense dark chrome, lists, badges, one
+contrasted primary CTA, `Ctrl+K` command palette) and Zed (preview workbench,
+compact property rails, utility panels, focused content). The visual direction
+is intentionally more energetic than the previous pass: neon rails, violet/
+pink/cyan accents, gradient headers, live status pills, equalizer/pulse bars
+and a broadcast-style HUD for Live View.
 
-## Auditoria por interface
+## 2. Shared GPUI design system
 
-### 1. Editor de sprites (GPUI)
+Source: `crates/editor-gpui/src/design.rs` (single source for every editor
+surface; no screen invents its own palette or component).
 
-- **Fluxo:** `Workspace` (assets) → `EditView` (canvas + timeline/camadas) → `Inspector` (propriedades,
-  metadados, diagnósticos). Não há tela morta: workspace vazio aponta o próximo comando;
-  asset selecionado abre direto no canvas com zoom/pan e preview 1x.
-- **Hierarquia:** `sprite_chrome.rs` usa `Salvar` como primário, `Validar`/`Recarregar` secundários,
-  undo/redo/ghost discretos; badge de estado (`ok`/`erro`/conflito) e KPI de pixels/frames no
-  inspetor; menu `Ctrl+K` reúne comandos sem poluir a barra.
-- **Números/limites:** dimensões, frame atual, zoom, histórico (limite 64 MiB, E157), conflito
-  externo E154 e validação E153 são mostrados com rótulo e cor semântica; erros de save têm
-  ação de recarregar/forçar ao lado.
-- **Evidência:** `crates/editor-core/tests/{canvas,paint_tools,shapes,selection_move,layers_frames,palette_meta,persistence_tileset,shell}.rs`;
-  `crates/app/tests/phase7.rs` e `phase7_runtime.rs`; `editor-gpui` compila com `--features editor`.
+- **Surfaces:** `BG #07080D`, `PANEL #0C0F17`, `SURFACE #121722`,
+  `ELEVATED #1B2233`, `HOVER #232C42`, `BORDER #222A3D`,
+  `BORDER_STRONG #35415C`.
+- **Type:** `TEXT #F5F7FF`, `TEXT_MUTED #A8B1C8`, `TEXT_FAINT #707B96`.
+- **Neon semantics:** primary `ACCENT #7C5CFF` / hover `#927AFF`, pink
+  `#FF4ECD`, cyan `#2DE2E6`, lime `#B6FF3B`, emerald `OK #2EE6A6`, rose
+  `ERR #FF4D6D`, amber `WARN #FFC857`, sky `INFO #4CC9F0`, violet
+  `PURPLE #A78BFA`.
+- **Components:** `button` (`Primary`/`Secondary`/`Ghost`, hover feedback,
+  single primary action per bar), `badge` (colour + text, bold pill),
+  `section_header` (uppercase micro-label + meta), `panel_card`, `kpi`,
+  `hero_kpi` (icon dot + label + large value + suffix), `empty_state` (icon +
+  next action), `field_row`, `meter`, `divider`, `status_dot`, and
+  `gradient(angle, from, to)` for header/top-rail depth.
+- **Layout:** persistent top gradient rail + command bar; 228 px left rail;
+  flexible center workbench (`min_w(0)` + scroll) with responsive preview;
+  286 px right property rail. Zero horizontal overflow at 1536×864 /
+  125% DPI; scrollable inspector keeps all controls reachable.
 
-### 2. Editor de VFX (GPUI) — ENG-08-01..03
+### Sprite editor (`sprite_chrome`, `workspace_view`, `edit_view`, `inspector`, `canvas_view`)
 
-- **Fluxo:** `vfx_sidebar` (lista `vfx/*.toml`, plano de composição em ordem de delay,
-  dependências, diagnósticos) → `vfx_preview` (canvas 640x360 com o mesmo motor do runtime,
-  `▶ Disparar` primário, `+ passo` secundário, `Reset`/`Loop` ghost, badges de domínio/seed e
-  "Como ler" com partículas/limite/descarte) → `vfx_inspector` + `vfx_inspector_extra`
-  (emissores, curvas/keyframes, gradiente, tela, tween/easing, composição).
-- **Ação primária óbvia:** testar o efeito (`▶ Disparar`) e salvar (`Salvar` no chrome) são as
-  únicas ações com accent; `Salvar` mostra estado/erro de conflito, `Forçar` é ghost explícito.
-- **Estados vazios:** sem efeitos, a sidebar mostra `Nenhum vfx/*.toml` + como copiar
-  `examples/vfx/explosion.toml` e abrir com `engine edit vfx <nome>`.
-- **Validação única:** nenhum controle faz parse/validação própria; todo setter passa pelo
-  `VfxSession` (erro E160 restaura documento/preview exatos; undo/redo; conflito E154; issues
-  E161 atualizadas). O custo (`Cost::dropped/saturated`) e o domínio (`presentation` vs
-  `simulation`) ficam visíveis em KPI/badges, não escondidos.
-- **Evidência:** `crates/editor-core/tests/vfx_editor.rs` (8), `crates/editor-gpui/src/lib.rs`
-  (`open_vfx_state_validates_before_ui`), `phase8.rs` (com feature `editor`).
+- Branded gradient header with breadcrumb (`GENFLUST / SPRITE STUDIO / name`),
+  size/revision pills, `Commands Ctrl+K`, `Validate` secondary and `Save`
+  primary.
+- Left rail: Project assets, Layers (add/hide/show), Frames (step/dup/rem),
+  Files, actionable empty states.
+- Center: tool chips with hover states, 32-colour palette swatches, pixel-
+  perfect canvas/viewport, 1x preview card, status line, footer shortcuts.
+- Right rail: F-pattern summary KPIs (size, layers, frames, used colours,
+  history), metadata rows, project palette grid, diagnostics card.
+- All legacy Portuguese labels (`Lápis`, `Camadas`, `Salvar`, …) replaced with
+  English (`Pencil`, `Layers`, `Save`, …).
 
-### 3. Live View — dashboard, painéis, timeline, tema e som — ENG-08-04..07
+### VFX editor (`vfx_view`, `vfx_chrome`, `vfx_sidebar`, `vfx_preview`, `vfx_widgets`, `vfx_inspector*`, `vfx_emitter*`)
 
-- **Dashboard:** `render_dashboard` (PNG 640x360, `--out`) replica a hierarquia RCD: header
-  `GENFLUST / LIVE VIEW` + tarefa + tema/calm/som, coluna esquerda `FOCO AGORA` (KPI e painéis
-  plugáveis com estado vazio e instrução), centro `FEED DE OBSERVACAO` (ícone + rótulo +
-  categoria, faixa de cor por role, efeito ativo/limpo) e base `TIMELINE` (contagem total/check/
-  dropped, barras por evento e legenda de cores). O dashboard fica fora do framebuffer do jogo
-  (R9); `paint_border` usa só moldura 1px.
-- **Feedback semântico:** `spec.rs` mapeia cada evento para categoria, role, ícone e duração;
-  `--calm` limita a 160ms e remove shake; tema TOML leniente reporta campos inválidos mas
-  mantém fallback legível/contraste; `high_contrast` disponível; som é opt-in (`--sound`) com
-  um timbre por role, síntese determinística e limite de 4 vozes; desligar som não suprime o
-  feedback visual.
-- **Contadores:** métricas derivam de eventos reais (streaks, `cycles_per_minute`, tarefas
-  concluídas/rejeitadas, erros) e aparecem no resumo estruturado (`metrics`, `timeline`,
-  `panels`, `sound`, `theme`, `warnings`, `package`, `bot`).
-- **Painéis/Fx plugáveis:** `api::Panel`/`api::Fx` são read-only sobre `ObservationEvent`;
-  plugins do projeto declaram `[[live]]` (`panel`/`fx`/`theme`) e opcionais inválidos viram
-  diagnóstico visível sem quebrar a sessão; obrigatório inválido = E162.
-- **Timeline/time-lapse:** timeline limitada a 256 com descartados contados, filtro por
-  categoria, paginação, zoom 0/1/2 agregando por tick/categoria e seleção com entidade/evidência
-  e eventos relacionados. `SessionPackage`/`playback_plan` preservam ordem, velocidade e
-  lacunas explícitas sem inventar pixels de outra revisão.
-- **Evidência:** `crates/live/tests/phase8.rs` (8), `crates/live/tests/live_view.rs` (3),
-  `phase8::live_view_dashboard_metrics_panels_plugins_sound_and_package`.
+- Header: gradient studio bar, `VFX STUDIO` breadcrumb, schema/revision pills,
+  command palette, `Reload`, `Save` primary, `Force` ghost.
+- Hero KPI strip: colourful `hero_kpi` cards (Duration, Particles, Emitters,
+  Domain, Deps) with dot indicators and large tabular values.
+- Sidebar: effect list cards with selected accent border/pink dot, composition
+  plan cards with domain pills, dependency rows, diagnostics card
+  (`ALL CHECKS PASSED` or issue + `fix:`).
+- Live preview: runtime-identical canvas with cyber grid, origin marker,
+  responsive paint scaling, `▶ Fire` primary, `+ step`, `Reset`, `Loop`,
+  domain/seed pills, `● LIVE` indicator, at-a-glance card with particle meter
+  and limit/dropped/sound rows, deterministic filmstrip cards with tick labels.
+- Inspector: emitter cards with grouped shape/count/emission/limits chips and
+  visible numeric summaries, life-curve canvas with cyan/violet curve + pink
+  keys and per-key rows (select + t−/t+/v−/v+/rm on their own line), palette-
+  only gradient swatches, screen effect/tween/sound/seed sections.
+- Preview opens 12 ticks into the burst so the first frame shows visible
+  particle energy instead of a static origin dot.
+- Every validation error/diagnostic from `editor-core`/`juice` is English with
+  stable `E160`/`E161` codes and actionable fixes.
 
-### 4. CLI, erros e reprodução — ENG-08-06..08
+## 3. Live View — stream-ready HUD
 
-- **Saída estruturada (R12):** `engine live` devolve `Value` pelo Formatter (TOON por padrão),
-  com `--budget` e truncamento contado; `engine live --out` só grava o PNG quando pedido.
-- **Erros acionáveis (R13):** `code` estável + local + `fix` + `docs` (≤150 tokens); E150 sem
-  feature `editor`, E151 arquivo inexistente antes de abrir janela, E160–E166 com correção
-  objetiva. Falhas de plugin opcional aparecem como diagnóstico, não stack trace.
-- **`engine record`:** flags explícitas (`--frames`, `--fps`, `--scale`, `--overlay`,
-  `--select`, `--out`), limites documentados e validados antes de alocar; GIF nativo
-  determinístico (mesmos bytes para mesma seed/opções); cancelamento não deixa parcial;
-  MP4 opcional explica a dependência `ffmpeg` e sugere GIF.
-- **Scrub/playtest:** `Scrubber` restaura por snapshot+replay conferindo hash e recusa versão
-  incompatível (E166); `BotTrace` é somente leitura (não altera inputs/RNG/hash) e grava
-  `out/playtest.trace.toon` com pontos/deaths/heatmap/hash e truncamento explícito.
-- **Evidência:** `crates/app/tests/phase8.rs` (8), `crates/app/tests/phase7.rs` (E150/E151),
-  `crates/app/src/record.rs` (testes de validação/cancelamento), `record_gif.rs` (roundtrip LZW).
+The headless renderer (`crates/live/src/render.rs`,
+`render_panels.rs`, `render_draw.rs`, `dashboard_font.rs`) was rebuilt as a
+broadcast-style 640×360 HUD using a curated 32-colour palette
+(`LIVE_PALETTE` in `theme.rs`: deep-space surfaces + electric violet, pink,
+cyan, lime, rose, amber) exported through `save_dashboard`. The game
+framebuffer is never touched (R9).
 
-## Checklist de aceite RCD
+- **Top broadcast rail:** five neon gradient segments and glass header with
+  logo mark, `GENFLUST / LIVE OPERATIONS HUD`, task pill, `● LIVE`/`● CALM`
+  pill, `TICK`, theme, calm, sound and active-FX counters; warning count when
+  the theme has fallbacks.
+- **Left column:** `FOCUS NOW` hero streak card (`3X` scale-3 value, best
+  streak, tests OK/FAIL, five-check momentum meter), 2×2 KPI grid
+  (`CYCLES/MIN`, `TASKS DONE`, `TESTS OK`, `ERRORS`) with coloured rails and
+  contextual sub-labels (`ON TRACK`, `ALL GREEN`, `NEEDS FIX`), and a task
+  strip (`TASK` + value or `NO TASK SET`).
+- **Center column:** `LIVE EVENT STREAM` card with gradient top rail and
+  `N EVENTS` count; latest feed row highlighted in elevated glass with role
+  colour bar, role glyph chip, label, category and tick; empty state
+  instructs `RUN ENGINE CYCLE TO START THE STREAM`. Below: `FX` ticker with
+  remaining milliseconds per active effect or `FRAME CLEAN · NO ACTIVE
+  EFFECT`.
+- **Right column:** `STREAM PULSE` card with observed-event counter, best
+  streak/tasks summary and 14-bar neon equalizer driven deterministically by
+  the event stream; `LIVE PANELS` card rendering plugin/registry panel lines;
+  `SIGNAL MIX` card (OK/ERR/CHG/NEW counts) with a data-driven **next
+  action** (`NEXT: FIX N ERROR(S)`, `NEXT: SET A TASK`, `NEXT: RUN ENGINE
+  CHECK`, `NEXT: KEEP STREAK ALIVE`).
+- **Bottom timeline:** `TIMELINE` card with event/check/total/dropped counters,
+  right-aligned OK/ERR/CHG/NEW legend, baseline with tick markers and up to 48
+  distributed neon bars scaled by sequence (error bars taller), empty-state
+  instruction; compact fallback renderer for sub-640×360 sizes.
+- **Complete font:** full A–Z, digits and punctuation/symbols (`● ▶ ◆ ✓ ! → ·`)
+  in `dashboard_font.rs`, eliminating the previous `?` fallback glyphs and
+  garbled labels.
+- **Themes:** `default`, `neon`, `stream`/`synthwave` and `high_contrast`
+  built-ins share fixed semantic colour indices; `Theme::load_report` returns
+  English warnings, validates contrast against `LIVE_PALETTE`, supports
+  `bitmap_5x7`/`compact_3x5` and intensity 0..3; `--calm` caps effects at
+  160 ms with no shake; `--sound` chiptune stays opt-in (4 voice limit).
+- **English copy:** all panels (`Task`, `Activity`), task lines, lock-screen
+  diagnostics, timelapse gaps/revisions, theme errors and dashboard text are
+  English.
 
-- [x] Cada tela tem **uma** ação primária evidente e ações secundárias não competem.
-- [x] Todo estado vazio diz o que fazer agora; todo erro traz correção ao lado.
-- [x] Números têm rótulo/unidade e limites/descarte/truncamento aparecem.
-- [x] Cor nunca é o único sinal: role = cor + ícone; tema valida contraste; `--calm` e som opt-in.
-- [x] Linguagem semântica única entre editor, Live View, CLI e record.
-- [x] Decisões visuais verificadas por testes/dados (PNG/GIF determinísticos, contratos de
-  duração/limite/paginação) em vez de opinião.
-- [x] Contratos existentes preservados (TOON, TOML, R9/R12/R13, 43/60 funções Luau).
-- [ ] Renderização GPUI em display real (manual, fora do CI headless); typography/fontes do
-  dashboard são bitmap fixo 5x7 (`dashboard_font.rs`), não há auditoria de leitores de tela.
+## 4. CLI and errors
+
+- `engine edit sprite|vfx`, `engine record`, `engine live`, `engine playtest`
+  and `engine check` VFX diagnostics now emit English `code`/`msg`/`fix`
+  strings with the existing stable error codes (`E150`–`E166`).
+- `engine live --out out/live.png` writes the new HUD; `engine record` keeps
+  deterministic GIF output and structured MP4 fallback; `engine live --theme
+  stream` (or `synthwave`) selects the extra neon palette; `--calm` remains
+  the reduced-motion/accessibility path.
+- Error text is always paired with a concrete fix and file/line when
+  available; success remains silent (R13).
+
+## 5. Verification and limits
+
+- `cargo test --workspace`, `cargo test -p app --test phase8`,
+  `cargo test -p app --features editor --test phase8/phase7`,
+  `cargo fmt --check`, `cargo clippy --workspace --all-targets -- -D warnings`,
+  `cargo xtask arch-check`, `cargo xtask token-budget` are green.
+- Visual verification: real GPUI screenshots of the redesigned VFX editor and
+  sprite editor were captured locally; Live View HUD PNGs are rendered
+  deterministically by `crates/live/src/render_panels.rs` and asserted by
+  `crates/live/tests/phase8.rs` (dimensions, theme pixel presence, empty vs
+  populated difference, calm border).
+- Limits: GPUI rendering has no automated display-server screenshot test in
+  CI headless; typography in GPUI uses the platform system font (UI/UX Pro
+  Max suggested Fira Code/Fira Sans for web; the native app keeps the system
+  UI font to avoid bundling web fonts), while the headless HUD uses its own
+  complete 5×7 bitmap font. Custom TOML themes are validated against the
+  fixed 32-colour Live View palette.

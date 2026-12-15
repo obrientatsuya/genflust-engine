@@ -1,9 +1,13 @@
-//! Temas TOML do Live View (ENG-08-04-S03): cores semânticas fixas em índices
-//! 0..31, fonte bitmap e intensidade; campos inválidos/ausentes caem em
-//! fallback legível e são reportados como warnings.
+//! Live View themes (TOML): semantic colours are palette indices 0..31 with
+//! bitmap font and intensity. Invalid/missing fields fall back to a legible
+//! value and are reported as structured warnings.
 use std::path::Path;
 
+use crate::palette::LIVE_PALETTE;
+pub use crate::palette::live_palette;
+use crate::theme_parse::parse_theme;
 use api::EngineError;
+use gfx::Rgba;
 use serde::Deserialize;
 
 pub const PALETTE_SIZE: u8 = 32;
@@ -23,7 +27,7 @@ pub struct Theme {
     pub change: u8,
     pub new: u8,
     pub font: String,
-    /// 0 = mínimo movimento, 3 = máximo; efeitos continuam ≤400ms.
+    /// 0 = minimum motion, 3 = maximum; effects stay <= 400ms.
     pub intensity: u8,
 }
 
@@ -33,13 +37,13 @@ impl Default for Theme {
             name: "default".into(),
             bg: 0,
             surface: 1,
-            frame: 7,
-            text: 7,
+            frame: 14,
+            text: 5,
             muted: 6,
-            accent: 12,
+            accent: 28,
             ok: 11,
             error: 8,
-            change: 10,
+            change: 9,
             new: 12,
             font: "bitmap_5x7".into(),
             intensity: 2,
@@ -67,8 +71,6 @@ impl Role {
 }
 
 impl Theme {
-    /// Resolve nome embutido ou caminho TOML; warnings ficam disponíveis em
-    /// `load_report`. Mantém a assinatura usada pelo CLI/testes.
     pub fn resolve(root: &Path, name: &str) -> Result<Self, EngineError> {
         Self::load_report(root, name).map(|(theme, _)| theme)
     }
@@ -77,15 +79,42 @@ impl Theme {
         Self::resolve(Path::new("."), name)
     }
 
-    /// Carrega tema + warnings de campos inválidos/ausentes (fallback válido).
+    /// Load a theme plus warnings for invalid/missing fields (legible fallback).
     pub fn load_report(root: &Path, name: &str) -> Result<(Self, Vec<String>), EngineError> {
         match name {
             "default" => Ok((Self::default(), Vec::new())),
             "neon" => Ok((
                 Self {
                     name: "neon".into(),
-                    frame: 13,
-                    accent: 13,
+                    bg: 16,
+                    surface: 17,
+                    frame: 14,
+                    text: 15,
+                    muted: 29,
+                    accent: 14,
+                    ok: 11,
+                    error: 8,
+                    change: 9,
+                    new: 12,
+                    intensity: 3,
+                    ..Self::default()
+                },
+                Vec::new(),
+            )),
+            "stream" | "synthwave" => Ok((
+                Self {
+                    name: "stream".into(),
+                    bg: 0,
+                    surface: 17,
+                    frame: 14,
+                    text: 5,
+                    muted: 29,
+                    accent: 14,
+                    ok: 10,
+                    error: 8,
+                    change: 9,
+                    new: 12,
+                    intensity: 3,
                     ..Self::default()
                 },
                 Vec::new(),
@@ -94,14 +123,14 @@ impl Theme {
                 Self {
                     name: "high_contrast".into(),
                     bg: 0,
-                    surface: 0,
+                    surface: 16,
                     frame: 15,
-                    text: 7,
-                    muted: 7,
-                    accent: 10,
+                    text: 15,
+                    muted: 23,
+                    accent: 12,
                     ok: 11,
                     error: 8,
-                    change: 10,
+                    change: 9,
                     new: 12,
                     font: "bitmap_5x7".into(),
                     intensity: 1,
@@ -117,15 +146,15 @@ impl Theme {
                 let text = std::fs::read_to_string(&path).map_err(|e| {
                     EngineError::new(
                         "E145",
-                        format!("não consegui ler tema {}: {e}", path.display()),
-                        "use --theme default|neon|high_contrast ou um arquivo .toml válido",
+                        format!("could not read theme {}: {e}", path.display()),
+                        "use --theme default|neon|high_contrast or a valid .toml file",
                     )
                 })?;
                 let table: toml::Table = toml::from_str(&text).map_err(|e| {
                     EngineError::new(
                         "E145",
-                        format!("tema inválido: {e}"),
-                        "defina cores 0..31, font bitmap_5x7|compact_3x5 e intensity 0..3",
+                        format!("invalid theme: {e}"),
+                        "define colours 0..31, font bitmap_5x7|compact_3x5 and intensity 0..3",
                     )
                     .at(path.display().to_string(), 0)
                 })?;
@@ -133,8 +162,8 @@ impl Theme {
             }
             other => Err(EngineError::new(
                 "E145",
-                format!("tema desconhecido: {other}"),
-                "use --theme default|neon|high_contrast|accessible ou um arquivo .toml",
+                format!("unknown theme: {other}"),
+                "use --theme default|neon|high_contrast|accessible or a .toml file",
             )),
         }
     }
@@ -144,23 +173,23 @@ impl Theme {
             if color >= PALETTE_SIZE {
                 return Err(EngineError::new(
                     "E145",
-                    format!("cor {key}={color} fora da paleta 0..31"),
-                    "use índices entre 0 e 31 na paleta indexada",
+                    format!("colour {key}={color} outside palette 0..31"),
+                    "use indices between 0 and 31 in the indexed palette",
                 ));
             }
         }
         if !FONTS.contains(&self.font.as_str()) {
             return Err(EngineError::new(
                 "E145",
-                format!("fonte desconhecida: {}", self.font),
-                "use bitmap_5x7 ou compact_3x5",
+                format!("unknown font: {}", self.font),
+                "use bitmap_5x7 or compact_3x5",
             ));
         }
         if self.intensity > 3 {
             return Err(EngineError::new(
                 "E145",
-                "intensity fora de 0..3",
-                "use 0 (calmo) a 3 (máximo)",
+                "intensity outside 0..3",
+                "use 0 (calm) to 3 (maximum)",
             ));
         }
         Ok(())
@@ -194,11 +223,11 @@ impl Theme {
         roles[0]
     }
 
-    /// Contraste relativo (WCAG simplificado) entre cor semântica e fundo.
+    /// Relative contrast (simplified WCAG) between a semantic colour and bg.
     pub fn contrast_ratio(&self, color: u8) -> f32 {
-        let fg = gfx::PALETTE_PICO8[(color.min(31)) as usize];
-        let bg = gfx::PALETTE_PICO8[(self.bg.min(31)) as usize];
-        let lum = |c: gfx::Rgba| {
+        let fg = LIVE_PALETTE[(color.min(31)) as usize];
+        let bg = LIVE_PALETTE[(self.bg.min(31)) as usize];
+        let lum = |c: Rgba| {
             let channel = |v: u8| {
                 let s = f32::from(v) / 255.0;
                 if s <= 0.03928 {
@@ -225,75 +254,10 @@ impl Theme {
             let ratio = self.contrast_ratio(color);
             if ratio < 2.0 {
                 out.push(format!(
-                    "contraste baixo em {key} (índice {color}, {ratio:.2}:1); use --theme high_contrast"
+                    "low contrast on {key} (index {color}, {ratio:.2}:1); use --theme high_contrast"
                 ));
             }
         }
         out
     }
-}
-
-fn parse_theme(table: &toml::Table) -> (Theme, Vec<String>) {
-    let mut theme = Theme::default();
-    let mut warnings = Vec::new();
-    let known = [
-        "name",
-        "bg",
-        "surface",
-        "frame",
-        "text",
-        "muted",
-        "accent",
-        "ok",
-        "error",
-        "change",
-        "new",
-        "font",
-        "intensity",
-    ];
-    for key in table.keys() {
-        if !known.contains(&key.as_str()) {
-            warnings.push(format!("campo desconhecido ignorado: {key}"));
-        }
-    }
-    if let Some(v) = table.get("name").and_then(|v| v.as_str()) {
-        theme.name = v.to_string();
-    }
-    for (key, slot) in [
-        ("bg", &mut theme.bg),
-        ("surface", &mut theme.surface),
-        ("frame", &mut theme.frame),
-        ("text", &mut theme.text),
-        ("muted", &mut theme.muted),
-        ("accent", &mut theme.accent),
-        ("ok", &mut theme.ok),
-        ("error", &mut theme.error),
-        ("change", &mut theme.change),
-        ("new", &mut theme.new),
-    ] {
-        match table.get(key) {
-            Some(value) => match value.as_integer() {
-                Some(i) if (0..32).contains(&i) => *slot = i as u8,
-                Some(i) => warnings.push(format!("{key}={i} fora de 0..31; usando {}", *slot)),
-                None => warnings.push(format!("{key} não é inteiro; usando {}", *slot)),
-            },
-            None => warnings.push(format!("campo ausente: {key}; usando {}", *slot)),
-        }
-    }
-    if let Some(v) = table.get("font") {
-        match v.as_str() {
-            Some(font) if FONTS.contains(&font) => theme.font = font.to_string(),
-            Some(font) => warnings.push(format!("font inválida '{font}'; usando bitmap_5x7")),
-            None => warnings.push("font não é texto; usando bitmap_5x7".into()),
-        }
-    }
-    if let Some(v) = table.get("intensity") {
-        match v.as_integer() {
-            Some(i) if (0..=3).contains(&i) => theme.intensity = i as u8,
-            Some(i) => warnings.push(format!("intensity={i} fora de 0..3; usando 2")),
-            None => warnings.push("intensity não é inteiro; usando 2".into()),
-        }
-    }
-    warnings.extend(theme.contrast_warnings());
-    (theme, warnings)
 }

@@ -108,8 +108,8 @@ impl EditSession {
         let Some(rel) = config.palette else {
             return Err(EngineError::new(
                 "E159",
-                "paleta alterada sem arquivo de paleta configurado",
-                "defina palette = \"palette.txt\" em engine.toml antes de salvar a paleta",
+                "palette changed without a configured palette file",
+                "set palette = \"palette.txt\" in engine.toml before saving the palette",
             ));
         };
         let path = Path::new(&rel);
@@ -120,8 +120,8 @@ impl EditSession {
         {
             return Err(EngineError::new(
                 "E023",
-                format!("paleta fora do projeto: {rel}"),
-                "use caminho relativo dentro do projeto em engine.toml palette",
+                format!("palette outside project: {rel}"),
+                "use a relative path inside the project in engine.toml palette",
             ));
         }
         Ok(Some(self.root.join(path)))
@@ -146,17 +146,17 @@ fn check_conflict(session: &EditSession, policy: ConflictPolicy) -> Result<(), E
         .filter(|m| m != &session.doc.meta)
         .is_some();
     let detail = if sidecar_changed {
-        "sidecar/metadados"
+        "sidecar/metadata"
     } else {
-        "PNG e/ou sidecar"
+        "PNG and/or sidecar"
     };
     Err(EngineError::new(
         "E154",
         format!(
-            "edição externa concorrente em {}: {detail} mudou desde a abertura (revisão {} != {current})",
+            "concurrent external edit in {}: {detail} changed since open (revision {} != {current})",
             session.doc.name, session.doc.revision
         ),
-        "recarregue o asset para conciliar a mudança externa ou salve explicitamente com ConflictPolicy::Overwrite",
+        "reload the asset to reconcile an external change or save explicitly with ConflictPolicy::Overwrite",
     )
     .at(session.doc.sidecar_path.display().to_string(), 0))
 }
@@ -166,8 +166,8 @@ fn validate_frames(session: &EditSession) -> Result<(), EngineError> {
     if session.frames.is_empty() || session.layers.is_empty() {
         return Err(EngineError::new(
             "E153",
-            "documento sem frames ou camadas",
-            "mantenha ao menos um frame e uma camada",
+            "document has no frames or layers",
+            "keep at least one frame and one layer",
         ));
     }
     for (fi, frame) in session.frames.iter().enumerate() {
@@ -175,26 +175,26 @@ fn validate_frames(session: &EditSession) -> Result<(), EngineError> {
             return Err(EngineError::new(
                 "E153",
                 format!(
-                    "frame {fi} tem {} camadas; esperado {}",
+                    "frame {fi} has {} layers; expected {}",
                     frame.len(),
                     session.layers.len()
                 ),
-                "reabra o documento ou remova a camada inconsistente",
+                "reopen the document or remove the inconsistent layer",
             ));
         }
         for (li, layer) in frame.iter().enumerate() {
             if layer.len() != len {
                 return Err(EngineError::new(
                     "E153",
-                    format!("camada {li} do frame {fi} tem tamanho inconsistente"),
-                    "reabra o documento antes de salvar",
+                    format!("layer {li} of frame {fi} has inconsistent size"),
+                    "reopen the document before saving",
                 ));
             }
             if layer.iter().any(|&p| p >= 32 && p != api::TRANSPARENT) {
                 return Err(EngineError::new(
                     "E153",
-                    format!("índice de pixel inválido no frame {fi}, camada {li}"),
-                    "pixels precisam ser índices 0..31 ou transparente",
+                    format!("invalid pixel index in frame {fi}, layer {li}"),
+                    "pixels must be indices 0..31 or transparent",
                 ));
             }
         }
@@ -204,7 +204,7 @@ fn validate_frames(session: &EditSession) -> Result<(), EngineError> {
         EngineError::new(
             "E153",
             e.msg,
-            "corrija o metadado no editor antes de salvar",
+            "fix the metadata in the editor before saving",
         )
     })?;
     Ok(())

@@ -64,10 +64,10 @@ impl VfxHistory {
             return Err(EngineError::new(
                 "E157",
                 format!(
-                    "histórico VFX atingiu o limite de memória: {} bytes usados, {} necessários, limite {}",
+                    "VFX history reached memory limit: {} bytes used, {} needed, limit {}",
                     kept, added, self.limit_bytes
                 ),
-                "salve e reabra o efeito para limpar o histórico ou aumente o limite",
+                "save and reopen the effect to clear history or raise the limit",
             ));
         }
         self.entries.truncate(self.cursor);

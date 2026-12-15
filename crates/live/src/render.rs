@@ -1,257 +1,185 @@
-//! Preview visual headless do Live View (layout inspirado em Linear/Zed e
-//! guiado por RCD: KPI acionável no topo-esquerdo, hierarquia de atenção,
-//! estados vazios com próxima ação, cor+ícone consistentes). Desenha o
-//! dashboard fora do framebuffer do jogo (R9).
-use api::PanelContext;
-use gfx::Palette;
-
+//! Headless Live View HUD: a neon, stream-ready real-time dashboard rendered
+//! outside the game framebuffer (R9). Inspired by Linear/Zed surfaces, Ops
+//! dashboard hierarchy and gaming broadcast overlays; uses only the 32-colour
+//! LIVE_PALETTE and deterministic layout so snapshots/tests are reproducible.
 use crate::LiveView;
-use crate::render_draw::{rect, role_color, short, text};
-use crate::spec::Category;
+use crate::render_aside::{draw_right, draw_timeline};
+use crate::render_draw::{
+    card, pill, rect, right_text, role_glyph, short, text, text_scaled, text_w,
+};
+use crate::render_panels::{draw_center, draw_left};
+use crate::theme::live_palette;
 
 const BORDER: u8 = 4;
+const FAINT: u8 = 7;
+const PINK: u8 = 14;
+const VIOLET: u8 = 28;
+const CYAN: u8 = 12;
+const LIME: u8 = 10;
+const GOLD: u8 = 27;
 
 pub fn render_dashboard(view: &LiveView, width: usize, height: usize) -> Vec<u8> {
-    let w = width.max(320);
-    let h = height.max(180);
+    let w = width.max(1);
+    let h = height.max(1);
     let theme = view.theme();
     let mut pixels = vec![theme.bg; w * h];
-    rect(&mut pixels, w, h, 0, 0, w, 22, theme.surface);
-    rect(&mut pixels, w, h, 0, 22, w, 1, BORDER);
-    text(&mut pixels, w, h, 8, 7, "GENFLUST / LIVE VIEW", theme.text);
+    if w == 640 && h == 360 {
+        draw_hud(view, &mut pixels, w, h);
+    } else {
+        draw_compact(view, &mut pixels, w, h);
+    }
+    pixels
+}
+
+fn draw_hud(view: &LiveView, pixels: &mut [u8], w: usize, h: usize) {
+    let theme = view.theme();
+    // Broadcast gradient-style top rail.
+    let rail = [PINK, VIOLET, CYAN, LIME, GOLD];
+    let seg = w / rail.len();
+    for (i, color) in rail.iter().enumerate() {
+        rect(pixels, w, h, i * seg, 0, seg + 1, 2, *color);
+    }
+    // Header band.
+    rect(pixels, w, h, 0, 2, w, 39, theme.surface);
+    rect(pixels, w, h, 0, 41, w, 1, BORDER);
+    card(pixels, w, h, 12, 11, 18, 18, VIOLET, PINK, theme.surface);
+    text(pixels, w, h, 18, 17, "G", 15);
+    text_scaled(pixels, w, h, 38, 8, "GENFLUST", theme.text, 2);
+    text(pixels, w, h, 38, 25, "LIVE OPERATIONS HUD", theme.accent);
+
+    let live_label = if view.calm() { "● CALM" } else { "● LIVE" };
+    let live_w = text_w(live_label, 1) + 6;
+    let live_x = w - 12 - live_w;
+    pill(pixels, w, h, live_x, 7, live_label, PINK, 0, theme.surface);
     let task = if view.context.task.is_empty() {
-        "sem tarefa"
+        "TASK: NONE".to_string()
     } else {
-        view.context.task.as_str()
+        format!("TASK: {}", short(&view.context.task, 16))
     };
-    text(&mut pixels, w, h, w / 2, 7, &short(task, 28), theme.muted);
-    let mode = if view.sound.enabled {
-        "som on"
-    } else {
-        "som off"
-    };
-    let status = format!("{} calm {} {}", theme.name, view.calm, mode);
-    text(
-        &mut pixels,
+    right_text(
+        pixels,
         w,
         h,
-        w.saturating_sub(status.len() * 6 + 8),
-        7,
-        &short(&status, 28),
-        theme.accent,
+        live_x.saturating_sub(8),
+        9,
+        &task,
+        theme.muted,
+        1,
     );
+    let status = format!(
+        "TICK {} · THEME {} · CALM {} · SOUND {} · FX {}",
+        view.context.tick,
+        theme.name.to_uppercase(),
+        if view.calm() { "ON" } else { "OFF" },
+        if view.sound.enabled { "ON" } else { "OFF" },
+        view.effects().len()
+    );
+    let status_x = right_text(pixels, w, h, w - 12, 25, &status, FAINT, 1);
+    if !view.theme_warnings.is_empty() {
+        right_text(
+            pixels,
+            w,
+            h,
+            status_x.saturating_sub(8),
+            25,
+            &format!("{} WARN", view.theme_warnings.len()),
+            theme.change,
+            1,
+        );
+    }
 
-    let left_w = 212.min(w / 2);
-    rect(
-        &mut pixels,
+    draw_left(view, pixels, w, h, theme);
+    draw_center(view, pixels, w, h, theme);
+    draw_right(view, pixels, w, h, theme);
+    draw_timeline(view, pixels, w, h, theme);
+    text(
+        pixels,
         w,
         h,
-        8,
-        30,
-        left_w,
-        h.saturating_sub(38),
-        theme.surface,
+        12,
+        351,
+        "ENGINE LIVE --SOUND --OUT OUT/LIVE.PNG · THEME STREAM · CALM FOR REDUCED MOTION",
+        FAINT,
     );
-    rect(&mut pixels, w, h, 8, 30, left_w, 1, BORDER);
+}
+
+fn draw_compact(view: &LiveView, pixels: &mut [u8], w: usize, h: usize) {
+    let theme = view.theme();
     let m = &view.metrics;
-    text(&mut pixels, w, h, 14, 36, "FOCO AGORA", theme.accent);
-    let kpi = format!(
-        "checks {}x testes {}ok {}x",
-        m.check_streak, m.tests_passed, m.tests_failed
-    );
-    text(&mut pixels, w, h, 14, 48, &short(&kpi, 31), theme.ok);
-    let kpi2 = format!(
-        "ciclos/min {} tarefas {} erros {}",
-        m.cycles_per_minute(),
-        m.task_done,
-        m.errors
-    );
-    text(&mut pixels, w, h, 14, 60, &short(&kpi2, 31), theme.text);
-
-    let panels = view.registry.render_panels(&PanelContext {
-        theme: theme.name.clone(),
-        calm: view.calm,
-        tick: view.context.tick,
-        task: view.context.task.clone(),
-        revision: view.context.revision.clone(),
-    });
-    let mut y = 78usize;
-    for (panel_id, lines) in &panels {
-        if y + 12 > h.saturating_sub(100) {
-            break;
-        }
-        text(
-            &mut pixels,
-            w,
-            h,
-            14,
-            y,
-            &format!("[{}]", panel_id),
-            theme.muted,
-        );
-        y += 10;
-        if lines.is_empty() {
-            text(
-                &mut pixels,
-                w,
-                h,
-                20,
-                y,
-                "sem eventos ainda — rode engine cycle",
-                theme.muted,
-            );
-            y += 11;
-            continue;
-        }
-        for line in lines.iter().rev().take(4) {
-            if y + 10 > h.saturating_sub(100) {
-                break;
-            }
-            let color = role_color(view, line.role);
-            let msg = format!("{} {} t{}", line.icon, line.title, line.tick);
-            text(&mut pixels, w, h, 20, y, &short(&msg, 31), color);
-            y += 10;
-        }
-        y += 4;
-    }
-
-    let main_x = left_w + 18;
-    let main_w = w.saturating_sub(main_x + 10);
-    rect(
-        &mut pixels,
+    rect(pixels, w, h, 0, 0, w, 2, PINK);
+    rect(pixels, w, h, 0, 2, w, 18, theme.surface);
+    text(pixels, w, h, 6, 7, "GENFLUST / LIVE HUD", theme.text);
+    right_text(
+        pixels,
         w,
         h,
-        main_x,
-        30,
-        main_w,
-        h.saturating_sub(130),
-        theme.surface,
+        w.saturating_sub(6),
+        7,
+        if view.calm() { "● CALM" } else { "● LIVE" },
+        PINK,
+        1,
     );
-    rect(&mut pixels, w, h, main_x, 30, main_w, 1, BORDER);
+    let y0 = h / 4;
     text(
-        &mut pixels,
+        pixels,
         w,
         h,
-        main_x + 8,
-        38,
-        "FEED DE OBSERVACAO",
-        theme.accent,
+        6,
+        y0,
+        &format!(
+            "FOCUS: {}X CHECKS · {} TESTS OK · {} ERR",
+            m.check_streak, m.tests_passed, m.errors
+        ),
+        if m.errors > 0 { theme.error } else { theme.ok },
     );
-    if view.feed().is_empty() {
-        text(
-            &mut pixels,
-            w,
-            h,
-            main_x + 8,
-            54,
-            "Nenhum evento ainda. Rode engine cycle para ver feedback.",
-            theme.muted,
-        );
-    } else {
-        let mut fy = 52usize;
-        for item in view.feed().iter().rev().take(8) {
-            if fy + 10 > h.saturating_sub(100) {
-                break;
-            }
-            rect(
-                &mut pixels,
-                w,
-                h,
-                main_x + 8,
-                fy,
-                main_w.saturating_sub(16),
-                10,
-                theme.bg,
-            );
-            rect(&mut pixels, w, h, main_x + 8, fy, 3, 10, item.color);
-            let line = format!("{} {} [{}]", item.icon, item.label, item.category);
-            text(
-                &mut pixels,
-                w,
-                h,
-                main_x + 16,
-                fy + 1,
-                &short(&line, 58),
-                theme.text,
-            );
-            fy += 12;
-        }
-    }
-    let fx_line = view
-        .effects()
-        .last()
-        .map(|e| format!("efeito ativo: {} {} ({}ms)", e.icon, e.role, e.remaining_ms))
-        .unwrap_or_else(|| "sem efeito ativo (moldura limpa)".into());
     text(
-        &mut pixels,
+        pixels,
         w,
         h,
-        main_x + 8,
-        h.saturating_sub(114),
-        &fx_line,
+        6,
+        y0 + 11,
+        &format!(
+            "CYCLES/MIN {} · TASKS {} · TICK {}",
+            m.cycles_per_minute(),
+            m.task_done,
+            view.context.tick
+        ),
         theme.muted,
     );
-
-    let tl_y = h.saturating_sub(88);
-    rect(
-        &mut pixels,
-        w,
-        h,
-        8,
-        tl_y,
-        w.saturating_sub(16),
-        80,
-        theme.surface,
-    );
-    rect(&mut pixels, w, h, 8, tl_y, w.saturating_sub(16), 1, BORDER);
-    let checks = view.timeline.page(Some(Category::Check), 2, 1, 12);
-    let all = view.timeline.page(None, 2, 1, 12);
-    let title = format!(
-        "TIMELINE {} eventos (check {}, total {}, dropped {})",
-        view.timeline.len(),
-        checks.total,
-        all.total,
-        view.timeline.dropped()
-    );
-    text(
-        &mut pixels,
-        w,
-        h,
-        14,
-        tl_y + 6,
-        &short(&title, 70),
-        theme.accent,
-    );
-    let mut bx = 14usize;
-    let bar_w = (w.saturating_sub(28) / view.timeline.len().max(1)).clamp(3, 18);
-    for event in view.timeline.events() {
-        if bx + bar_w >= w.saturating_sub(8) || tl_y + 30 >= h {
+    let mut fy = y0 + 26;
+    for item in view.feed().iter().rev().take(4) {
+        if fy + 9 > h.saturating_sub(18) {
             break;
         }
-        let bh = 10 + (event.sequence as usize % 18);
-        let height_bar = bh.min(32);
+        rect(pixels, w, h, 6, fy, 2, 8, item.color);
+        let line = format!(
+            "{} {} [{}]",
+            role_glyph(item.role),
+            short(&item.label, 26),
+            item.category
+        );
+        text(pixels, w, h, 12, fy + 1, &line, theme.text);
+        fy += 10;
+    }
+    let by = h.saturating_sub(14);
+    rect(pixels, w, h, 6, by, w.saturating_sub(12), 1, BORDER);
+    let events: Vec<_> = view.timeline.events().collect();
+    let n = events.len();
+    let slot = (w.saturating_sub(16) / n.max(1)).max(2);
+    for (i, event) in events.iter().enumerate() {
+        let bh = 3 + (event.sequence as usize % 7);
+        let bx = 8 + i * slot;
         rect(
-            &mut pixels,
+            pixels,
             w,
             h,
             bx,
-            tl_y + 56 - height_bar,
-            bar_w.saturating_sub(1).max(1),
-            height_bar,
+            by.saturating_sub(bh),
+            slot.saturating_sub(1).max(1),
+            bh,
             event.color,
         );
-        bx += bar_w;
     }
-    text(
-        &mut pixels,
-        w,
-        h,
-        14,
-        tl_y + 66,
-        "zoom agrupa eventos; verde=ok vermelho=erro amarelo=mudanca azul=novo",
-        theme.muted,
-    );
-    pixels
 }
 
 pub fn save_dashboard(
@@ -261,5 +189,5 @@ pub fn save_dashboard(
     out: &std::path::Path,
 ) -> Result<(), api::EngineError> {
     let pixels = render_dashboard(view, width, height);
-    gfx::write_indexed_png(width, height, &pixels, &Palette::default(), out)
+    gfx::write_indexed_png(width, height, &pixels, &live_palette(), out)
 }

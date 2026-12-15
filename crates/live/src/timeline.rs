@@ -179,7 +179,7 @@ impl Timeline {
                 let first = bucket[0];
                 let aggregated = bucket.len() > 1;
                 let label = if aggregated {
-                    format!("{} evento(s) · última: {}", bucket.len(), last.label)
+                    format!("{} event(s) · latest: {}", bucket.len(), last.label)
                 } else {
                     last.label.clone()
                 };

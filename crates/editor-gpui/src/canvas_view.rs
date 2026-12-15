@@ -8,7 +8,7 @@ use gpui::{
     Pixels, Point, ScrollDelta, ScrollWheelEvent, Styled, Window, canvas, div, prelude::*, px, rgb,
 };
 
-use super::{canvas_paint, view::EditorView};
+use super::{canvas_paint, design, view::EditorView};
 
 impl EditorView {
     fn canvas_point(&self, position: Point<Pixels>) -> (f64, f64) {
@@ -109,7 +109,7 @@ impl EditorView {
                     .get((y * preview.width + x) as usize)
                     .copied()
                     .unwrap_or(0) as usize;
-                let color = colors.get(index).copied().unwrap_or(0x11111b);
+                let color = colors.get(index).copied().unwrap_or(0x0A0D15);
                 div().w(px(1.)).h(px(1.)).bg(rgb(color))
             });
             div().flex().flex_row().children(row)
@@ -122,7 +122,8 @@ impl EditorView {
             .child(
                 div()
                     .text_xs()
-                    .text_color(rgb(0xa6e3a1))
+                    .font_weight(gpui::FontWeight::BOLD)
+                    .text_color(rgb(design::CYAN))
                     .child(self.shell.canvas.status_label()),
             )
             .child(
@@ -136,7 +137,7 @@ impl EditorView {
                             .id("canvas-viewport")
                             .overflow_hidden()
                             .border_1()
-                            .border_color(rgb(0x313244))
+                            .border_color(rgb(design::BORDER_STRONG))
                             .rounded_md()
                             .on_mouse_move(cx.listener(|this: &mut EditorView, event, _, cx| {
                                 this.canvas_moved(event, cx);
@@ -195,14 +196,17 @@ impl EditorView {
                             .child(
                                 div()
                                     .text_xs()
-                                    .text_color(rgb(0x9399b2))
-                                    .child("Preview 1x (jogo)"),
+                                    .font_weight(gpui::FontWeight::BOLD)
+                                    .text_color(rgb(design::TEXT_MUTED))
+                                    .child("1X PREVIEW · GAME"),
                             )
                             .child(
                                 div()
                                     .overflow_hidden()
                                     .border_1()
-                                    .border_color(rgb(0x313244))
+                                    .border_color(rgb(design::BORDER_STRONG))
+                                    .rounded_sm()
+                                    .bg(rgb(design::PANEL))
                                     .p_1()
                                     .flex()
                                     .flex_col()

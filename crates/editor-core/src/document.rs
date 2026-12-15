@@ -38,13 +38,15 @@ pub fn open_sprite(root: &Path, name: &str) -> Result<SpriteDocument, EngineErro
         let referenced = references_sprite(root, name)?;
         let (msg, fix) = if let Some((file, line)) = referenced {
             (
-                format!("referência inválida: sprite '{name}' citado em {file}:{line} sem asset"),
-                format!("crie assets/{name}.png (engine art todo {name}) ou remova referência"),
+                format!("invalid reference: sprite '{name}' cited in {file}:{line} without asset"),
+                format!(
+                    "create assets/{name}.png (engine art todo {name}) or remove the reference"
+                ),
             )
         } else {
             (
-                format!("sprite não encontrado: {name}"),
-                format!("use engine assets ou registre a arte com engine art todo {name}"),
+                format!("sprite not found: {name}"),
+                format!("use engine assets or register art with engine art todo {name}"),
             )
         };
         return Err(EngineError::new("E151", msg, fix).at(format!("assets/{name}.png"), 0));
@@ -62,10 +64,10 @@ pub fn open_sprite(root: &Path, name: &str) -> Result<SpriteDocument, EngineErro
             return Err(EngineError::new(
                 "E148",
                 format!(
-                    "PNG {}x{} não bate com frame_width={fw} frame_height={fh} frames={frames}",
+                    "PNG {}x{} does not match frame_width={fw} frame_height={fh} frames={frames}",
                     width, height
                 ),
-                "regrave o asset pelo editor ou remova frame_width/frame_height do sidecar",
+                "re-export the asset from the editor or remove frame_width/frame_height from the sidecar",
             )
             .at(sidecar_path.display().to_string(), 0));
         }
@@ -92,16 +94,16 @@ pub fn validate_project(root: &Path) -> Result<(), EngineError> {
     if !root.join("engine.toml").is_file() {
         return Err(EngineError::new(
             "E151",
-            format!("projeto sem engine.toml em {}", root.display()),
-            "rode engine edit na raiz do projeto ou crie com engine new <nome>",
+            format!("project has no engine.toml at {}", root.display()),
+            "run engine edit at the project root or create one with engine new <name>",
         ));
     }
     EngineConfig::load(root)?;
     if !root.join("main.luau").is_file() {
         return Err(EngineError::new(
             "E151",
-            "projeto sem main.luau",
-            "crie main.luau ou rode engine new <nome>",
+            "project has no main.luau",
+            "create main.luau or run engine new <name>",
         ));
     }
     Ok(())
@@ -124,8 +126,8 @@ pub fn validate_sprite_name(name: &str) -> Result<(), EngineError> {
 fn invalid_name(name: &str) -> EngineError {
     EngineError::new(
         "E151",
-        format!("nome de sprite inválido: {name:?}"),
-        "use lower_snake_case (a-z, 0-9, _ ou -) sem barra ou ponto",
+        format!("invalid sprite name: {name:?}"),
+        "use lower_snake_case (a-z, 0-9, _ or -) without slash or dot",
     )
 }
 
@@ -146,8 +148,8 @@ fn load_palette(root: &Path, config: &EngineConfig) -> Result<Palette, EngineErr
     {
         return Err(EngineError::new(
             "E023",
-            format!("paleta fora do projeto: {rel}"),
-            "use caminho relativo dentro do projeto em engine.toml palette",
+            format!("palette outside project: {rel}"),
+            "use a relative path inside the project in engine.toml palette",
         ));
     }
     Palette::load(&root.join(path))
@@ -157,8 +159,8 @@ pub(crate) fn revision_of(png: &Path, sidecar: &Path) -> Result<String, EngineEr
     let mut data = std::fs::read(png).map_err(|e| {
         EngineError::new(
             "E151",
-            format!("não consegui ler {}: {e}", png.display()),
-            "verifique permissões do PNG",
+            format!("could not read {}: {e}", png.display()),
+            "check PNG permissions",
         )
     })?;
     if sidecar.is_file() {
@@ -184,9 +186,9 @@ pub fn diagnose_references(root: &Path) -> Result<Vec<String>, EngineError> {
     let mut diagnostics = Vec::new();
     for (file, line, name) in scan_references(root) {
         if validate_sprite_name(&name).is_err() {
-            diagnostics.push(format!("{file}:{line}: referência inválida (nome): {name}"));
+            diagnostics.push(format!("{file}:{line}: invalid reference (name): {name}"));
         } else if !root.join("assets").join(format!("{name}.png")).is_file() {
-            diagnostics.push(format!("{file}:{line}: placeholder sem arte: {name}"));
+            diagnostics.push(format!("{file}:{line}: placeholder without art: {name}"));
         }
     }
     diagnostics.sort();

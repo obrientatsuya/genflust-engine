@@ -62,7 +62,7 @@ impl TaskPanel {
     pub fn new() -> Self {
         Self {
             id: "task".into(),
-            title: "Tarefa".into(),
+            title: "Task".into(),
             completed: 0,
             last: None,
         }
@@ -92,9 +92,9 @@ impl Panel for TaskPanel {
                 role: if rejected { "error" } else { "ok" },
                 icon: if rejected { "alert" } else { "flag" },
                 title: if rejected {
-                    "tarefa não concluída".into()
+                    "task incomplete".into()
                 } else {
-                    "tarefa concluída".into()
+                    "task done".into()
                 },
                 detail: event.field("task").unwrap_or_default(),
                 tick: event.tick,
@@ -106,11 +106,11 @@ impl Panel for TaskPanel {
             role: "new",
             icon: "task",
             title: if context.task.is_empty() {
-                "sem tarefa definida".into()
+                "no task set".into()
             } else {
                 context.task.clone()
             },
-            detail: format!("{} concluída(s) · rev {}", self.completed, context.revision),
+            detail: format!("{} done · rev {}", self.completed, context.revision),
             tick: context.tick,
         }];
         if let Some(last) = &self.last {

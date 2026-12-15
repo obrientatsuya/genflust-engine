@@ -14,14 +14,14 @@ pub fn encode_gif(
     delay_cs: u16,
 ) -> Result<Vec<u8>, EngineError> {
     if width == 0 || height == 0 || frames.is_empty() {
-        return Err(gif_err("GIF sem frames ou dimensões inválidas"));
+        return Err(gif_err("GIF has no frames or invalid dimensions"));
     }
     if width > 65535 || height > 65535 {
-        return Err(gif_err("dimensões excedem o limite do GIF (65535)"));
+        return Err(gif_err("dimensions exceed the GIF limit (65535)"));
     }
     let expected = width * height;
     if frames.iter().any(|f| f.len() != expected) {
-        return Err(gif_err("frame com tamanho diferente de width*height"));
+        return Err(gif_err("frame size does not match width*height"));
     }
     let mut out = Vec::new();
     out.extend_from_slice(b"GIF89a");
@@ -68,7 +68,7 @@ fn lzw_encode(data: &[u8]) -> Result<Vec<u8>, EngineError> {
     const CLEAR: u16 = 1 << 8;
     const END: u16 = CLEAR + 1;
     if data.is_empty() {
-        return Err(gif_err("frame vazio"));
+        return Err(gif_err("empty frame"));
     }
     let mut writer = BitWriter::default();
     let mut dict: HashMap<(u16, u8), u16> = HashMap::new();
@@ -131,8 +131,8 @@ impl BitWriter {
 fn gif_err(msg: &str) -> EngineError {
     EngineError::new(
         "E162",
-        format!("falha ao codificar GIF: {msg}"),
-        "use frames não vazios e saída .gif com width*height válidos",
+        format!("GIF encoding failed: {msg}"),
+        "use non-empty frames and a .gif output with valid width*height",
     )
 }
 
@@ -211,7 +211,7 @@ mod tests {
             let entry = if code < next {
                 dict[code as usize].clone()
             } else {
-                let mut p = prev.clone().expect("código sem prefixo");
+                let mut p = prev.clone().expect("code without prefix");
                 p.push(p[0]);
                 p
             };

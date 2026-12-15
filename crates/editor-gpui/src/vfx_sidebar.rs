@@ -1,5 +1,5 @@
-//! Sidebar do editor de VFX (Linear-like): lista de efeitos, plano de
-//! composição em sequência, dependências e diagnósticos com próxima ação.
+//! VFX rail: effect list, composition plan, dependencies, diagnostics and
+//! session-level KPI tiles.
 use editor_core::VfxSession;
 use gpui::{Context, IntoElement, ParentElement, Styled, div, prelude::*, px, rgb};
 
@@ -15,24 +15,26 @@ pub(super) fn sidebar(view: &VfxView, cx: &mut Context<VfxView>) -> impl IntoEle
         .map(str::to_string)
         .collect();
     let mut panel = div()
+        .id("vfx-sidebar")
         .flex()
         .flex_col()
         .w(px(design::SIDEBAR_W))
         .h_full()
         .p_3()
         .gap_3()
+        .overflow_y_scroll()
         .bg(rgb(design::PANEL))
-        .border_1()
+        .border_r_1()
         .border_color(rgb(design::BORDER))
-        .text_sm()
-        .child(design::section_header(
-            "Efeitos",
-            Some(format!("{} arquivo(s)", effects.len())),
-        ));
+        .text_sm();
+    panel = panel.child(design::section_header(
+        "Effects",
+        Some(format!("{} file(s)", effects.len())),
+    ));
     if effects.is_empty() {
         panel = panel.child(design::empty_state(
-            "Nenhum vfx/*.toml",
-            "Crie vfx/<nome>.toml (ex.: copie examples/vfx/explosion.toml) e abra com engine edit vfx <nome>",
+            "No vfx/*.toml yet",
+            "Copy examples/vfx/explosion.toml into vfx/ and open engine edit vfx <name>",
         ));
     } else {
         for (index, name) in effects.into_iter().enumerate() {
@@ -44,16 +46,25 @@ pub(super) fn sidebar(view: &VfxView, cx: &mut Context<VfxView>) -> impl IntoEle
                     .flex()
                     .flex_row()
                     .items_center()
+                    .justify_between()
                     .gap_2()
+                    .w_full()
                     .px_2()
-                    .py_1()
+                    .py_2()
                     .rounded_md()
                     .cursor_pointer()
                     .bg(rgb(if selected {
                         design::ELEVATED
                     } else {
-                        design::PANEL
+                        design::SURFACE
                     }))
+                    .border_1()
+                    .border_color(rgb(if selected {
+                        design::ACCENT
+                    } else {
+                        design::BORDER
+                    }))
+                    .hover(|style| style.bg(rgb(design::HOVER)))
                     .text_color(rgb(if selected {
                         design::TEXT
                     } else {
@@ -63,19 +74,36 @@ pub(super) fn sidebar(view: &VfxView, cx: &mut Context<VfxView>) -> impl IntoEle
                         this.open_effect(&name_for_click);
                         cx.notify();
                     }))
-                    .child(div().w(px(6.)).h(px(6.)).rounded_sm().bg(rgb(if selected {
-                        design::ACCENT
-                    } else {
-                        design::TEXT_FAINT
-                    })))
-                    .child(name),
+                    .child(
+                        div()
+                            .flex()
+                            .flex_row()
+                            .items_center()
+                            .gap_2()
+                            .child(design::status_dot(if selected {
+                                design::PINK
+                            } else {
+                                design::TEXT_FAINT
+                            }))
+                            .child(name),
+                    )
+                    .child(
+                        div()
+                            .text_xs()
+                            .text_color(rgb(if selected {
+                                design::ACCENT
+                            } else {
+                                design::TEXT_FAINT
+                            }))
+                            .child(if selected { "●" } else { "TOML" }),
+                    ),
             );
         }
     }
     panel = panel.child(design::divider());
     panel = panel.child(design::section_header(
-        "Composição",
-        Some("ordem por delay".into()),
+        "Composition",
+        Some("ordered by delay".into()),
     ));
     let plan = view.session.composition_plan();
     if plan.is_empty() {
@@ -83,7 +111,7 @@ pub(super) fn sidebar(view: &VfxView, cx: &mut Context<VfxView>) -> impl IntoEle
             div()
                 .text_xs()
                 .text_color(rgb(design::TEXT_MUTED))
-                .child("Sem componentes"),
+                .child("No components"),
         );
     } else {
         for step in plan {
@@ -95,53 +123,63 @@ pub(super) fn sidebar(view: &VfxView, cx: &mut Context<VfxView>) -> impl IntoEle
             panel = panel.child(
                 div()
                     .flex()
-                    .flex_row()
-                    .items_center()
-                    .justify_between()
-                    .gap_2()
+                    .flex_col()
+                    .gap_1()
+                    .w_full()
                     .px_2()
-                    .py_1()
+                    .py_2()
                     .rounded_md()
                     .bg(rgb(design::SURFACE))
+                    .border_1()
+                    .border_color(rgb(design::BORDER))
                     .child(
                         div()
                             .flex()
-                            .flex_col()
-                            .child(div().text_xs().text_color(rgb(design::TEXT)).child(format!(
-                                "{}. {} +{:.2}s",
-                                step.order + 1,
-                                step.kind,
-                                step.delay
-                            )))
+                            .flex_row()
+                            .items_center()
+                            .justify_between()
+                            .gap_2()
                             .child(
                                 div()
                                     .text_xs()
-                                    .text_color(rgb(design::TEXT_FAINT))
-                                    .child(step.detail),
-                            ),
+                                    .font_weight(gpui::FontWeight::BOLD)
+                                    .text_color(rgb(design::TEXT))
+                                    .child(format!(
+                                        "{}. {} +{:.2}s",
+                                        step.order + 1,
+                                        step.kind,
+                                        step.delay
+                                    )),
+                            )
+                            .child(design::badge(step.domain, domain_color)),
                     )
-                    .child(design::badge(step.domain, domain_color)),
+                    .child(
+                        div()
+                            .text_xs()
+                            .text_color(rgb(design::TEXT_FAINT))
+                            .child(step.detail),
+                    ),
             );
         }
     }
     panel = panel.child(design::divider());
-    panel = panel.child(design::section_header("Dependências", None));
+    panel = panel.child(design::section_header("Dependencies", None));
     let deps = view.session.dependencies();
     panel = panel.child(design::field_row(
         "audio",
         if deps.needs_audio {
-            format!("{} som(ns)", deps.sounds.len())
+            format!("{} sound(s)", deps.sounds.len())
         } else {
-            "não exige".into()
+            "not required".into()
         },
         if deps.needs_audio {
-            design::INFO
+            design::CYAN
         } else {
             design::TEXT_MUTED
         },
     ));
     panel = panel.child(design::field_row(
-        "texturas",
+        "textures",
         if deps.textures.is_empty() {
             "—".into()
         } else {
@@ -156,11 +194,31 @@ pub(super) fn sidebar(view: &VfxView, cx: &mut Context<VfxView>) -> impl IntoEle
     ));
     panel = panel.child(design::divider());
     panel = panel.child(design::section_header(
-        "Diagnósticos",
+        "Diagnostics",
         Some(format!("{}", view.session.issues.len())),
     ));
     if view.session.issues.is_empty() {
-        panel = panel.child(design::badge("ok", design::OK));
+        panel = panel.child(
+            div()
+                .flex()
+                .flex_row()
+                .items_center()
+                .gap_2()
+                .px_2()
+                .py_2()
+                .rounded_md()
+                .bg(rgb(design::SURFACE))
+                .border_1()
+                .border_color(rgb(design::OK))
+                .child(design::status_dot(design::OK))
+                .child(
+                    div()
+                        .text_xs()
+                        .font_weight(gpui::FontWeight::BOLD)
+                        .text_color(rgb(design::OK))
+                        .child("ALL CHECKS PASSED"),
+                ),
+        );
     } else {
         for issue in view.session.issues.iter().take(4) {
             panel = panel.child(
@@ -176,6 +234,7 @@ pub(super) fn sidebar(view: &VfxView, cx: &mut Context<VfxView>) -> impl IntoEle
                     .child(
                         div()
                             .text_xs()
+                            .font_weight(gpui::FontWeight::BOLD)
                             .text_color(rgb(design::ERR))
                             .child(format!("{}: {}", issue.code, issue.msg)),
                     )
@@ -194,45 +253,47 @@ pub(super) fn sidebar(view: &VfxView, cx: &mut Context<VfxView>) -> impl IntoEle
 pub(super) fn cost_kpis(session: &VfxSession) -> impl IntoElement {
     let cost = session.preview_cost();
     let deps = session.dependencies();
+    let domain = session
+        .screen_domain()
+        .map(|d| d.label().to_string())
+        .unwrap_or_else(|| "presentation".into());
+    let domain_color = if session.affects_simulation() {
+        design::WARN
+    } else {
+        design::CYAN
+    };
     div()
         .flex()
         .flex_row()
         .flex_wrap()
         .gap_2()
-        .child(design::kpi(
-            "duração",
-            format!("{:.2}s", session.preview_duration()),
-            design::TEXT,
+        .child(design::hero_kpi(
+            "Duration",
+            format!("{:.2}", session.preview_duration()),
+            "s",
+            design::PINK,
         ))
-        .child(design::kpi(
-            "partículas",
-            format!("{}/{}", cost.particles, cost.particle_capacity),
+        .child(design::hero_kpi(
+            "Particles",
+            format!("{}", cost.particles),
+            &format!("/ {}", cost.particle_capacity),
             if cost.saturated() {
                 design::WARN
             } else {
                 design::OK
             },
         ))
-        .child(design::kpi(
-            "emissores",
+        .child(design::hero_kpi(
+            "Emitters",
             format!("{}", session.doc.emitters.len()),
+            "/ 4",
             design::INFO,
         ))
-        .child(design::kpi(
-            "domínio",
-            session
-                .screen_domain()
-                .map(|d| d.label())
-                .unwrap_or("presentation"),
-            if session.affects_simulation() {
-                design::WARN
-            } else {
-                design::INFO
-            },
-        ))
-        .child(design::kpi(
-            "deps",
-            format!("{} sons / {} tex", deps.sounds.len(), deps.textures.len()),
-            design::TEXT_MUTED,
+        .child(design::hero_kpi("Domain", domain, "", domain_color))
+        .child(design::hero_kpi(
+            "Deps",
+            format!("{}", deps.sounds.len()),
+            &format!("sounds · {} tex", deps.textures.len()),
+            design::PURPLE,
         ))
 }

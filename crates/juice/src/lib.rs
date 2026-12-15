@@ -169,7 +169,7 @@ impl Juice {
         if !to.is_finite() || !duration.is_finite() || duration <= 0.0 {
             return Err(EngineError::new(
                 "E147",
-                "juice.tween exige alvo e duração finitos (>0)",
+                "requires finite target and duration (>0)",
                 "use juice.tween(e, \"hp\", 10, 0.3, \"out\")",
             ));
         }
@@ -262,8 +262,8 @@ impl Juice {
             other => {
                 return Err(EngineError::new(
                     "E147",
-                    format!("efeito de VFX desconhecido: {other}"),
-                    "use explosion|hit|dust ou registre o efeito em vfx/<nome>.toml",
+                    format!("unknown VFX effect: {other}"),
+                    "use explosion|hit|dust or register the effect in vfx/<name>.toml",
                 ));
             }
         }

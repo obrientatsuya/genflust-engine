@@ -14,8 +14,8 @@ pub(crate) fn run(cli: Cli, root: &Path, fmt: &dyn Formatter) -> Result<i32, Eng
     if cli.record && !matches!(cli.command, Command::Run) {
         return Err(EngineError::new(
             "E108",
-            "--record só é válido com run",
-            "use engine run --record (headless ou com --window)",
+            "--record is only valid with run",
+            "use engine run --record (headless or with --window)",
         ));
     }
     match cli.command {
@@ -150,7 +150,7 @@ pub(crate) fn run(cli: Cli, root: &Path, fmt: &dyn Formatter) -> Result<i32, Eng
             cli.sound,
             cli.out_set.then_some(cli.out.as_path()),
         ),
-        Command::New => unreachable!("new é tratado antes de montar o projeto"),
+        Command::New => unreachable!("new is handled before mounting the project"),
         Command::State => crate::state::run(root, fmt, cli.filter.as_deref(), cli.full, cli.since),
         Command::Log => log_command(root, fmt, cli.filter.as_deref(), cli.since),
         Command::Filmstrip => crate::filmstrip::run(
@@ -244,12 +244,12 @@ fn telemetry_command(
         }
         Some(other) => Err(EngineError::new(
             "E143",
-            format!("ação de telemetria inválida: {other}"),
+            format!("invalid telemetry action: {other}"),
             "use engine telemetry on|off|export",
         )),
         None => Err(EngineError::new(
             "E143",
-            "telemetria exige on|off|export",
+            "telemetry requires on|off|export",
             "use engine telemetry on|off|export",
         )),
     }

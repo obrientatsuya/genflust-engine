@@ -1,5 +1,5 @@
-//! Janela do editor de VFX (ENG-08): chrome Linear-like + workspace/canvas/
-//! inspetor Zed-like com design system RCD compartilhado (`design.rs`).
+//! VFX editor window: studio chrome, live preview workbench, effects rail and
+//! property inspector. The preview uses the exact runtime `Juice` engine.
 use std::path::{Path, PathBuf};
 
 use api::EngineError;
@@ -65,7 +65,8 @@ impl VfxView {
         self.session.preview_reset();
         let result = self.session.trigger_preview();
         if result.is_ok() {
-            for _ in 0..4 {
+            // Advance into the burst so the studio opens on a lively frame.
+            for _ in 0..12 {
                 self.session.preview_step(1.0 / 60.0);
             }
         }
@@ -146,6 +147,12 @@ impl Render for VfxView {
             .size_full()
             .bg(rgb(design::BG))
             .text_color(rgb(design::TEXT))
+            .child(
+                div()
+                    .h(px(2.))
+                    .w_full()
+                    .bg(design::gradient(90.0, design::PINK, design::CYAN)),
+            )
             .child(self.header(cx))
             .child(
                 div()
@@ -161,9 +168,10 @@ impl Render for VfxView {
                             .flex_col()
                             .flex_1()
                             .min_w(px(0.))
-                            .gap_2()
+                            .gap_3()
                             .p_3()
                             .overflow_y_scroll()
+                            .bg(rgb(design::BG))
                             .child(
                                 div()
                                     .flex()
@@ -172,9 +180,20 @@ impl Render for VfxView {
                                     .justify_between()
                                     .child(
                                         div()
-                                            .text_lg()
-                                            .font_weight(FontWeight::BOLD)
-                                            .child(format!("Efeito · {}", self.session.name)),
+                                            .flex()
+                                            .flex_row()
+                                            .items_center()
+                                            .gap_2()
+                                            .child(
+                                                div()
+                                                    .text_xl()
+                                                    .font_weight(FontWeight::BOLD)
+                                                    .child(format!(
+                                                        "Effect · {}",
+                                                        self.session.name
+                                                    )),
+                                            )
+                                            .child(design::badge("LIVE PREVIEW", design::LIME)),
                                     )
                                     .child(
                                         div()
@@ -187,11 +206,8 @@ impl Render for VfxView {
                             .child(
                                 design::panel_card()
                                     .child(design::section_header(
-                                        "Preview em loop",
-                                        Some(
-                                            "mesmo motor do runtime · determinístico por seed"
-                                                .into(),
-                                        ),
+                                        "Live preview",
+                                        Some("runtime engine · deterministic by seed".into()),
                                     ))
                                     .child(vfx_preview::preview_area(self, cx)),
                             ),

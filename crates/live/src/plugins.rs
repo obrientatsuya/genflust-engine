@@ -149,15 +149,15 @@ impl LiveRegistry {
             let text = std::fs::read_to_string(&manifest).map_err(|e| {
                 api::EngineError::new(
                     "E162",
-                    format!("não consegui ler {}: {e}", manifest.display()),
-                    "verifique permissões do plugin",
+                    format!("could not read {}: {e}", manifest.display()),
+                    "check plugin permissions",
                 )
             })?;
             let table: toml::Table = toml::from_str(&text).map_err(|e| {
                 api::EngineError::new(
                     "E162",
-                    format!("plugin.toml inválido ({name}): {e}"),
-                    "corrija o TOML do plugin ou marque optional = true",
+                    format!("invalid plugin.toml ({name}): {e}"),
+                    "fix plugin TOML or set optional = true",
                 )
             })?;
             let optional = table
@@ -187,15 +187,15 @@ impl LiveRegistry {
             if let Some(msg) = failure {
                 if optional {
                     self.diagnostics.push(format!(
-                        "plugin opcional '{name}' removido do Live View: {msg}"
+                        "optional plugin '{name}' disabled in Live View: {msg}"
                     ));
                     let _ = before;
                     continue;
                 }
                 return Err(api::EngineError::new(
                     "E162",
-                    format!("plugin '{name}' tem Live View inválido: {msg}"),
-                    "corrija [[live]] em plugin.toml ou marque optional = true",
+                    format!("plugin '{name}' has invalid Live View: {msg}"),
+                    "fix [[live]] in plugin.toml or set optional = true",
                 ));
             }
             for panel in pending_panels {
@@ -223,19 +223,17 @@ enum LiveEntry {
 }
 
 fn parse_live_entry(entry: &toml::Value, plugin_dir: &Path) -> Result<LiveEntry, String> {
-    let table = entry
-        .as_table()
-        .ok_or("entrada [[live]] precisa ser tabela")?;
+    let table = entry.as_table().ok_or("[[live]] entry must be a table")?;
     let kind = table
         .get("kind")
         .and_then(|v| v.as_str())
-        .ok_or("campo kind ausente (panel|fx|theme)")?;
+        .ok_or("missing kind field (panel|fx|theme)")?;
     let id = table
         .get("id")
         .and_then(|v| v.as_str())
-        .ok_or("campo id ausente")?;
+        .ok_or("missing id field")?;
     if !api_valid_id(id) {
-        return Err(format!("id inválido: {id:?}"));
+        return Err(format!("invalid id: {id:?}"));
     }
     let role = table.get("role").and_then(|v| v.as_str()).unwrap_or("ok");
     let role = parse_role(role)?;
@@ -255,25 +253,22 @@ fn parse_live_entry(entry: &toml::Value, plugin_dir: &Path) -> Result<LiveEntry,
             ))))
         }
         "fx" => {
-            let event = filter.ok_or("fx exige campo event")?;
+            let event = filter.ok_or("fx requires event field")?;
             Ok(LiveEntry::Fx(Box::new(DataFx::new(id, role, &event))))
         }
         "theme" => {
             let rel = table
                 .get("path")
                 .and_then(|v| v.as_str())
-                .ok_or("theme exige campo path")?;
+                .ok_or("theme requires path field")?;
             let (theme, warnings) = Theme::load_report(plugin_dir, rel)
-                .map_err(|e| format!("tema do plugin inválido: {}", e.msg))?;
+                .map_err(|e| format!("invalid plugin theme: {}", e.msg))?;
             if !warnings.is_empty() {
-                return Err(format!(
-                    "tema com campos inválidos: {}",
-                    warnings.join("; ")
-                ));
+                return Err(format!("theme has invalid fields: {}", warnings.join("; ")));
             }
             Ok(LiveEntry::Theme(id.to_string(), theme))
         }
-        other => Err(format!("kind desconhecido: {other}")),
+        other => Err(format!("unknown kind: {other}")),
     }
 }
 
@@ -290,7 +285,7 @@ fn parse_role(role: &str) -> Result<Role, String> {
         "error" => Ok(Role::Error),
         "change" => Ok(Role::Change),
         "new" => Ok(Role::New),
-        other => Err(format!("role inválido: {other}")),
+        other => Err(format!("invalid role: {other}")),
     }
 }
 

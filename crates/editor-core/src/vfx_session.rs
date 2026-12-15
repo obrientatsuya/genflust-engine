@@ -41,21 +41,21 @@ impl VfxSession {
         if !juice::valid_name(name) {
             return Err(EngineError::new(
                 "E151",
-                format!("nome de VFX inválido: {name:?}"),
-                "use lower_snake_case (a-z, 0-9, _ ou -)",
+                format!("invalid VFX name: {name:?}"),
+                "use lower_snake_case (a-z, 0-9, _ or -)",
             ));
         }
         let path = root.join("vfx").join(format!("{name}.toml"));
         let (doc, revision, status) = if path.is_file() {
             let doc = load_vfx_file(&path)?;
             let rev = vfx_revision(&path)?;
-            let status = format!("efeito aberto: {name}");
+            let status = format!("effect open: {name}");
             (doc, rev, status)
         } else {
             (
                 VfxDoc::template(name),
                 String::new(),
-                format!("novo efeito '{name}' — salvar cria vfx/{name}.toml"),
+                format!("new effect '{name}' — save to create vfx/{name}.toml"),
             )
         };
         let preview = VfxPreviewSim::new(doc.clone(), (160.0, 90.0));
@@ -83,16 +83,16 @@ impl VfxSession {
         if !juice::valid_name(name) {
             return Err(EngineError::new(
                 "E151",
-                format!("nome de VFX inválido: {name:?}"),
-                "use lower_snake_case (a-z, 0-9, _ ou -)",
+                format!("invalid VFX name: {name:?}"),
+                "use lower_snake_case (a-z, 0-9, _ or -)",
             ));
         }
         let path = root.join("vfx").join(format!("{name}.toml"));
         if !path.is_file() {
             return Err(EngineError::new(
                 "E151",
-                format!("efeito de VFX não encontrado: {name}"),
-                format!("crie vfx/{name}.toml (ex.: copie examples/vfx/explosion.toml)"),
+                format!("VFX effect not found: {name}"),
+                format!("create vfx/{name}.toml (for example copy examples/vfx/explosion.toml)"),
             )
             .at(format!("vfx/{name}.toml"), 0));
         }
@@ -134,7 +134,7 @@ impl VfxSession {
         let (label, doc) = self.history.undo()?;
         self.doc = doc;
         self.preview.reload(self.doc.clone());
-        self.status = format!("desfeito: {label}");
+        self.status = format!("undone: {label}");
         self.refresh_issues();
         Some(label)
     }
@@ -143,7 +143,7 @@ impl VfxSession {
         let (label, doc) = self.history.redo()?;
         self.doc = doc;
         self.preview.reload(self.doc.clone());
-        self.status = format!("refeito: {label}");
+        self.status = format!("redone: {label}");
         self.refresh_issues();
         Some(label)
     }
@@ -187,8 +187,8 @@ impl VfxSession {
         if !features.iter().any(|f| f == "juice") {
             issues.push(VfxIssue {
                 code: "E161",
-                msg: "projeto sem capacidade juice para rodar vfx".into(),
-                fix: "adicione features = [\"juice\"] no engine.toml".into(),
+                msg: "project lacks juice capability to run VFX".into(),
+                fix: "add features = [\"juice\"] to engine.toml".into(),
             });
         }
         self.issues = issues;
@@ -220,13 +220,8 @@ impl VfxSession {
             if current != expected {
                 return Err(EngineError::new(
                     "E154",
-                    format!(
-                        "edição externa concorrente em vfx/{}.toml (revisão {} != {})",
-                        self.name,
-                        expected.as_deref().unwrap_or("novo"),
-                        current.as_deref().unwrap_or("ausente")
-                    ),
-                    "recarregue o efeito para conciliar ou salve explicitamente com ConflictPolicy::Overwrite",
+                    format!("concurrent external edit in vfx/{}.toml (revision {} != {})", self.name, expected.as_deref().unwrap_or("new"), current.as_deref().unwrap_or("missing")),
+                    "reload the effect to reconcile or save explicitly with ConflictPolicy::Overwrite",
                 )
                 .at(self.path.display().to_string(), 0));
             }
@@ -234,7 +229,7 @@ impl VfxSession {
         let text = render_vfx(&self.doc)?;
         write_atomic(&self.path, text.as_bytes())?;
         self.revision = vfx_revision(&self.path)?;
-        self.status = format!("salvo: vfx/{}.toml", self.name);
+        self.status = format!("saved: vfx/{}.toml", self.name);
         self.refresh_issues();
         Ok(())
     }

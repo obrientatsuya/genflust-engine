@@ -31,8 +31,8 @@ pub fn preview_scaled(document: &SpriteDocument, zoom: u32) -> Result<Preview, E
     if u64::from(width) * u64::from(height) > 16_000_000 {
         return Err(EngineError::new(
             "E152",
-            "preview ampliado excede o limite do editor",
-            "reduza o zoom ou use o preview 1x",
+            "zoomed preview exceeds editor limit",
+            "reduce zoom or use the 1x preview",
         ));
     }
     let mut pixels = vec![0u8; (width * height) as usize];

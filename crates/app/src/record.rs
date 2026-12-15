@@ -32,24 +32,24 @@ impl RecordOptions {
     pub fn validate(&self, out: &Path) -> Result<RecordFormat, EngineError> {
         if self.frames == 0 || self.frames > MAX_FRAMES {
             return Err(record_err(format!(
-                "frames={} fora de 1..={MAX_FRAMES}",
+                "frames={} outside 1..={MAX_FRAMES}",
                 self.frames
             )));
         }
         if !(1..=60).contains(&self.fps) {
-            return Err(record_err(format!("fps={} fora de 1..=60", self.fps)));
+            return Err(record_err(format!("fps={} outside 1..=60", self.fps)));
         }
         if !(1..=8).contains(&self.scale) {
-            return Err(record_err(format!("scale={} fora de 1..=8", self.scale)));
+            return Err(record_err(format!("scale={} outside 1..=8", self.scale)));
         }
         if self.select.is_some() && !self.overlay {
-            return Err(record_err("--select exige --overlay"));
+            return Err(record_err("--select requires --overlay"));
         }
         let format = match out.extension().and_then(|e| e.to_str()) {
             Some("gif") => RecordFormat::Gif,
             Some("mp4") => RecordFormat::Mp4,
             _ => {
-                return Err(record_err("extensão de saída deve ser .gif ou .mp4"));
+                return Err(record_err("output extension must be .gif or .mp4"));
             }
         };
         let output_frames = output_frame_count(self.frames, self.fps);
@@ -58,7 +58,7 @@ impl RecordOptions {
         let total = w * h * output_frames as u64;
         if total > MAX_PIXELS {
             return Err(record_err(format!(
-                "gravação excede o limite de memória: {total} pixels > {MAX_PIXELS}; reduza frames/fps/scale"
+                "recording exceeds memory limit: {total} pixels > {MAX_PIXELS}; reduce frames/fps/scale"
             )));
         }
         Ok(format)
@@ -211,16 +211,16 @@ pub(crate) fn write_atomic(out: &Path, bytes: &[u8]) -> Result<(), EngineError> 
         && !parent.as_os_str().is_empty()
     {
         std::fs::create_dir_all(parent)
-            .map_err(|e| record_err(format!("não consegui criar {}: {e}", parent.display())))?;
+            .map_err(|e| record_err(format!("could not create {}: {e}", parent.display())))?;
     }
     let name = out.file_name().and_then(|n| n.to_str()).unwrap_or("record");
     let temp = out.with_file_name(format!(".{name}.{}.tmp", std::process::id()));
     std::fs::write(&temp, bytes)
-        .map_err(|e| record_err(format!("não consegui escrever {}: {e}", temp.display())))?;
+        .map_err(|e| record_err(format!("could not write {}: {e}", temp.display())))?;
     if let Err(e) = std::fs::rename(&temp, out) {
         let _ = std::fs::remove_file(&temp);
         return Err(record_err(format!(
-            "não consegui publicar {}: {e}",
+            "could not publish {}: {e}",
             out.display()
         )));
     }
@@ -230,7 +230,7 @@ pub(crate) fn write_atomic(out: &Path, bytes: &[u8]) -> Result<(), EngineError> 
 pub fn record_err(msg: impl Into<String>) -> EngineError {
     EngineError::new(
         "E162",
-        format!("gravação inválida: {}", msg.into()),
+        format!("invalid recording: {}", msg.into()),
         "use engine record --frames 1..3600 --fps 1..60 --scale 1..8 --out out/clip.gif|.mp4",
     )
 }
@@ -238,7 +238,7 @@ pub fn record_err(msg: impl Into<String>) -> EngineError {
 fn cancelled() -> EngineError {
     EngineError::new(
         "E164",
-        "gravação cancelada pelo usuário",
-        "rode engine record novamente; nenhum artefato parcial foi publicado",
+        "recording cancelled by user",
+        "run engine record again; no partial artifact was published",
     )
 }

@@ -32,27 +32,27 @@ impl EditSession {
     ) -> Result<(), EngineError> {
         if name.is_empty() || !assets::valid_name(name) {
             return Err(tl_err(
-                format!("nome de tag inválido: {name:?}"),
-                "use lower_snake_case sem espaços",
+                format!("invalid tag name: {name:?}"),
+                "use lower_snake_case without spaces",
             ));
         }
         if self.doc.meta.timeline.iter().any(|t| t.name == name) {
             return Err(tl_err(
-                format!("tag duplicada: {name}"),
-                "escolha outro nome ou edite a tag existente",
+                format!("duplicate tag: {name}"),
+                "choose another name or edit the existing tag",
             ));
         }
         if to < from || to as usize >= self.frames.len() {
             return Err(tl_err(
                 format!(
-                    "tag '{name}' inválida: {from}..={to} com {} frame(s)",
+                    "invalid tag '{name}': {from}..={to} with {} frame(s)",
                     self.frames.len()
                 ),
-                "use from <= to e to < frames",
+                "use from <= to and to < frames",
             ));
         }
         let owned = name.to_string();
-        self.edit("adicionar tag", move |s| {
+        self.edit("add tag", move |s| {
             s.doc.meta.timeline.push(TimelineTag {
                 name: owned,
                 from,
@@ -76,22 +76,17 @@ impl EditSession {
             .timeline
             .iter()
             .position(|t| t.name == name)
-            .ok_or_else(|| {
-                tl_err(
-                    format!("tag não encontrada: {name}"),
-                    "use uma tag existente",
-                )
-            })?;
+            .ok_or_else(|| tl_err(format!("tag not found: {name}"), "use an existing tag"))?;
         if to < from || to as usize >= self.frames.len() {
             return Err(tl_err(
                 format!(
-                    "tag '{name}' inválida: {from}..={to} com {} frame(s)",
+                    "invalid tag '{name}': {from}..={to} with {} frame(s)",
                     self.frames.len()
                 ),
-                "use from <= to e to < frames",
+                "use from <= to and to < frames",
             ));
         }
-        self.edit("editar tag", move |s| {
+        self.edit("edit tag", move |s| {
             let tag = &mut s.doc.meta.timeline[index];
             tag.from = from;
             tag.to = to;
@@ -107,13 +102,8 @@ impl EditSession {
             .timeline
             .iter()
             .position(|t| t.name == name)
-            .ok_or_else(|| {
-                tl_err(
-                    format!("tag não encontrada: {name}"),
-                    "use uma tag existente",
-                )
-            })?;
-        self.edit("remover tag", move |s| {
+            .ok_or_else(|| tl_err(format!("tag not found: {name}"), "use an existing tag"))?;
+        self.edit("remove tag", move |s| {
             s.doc.meta.timeline.remove(index);
             Ok(())
         })
@@ -129,21 +119,21 @@ impl EditSession {
     ) -> Result<(), EngineError> {
         if name.is_empty() || !assets::valid_name(name) {
             return Err(tl_err(
-                format!("nome de animação inválido: {name:?}"),
-                "use lower_snake_case sem espaços",
+                format!("invalid animation name: {name:?}"),
+                "use lower_snake_case without spaces",
             ));
         }
         if fps == 0 || to < from || to as usize >= self.frames.len() {
             return Err(tl_err(
                 format!(
-                    "animação '{name}' inválida: {from}..={to}@{fps}fps com {} frame(s)",
+                    "invalid animation '{name}': {from}..={to}@{fps}fps with {} frame(s)",
                     self.frames.len()
                 ),
-                "use fps > 0, from <= to e to < frames",
+                "use fps > 0, from <= to and to < frames",
             ));
         }
         let owned = name.to_string();
-        self.edit("editar animação", move |s| {
+        self.edit("edit animation", move |s| {
             if let Some(existing) = s.doc.meta.animations.iter_mut().find(|a| a.name == owned) {
                 existing.from = from;
                 existing.to = to;
@@ -207,10 +197,10 @@ impl EditSession {
         if frame >= self.frames.len() {
             return Err(tl_err(
                 format!(
-                    "animação referencia frame {frame}, mas o documento tem {} frame(s)",
+                    "animation references frame {frame}, but the document has {} frame(s)",
                     self.frames.len()
                 ),
-                "edite [[animation]]/frames para manter referências válidas",
+                "edit [[animation]]/frames to keep references valid",
             ));
         }
         Ok(TimelinePreview {

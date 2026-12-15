@@ -15,7 +15,7 @@ fn main() -> ExitCode {
     let root = match env::current_dir() {
         Ok(p) => p,
         Err(e) => {
-            eprintln!("não consegui obter o diretório atual: {e}");
+            eprintln!("could not get the current directory: {e}");
             return ExitCode::from(2);
         }
     };

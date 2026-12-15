@@ -5,13 +5,17 @@
 mod builtin_plugins;
 mod dashboard_font;
 mod metrics;
+mod palette;
 mod plugins;
 pub mod render;
+mod render_aside;
 mod render_draw;
+mod render_panels;
 mod sound;
 pub mod spec;
 mod summary;
 mod theme;
+mod theme_parse;
 pub mod timelapse;
 mod timeline;
 

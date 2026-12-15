@@ -38,16 +38,16 @@ pub(crate) fn save_repro_exact(
         std::fs::create_dir_all(parent).map_err(|e| {
             EngineError::new(
                 "E108",
-                format!("não consegui criar out/: {e}"),
-                "verifique permissões do projeto",
+                format!("could not create out/: {e}"),
+                "check project permissions",
             )
         })?;
     }
     std::fs::write(&path, text).map_err(|e| {
         EngineError::new(
             "E108",
-            format!("não consegui gravar {}: {e}", path.display()),
-            "verifique permissões de out/",
+            format!("could not write {}: {e}", path.display()),
+            "check out/ permissions",
         )
     })?;
     Ok(Some("out/playtest.toon".to_string()))

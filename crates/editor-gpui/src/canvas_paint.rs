@@ -1,12 +1,9 @@
-//! Pintura direta do canvas (ENG-07-02): quads por pixel visível, grid como
-//! overlay e contorno dos limites lógicos, sempre recortados na viewport.
-//! Nenhuma suavização: cada célula lógica vira um retângulo `zoom×zoom`.
-
+//! Direct canvas painting: visible pixel quads, grid overlay and logical bounds.
 use gpui::{Bounds, Window, fill, point, px, rgb, size};
 
-const CANVAS_BG: u32 = 0x11111b;
-const GRID_COLOR: u32 = 0x45475a;
-const LIMIT_COLOR: u32 = 0x6c7086;
+const CANVAS_BG: u32 = 0x0A0D15;
+const GRID_COLOR: u32 = 0x28324A;
+const LIMIT_COLOR: u32 = 0x7C5CFF;
 
 pub(super) struct Frame<'a> {
     pub width: u32,

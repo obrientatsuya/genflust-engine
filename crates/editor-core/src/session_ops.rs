@@ -24,8 +24,8 @@ impl EditSession {
         if width == 0 || height == 0 || width > 4096 || height > 4096 {
             return Err(EngineError::new(
                 "E153",
-                format!("tamanho de sprite inválido: {width}x{height}"),
-                "use dimensões entre 1 e 4096",
+                format!("invalid sprite size: {width}x{height}"),
+                "use dimensions between 1 and 4096",
             ));
         }
         let palette = project_palette(root)?;
@@ -82,8 +82,8 @@ impl EditSession {
         if index >= 32 {
             return Err(EngineError::new(
                 "E153",
-                format!("cor {index} fora da paleta do projeto (0..31)"),
-                "use um índice existente em 0..31 ou edite a paleta explicitamente",
+                format!("colour {index} outside project palette (0..31)"),
+                "use an existing index in 0..31 or edit the palette explicitly",
             ));
         }
         self.color = index;
@@ -103,8 +103,8 @@ impl EditSession {
         if index >= self.layers.len() {
             return Err(EngineError::new(
                 "E153",
-                format!("camada {index} não existe"),
-                "use um índice de 0..layers-1",
+                format!("layer {index} does not exist"),
+                "use an index in 0..layers-1",
             ));
         }
         self.cancel_gesture();
@@ -116,8 +116,8 @@ impl EditSession {
         if index >= self.frames.len() {
             return Err(EngineError::new(
                 "E153",
-                format!("frame {index} não existe"),
-                "use um índice de 0..frames-1",
+                format!("frame {index} does not exist"),
+                "use an index in 0..frames-1",
             ));
         }
         // Troca de documento/frame durante operação pendente cancela o gesto.
@@ -143,15 +143,15 @@ impl EditSession {
         if !valid_name(name) {
             return Err(EngineError::new(
                 "E153",
-                format!("nome de camada inválido: {name:?}"),
-                "use lower_snake_case (a-z, 0-9, _ ou -)",
+                format!("invalid layer name: {name:?}"),
+                "use lower_snake_case (a-z, 0-9, _ or -)",
             ));
         }
         if self.layers.iter().any(|l| l.name == name) {
             return Err(EngineError::new(
                 "E153",
-                format!("camada duplicada: {name}"),
-                "escolha um nome único para a camada",
+                format!("duplicate layer: {name}"),
+                "choose a unique layer name",
             ));
         }
         Ok(())
@@ -202,8 +202,8 @@ pub(crate) fn load_layers(
             if !path.is_file() {
                 return Err(EngineError::new(
                     "E155",
-                    format!("camada ausente: {rel}"),
-                    "reabra o asset no editor e salve para regenerar as camadas, ou remova [[layer]] do sidecar",
+                    format!("missing layer: {rel}"),
+                    "reopen the asset in the editor and save to regenerate layers, or remove [[layer]] from the sidecar",
                 )
                 .at(format!("assets/{rel}"), 0));
             }
@@ -212,10 +212,10 @@ pub(crate) fn load_layers(
                 return Err(EngineError::new(
                     "E155",
                     format!(
-                        "camada {rel} tem {}x{}; esperado {}x{}",
+                        "layer {rel} is {}x{}; expected {}x{}",
                         sprite.width, sprite.height, doc.width, doc.height
                     ),
-                    "regenere as camadas pelo editor (mesmo tamanho do sprite)",
+                    "regenerate layers from the editor (same sprite size)",
                 )
                 .at(format!("assets/{rel}"), 0));
             }

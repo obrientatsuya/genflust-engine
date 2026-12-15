@@ -36,7 +36,7 @@ fn history_has_no_fixed_step_cap_and_reports_real_memory_limit() {
     let err = small.pointer_up().unwrap_err();
     assert_eq!(err.code, "E157");
     assert!(
-        err.msg.contains("limite") && err.msg.contains("bytes"),
+        err.msg.contains("limit") && err.msg.contains("bytes"),
         "{}",
         err.msg
     );

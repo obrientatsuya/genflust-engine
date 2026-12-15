@@ -161,7 +161,7 @@ impl SessionPackage {
         for snapshot in &self.snapshots {
             if !exists(&snapshot.path) {
                 gaps.push(format!(
-                    "tick {}: snapshot ausente ({}); trecho indisponível",
+                    "tick {}: snapshot missing ({}); segment unavailable",
                     snapshot.tick, snapshot.path
                 ));
             }
@@ -169,13 +169,13 @@ impl SessionPackage {
         for capture in &self.captures {
             if capture.pixels.len() != (capture.width * capture.height) as usize {
                 gaps.push(format!(
-                    "tick {}: captura '{}' incompleta (pixels ausentes)",
+                    "tick {}: capture '{}' incomplete (missing pixels)",
                     capture.tick, capture.label
                 ));
             }
         }
         if self.captures.is_empty() && self.snapshots.is_empty() {
-            gaps.push("pacote sem capturas nem snapshots: nada a reconstruir".into());
+            gaps.push("package has no captures or snapshots: nothing to reconstruct".into());
         }
         gaps
     }
@@ -183,25 +183,25 @@ impl SessionPackage {
     pub fn write(&self, path: &Path) -> Result<(), EngineError> {
         if self.schema != TL_SCHEMA {
             return Err(pkg_err(format!(
-                "schema {} incompatível (atual {TL_SCHEMA})",
+                "schema {} incompatible (current {TL_SCHEMA})",
                 self.schema
             )));
         }
         let text = serde_json::to_string_pretty(self)
-            .map_err(|e| pkg_err(format!("falha ao serializar pacote: {e}")))?;
+            .map_err(|e| pkg_err(format!("failed to serialize package: {e}")))?;
         if let Some(parent) = path.parent()
             && !parent.as_os_str().is_empty()
         {
             std::fs::create_dir_all(parent)
-                .map_err(|e| pkg_err(format!("não consegui criar {}: {e}", parent.display())))?;
+                .map_err(|e| pkg_err(format!("could not create {}: {e}", parent.display())))?;
         }
         let temp = path.with_extension("json.tmp");
         std::fs::write(&temp, text.as_bytes())
-            .map_err(|e| pkg_err(format!("não consegui escrever {}: {e}", temp.display())))?;
+            .map_err(|e| pkg_err(format!("could not write {}: {e}", temp.display())))?;
         if let Err(e) = std::fs::rename(&temp, path) {
             let _ = std::fs::remove_file(&temp);
             return Err(pkg_err(format!(
-                "não consegui publicar {}: {e}",
+                "could not publish {}: {e}",
                 path.display()
             )));
         }
@@ -210,12 +210,12 @@ impl SessionPackage {
 
     pub fn read(path: &Path) -> Result<Self, EngineError> {
         let text = std::fs::read_to_string(path)
-            .map_err(|e| pkg_err(format!("não consegui ler {}: {e}", path.display())))?;
+            .map_err(|e| pkg_err(format!("could not read {}: {e}", path.display())))?;
         let package: Self =
-            serde_json::from_str(&text).map_err(|e| pkg_err(format!("pacote inválido: {e}")))?;
+            serde_json::from_str(&text).map_err(|e| pkg_err(format!("invalid package: {e}")))?;
         if package.schema != TL_SCHEMA {
             return Err(pkg_err(format!(
-                "schema de pacote {} incompatível (atual {TL_SCHEMA})",
+                "package schema {} incompatible (current {TL_SCHEMA})",
                 package.schema
             )));
         }
@@ -237,8 +237,8 @@ impl SessionPackage {
 fn pkg_err(msg: impl Into<String>) -> EngineError {
     EngineError::new(
         "E163",
-        format!("pacote/time-lapse inválido: {}", msg.into()),
-        "gere o pacote com engine live ou ajuste speed e os artefatos referenciados",
+        format!("invalid package/time-lapse: {}", msg.into()),
+        "generate the package with engine live or adjust speed and referenced artifacts",
     )
 }
 

@@ -30,9 +30,7 @@ pub fn playback_plan(
     exists: impl Fn(&str) -> bool,
 ) -> Result<PlaybackPlan, EngineError> {
     if !speed.is_finite() || speed <= 0.0 || speed > 32.0 {
-        return Err(pkg_err(
-            "velocidade de time-lapse deve estar em 0..=32 (>0)",
-        ));
+        return Err(pkg_err("time-lapse speed must be in 0..=32 (>0)"));
     }
     let gaps = package.gaps(&exists);
     // Momentos = capturas + snapshots sem captura no mesmo tick, em ordem real.
@@ -69,7 +67,7 @@ pub fn playback_plan(
                 revision: capture.revision.clone(),
                 pixels: complete.then(|| capture.pixels.clone()),
                 unavailable_reason: (!complete)
-                    .then(|| "captura incompleta; trecho indisponível".to_string()),
+                    .then(|| "capture incomplete; segment unavailable".to_string()),
             });
         } else if let Some(snapshot) = snapshot {
             let available = exists(&snapshot.path);
@@ -80,18 +78,20 @@ pub fn playback_plan(
                 revision: package.revision.clone(),
                 pixels: None,
                 unavailable_reason: (!available)
-                    .then(|| format!("snapshot {} ausente; trecho indisponível", snapshot.path)),
+                    .then(|| format!("snapshot {} missing; segment unavailable", snapshot.path)),
             });
         }
     }
     if frames.is_empty() {
         frames.push(PlaybackFrame {
             tick: 0,
-            label: "sem dados".into(),
+            label: "no data".into(),
             hold_ms: scale_ms(base_hold_ms.max(1), speed),
             revision: package.revision.clone(),
             pixels: None,
-            unavailable_reason: Some("pacote sem capturas/snapshots; trecho indisponível".into()),
+            unavailable_reason: Some(
+                "package has no captures/snapshots; segment unavailable".into(),
+            ),
         });
     }
     let total_ms = frames.iter().map(|f| f.hold_ms).sum();
@@ -110,8 +110,8 @@ fn scale_ms(ms: u32, speed: f32) -> u32 {
 fn pkg_err(msg: impl Into<String>) -> EngineError {
     EngineError::new(
         "E163",
-        format!("pacote/time-lapse inválido: {}", msg.into()),
-        "gere o pacote com engine live ou ajuste speed e os artefatos referenciados",
+        format!("invalid package/time-lapse: {}", msg.into()),
+        "generate the package with engine live or adjust speed and referenced artifacts",
     )
 }
 
@@ -128,7 +128,7 @@ mod tests {
         let plan = playback_plan(&pkg, 2.0, 1000, |p| p != "out/missing.toml").unwrap();
         assert_eq!(plan.total_ms, 1000, "2x acelera 2 momentos de 1000ms");
         assert!(plan.frames[0].pixels.is_some());
-        assert!(plan.gaps.iter().any(|g| g.contains("snapshot ausente")));
+        assert!(plan.gaps.iter().any(|g| g.contains("snapshot missing")));
         let plan = playback_plan(&pkg, 0.0, 1000, |_| true).unwrap_err();
         assert_eq!(plan.code, "E163");
     }

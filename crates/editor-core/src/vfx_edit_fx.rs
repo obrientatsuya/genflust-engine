@@ -31,7 +31,7 @@ impl VfxSession {
 
     pub fn set_screen_amplitude(&mut self, amplitude: f32) -> Result<(), EngineError> {
         self.edit("screen.amplitude", |doc| {
-            let screen = doc.screen.as_mut().ok_or_else(|| vfx_err("sem screen"))?;
+            let screen = doc.screen.as_mut().ok_or_else(|| vfx_err("no screen"))?;
             screen.amplitude = amplitude;
             Ok(())
         })
@@ -39,7 +39,7 @@ impl VfxSession {
 
     pub fn set_screen_duration(&mut self, duration: f32) -> Result<(), EngineError> {
         self.edit("screen.duration", |doc| {
-            let screen = doc.screen.as_mut().ok_or_else(|| vfx_err("sem screen"))?;
+            let screen = doc.screen.as_mut().ok_or_else(|| vfx_err("no screen"))?;
             screen.duration = duration;
             Ok(())
         })
@@ -47,7 +47,7 @@ impl VfxSession {
 
     pub fn set_screen_curve(&mut self, curve: Option<juice::Curve>) -> Result<(), EngineError> {
         self.edit("screen.curve", |doc| {
-            let screen = doc.screen.as_mut().ok_or_else(|| vfx_err("sem screen"))?;
+            let screen = doc.screen.as_mut().ok_or_else(|| vfx_err("no screen"))?;
             screen.curve = curve;
             Ok(())
         })
@@ -55,7 +55,7 @@ impl VfxSession {
 
     pub fn set_screen_delay(&mut self, delay: f32) -> Result<(), EngineError> {
         self.edit("screen.delay", |doc| {
-            let screen = doc.screen.as_mut().ok_or_else(|| vfx_err("sem screen"))?;
+            let screen = doc.screen.as_mut().ok_or_else(|| vfx_err("no screen"))?;
             screen.delay = delay;
             Ok(())
         })
@@ -73,7 +73,7 @@ impl VfxSession {
 
     pub fn set_tween_property(&mut self, property: &str) -> Result<(), EngineError> {
         self.edit("tween.property", |doc| {
-            let tween = doc.tween.as_mut().ok_or_else(|| vfx_err("sem tween"))?;
+            let tween = doc.tween.as_mut().ok_or_else(|| vfx_err("no tween"))?;
             let mut candidate = tween.clone();
             candidate.property = property.to_string();
             validate_tween(&candidate)?;
@@ -84,7 +84,7 @@ impl VfxSession {
 
     pub fn set_tween_ease(&mut self, ease: &str) -> Result<(), EngineError> {
         self.edit("tween.ease", |doc| {
-            let tween = doc.tween.as_mut().ok_or_else(|| vfx_err("sem tween"))?;
+            let tween = doc.tween.as_mut().ok_or_else(|| vfx_err("no tween"))?;
             let mut candidate = tween.clone();
             candidate.ease = ease.to_string();
             validate_tween(&candidate)?;
@@ -95,23 +95,23 @@ impl VfxSession {
 
     pub fn set_tween_to(&mut self, to: f64) -> Result<(), EngineError> {
         self.edit("tween.to", |doc| {
-            let tween = doc.tween.as_mut().ok_or_else(|| vfx_err("sem tween"))?;
+            let tween = doc.tween.as_mut().ok_or_else(|| vfx_err("no tween"))?;
             tween.to = to;
             Ok(())
         })
     }
 
     pub fn add_sound(&mut self, sound: SoundSpec) -> Result<(), EngineError> {
-        self.edit("som", |doc| {
+        self.edit("sound", |doc| {
             doc.sounds.push(sound);
             Ok(())
         })
     }
 
     pub fn remove_sound(&mut self, index: usize) -> Result<(), EngineError> {
-        self.edit("som", |doc| {
+        self.edit("sound", |doc| {
             if index >= doc.sounds.len() {
-                return Err(vfx_err(format!("sound[{index}] não existe")));
+                return Err(vfx_err(format!("sound[{index}] does not exist")));
             }
             doc.sounds.remove(index);
             Ok(())
@@ -128,7 +128,7 @@ impl VfxSession {
         for (index, emitter) in self.doc.emitters.iter().enumerate() {
             let detail = if emitter.continuous {
                 format!(
-                    "#{index} contínuo {:.1}/s por {:.2}s ({})",
+                    "#{index} continuous {:.1}/s for {:.2}s ({})",
                     emitter.rate,
                     emitter.duration,
                     emitter.shape.label()
@@ -169,7 +169,7 @@ impl VfxSession {
                 "tween",
                 "simulation",
                 format!(
-                    "{} -> {} em {:.2}s ({})",
+                    "{} -> {} in {:.2}s ({})",
                     tween.property, tween.to, tween.duration, tween.ease
                 ),
             ));

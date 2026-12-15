@@ -24,8 +24,8 @@ impl TileMapSession {
         if !assets::valid_name(name) || name.is_empty() {
             return Err(EngineError::new(
                 "E153",
-                format!("nome de mapa inválido: {name:?}"),
-                "use lower_snake_case sem espaços",
+                format!("invalid map name: {name:?}"),
+                "use lower_snake_case without spaces",
             ));
         }
         let path = root.join("maps").join(format!("{name}.toml"));
@@ -49,18 +49,18 @@ impl TileMapSession {
         if !assets::valid_name(name) || name.is_empty() {
             return Err(EngineError::new(
                 "E153",
-                format!("nome de mapa inválido: {name:?}"),
-                "use lower_snake_case sem espaços",
+                format!("invalid map name: {name:?}"),
+                "use lower_snake_case without spaces",
             ));
         }
         let len = (width as usize)
             .checked_mul(height as usize)
-            .ok_or_else(|| EngineError::new("E153", "mapa grande demais", "reduza width/height"))?;
+            .ok_or_else(|| EngineError::new("E153", "map too large", "reduce width/height"))?;
         if len == 0 || len > 4_000_000 {
             return Err(EngineError::new(
                 "E153",
-                format!("dimensões de mapa inválidas: {width}x{height}"),
-                "use width/height > 0 (limite do editor: 4M células)",
+                format!("invalid map dimensions: {width}x{height}"),
+                "use width/height > 0 (editor limit: 4M cells)",
             ));
         }
         let session = Self {
@@ -96,18 +96,18 @@ impl TileMapSession {
             return Err(EngineError::new(
                 "E153",
                 format!(
-                    "célula ({x},{y}) fora do mapa {}x{}",
+                    "cell ({x},{y}) outside map {}x{}",
                     self.map.width, self.map.height
                 ),
-                "use coordenadas dentro do mapa",
+                "use coordinates inside the map",
             ));
         }
         let count = self.tileset_count()?;
         if tile > count {
             return Err(EngineError::new(
                 "E153",
-                format!("tile {tile} não existe no tileset (0..{count})"),
-                "use 0 para vazio ou um índice de tile do recorte",
+                format!("tile {tile} does not exist in tileset (0..{count})"),
+                "use 0 for empty or a tile index from the crop",
             ));
         }
         let idx = (y * self.map.width + x) as usize;
@@ -130,8 +130,8 @@ impl TileMapSession {
         if x >= self.map.width || y >= self.map.height {
             return Err(EngineError::new(
                 "E153",
-                format!("célula ({x},{y}) fora do mapa"),
-                "use coordenadas dentro do mapa",
+                format!("cell ({x},{y}) outside map"),
+                "use coordinates inside the map",
             ));
         }
         let count = self.tileset_count()?;
@@ -144,18 +144,18 @@ impl TileMapSession {
             .ok_or_else(|| {
                 EngineError::new(
                     "E153",
-                    format!("autotile não encontrado: {autotile_name}"),
-                    "declare [[autotile]] em maps/<nome>.toml",
+                    format!("autotile not found: {autotile_name}"),
+                    "declare [[autotile]] in maps/<name>.toml",
                 )
             })?;
         if autotile.base == 0 || autotile.base > count {
             return Err(EngineError::new(
                 "E153",
                 format!(
-                    "autotile '{}' base {} fora do tileset",
+                    "autotile '{}' base {} outside tileset",
                     autotile.name, autotile.base
                 ),
-                "use tile base existente no tileset",
+                "use an existing base tile in the tileset",
             ));
         }
         let mut members: Vec<u32> = vec![autotile.base];
@@ -178,7 +178,7 @@ impl TileMapSession {
                 self.map.tiles[cidx] = variant;
                 if !matched {
                     let warning = format!(
-                        "autotile '{}': vizinhança sem regra em ({cx},{cy}); usado base {}",
+                        "autotile '{}': neighbourhood has no rule at ({cx},{cy}); using base {}",
                         autotile.name, autotile.base
                     );
                     if !warnings.contains(&warning) {
@@ -237,8 +237,8 @@ fn tileset_info(
     if !png.is_file() {
         return Err(EngineError::new(
             "E153",
-            format!("tileset não encontrado: assets/{tileset}.png"),
-            "crie o PNG/sidecar do tileset ou corrija tileset em maps/<nome>.toml",
+            format!("tileset not found: assets/{tileset}.png"),
+            "create the tileset PNG/sidecar or fix tileset in maps/<name>.toml",
         ));
     }
     let (w, h) = png_dimensions(&png)?;
@@ -246,8 +246,8 @@ fn tileset_info(
     let ts = meta.tileset.ok_or_else(|| {
         EngineError::new(
             "E153",
-            format!("tileset '{tileset}' sem [tileset] no sidecar"),
-            "defina tile_width/tile_height/margins no sidecar do tileset",
+            format!("tileset '{tileset}' has no [tileset] in sidecar"),
+            "set tile_width/tile_height/margins in the tileset sidecar",
         )
     })?;
     Ok((ts, w, h))

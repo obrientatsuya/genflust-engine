@@ -95,15 +95,15 @@ pub fn flood_fill(
     if w == 0 || h == 0 || pixels.len() != w * h {
         return Err(EngineError::new(
             "E152",
-            "buffer de pixels inconsistente para preenchimento",
-            "garanta width*height == pixels.len()",
+            "inconsistent pixel buffer for fill",
+            "ensure width*height == pixels.len()",
         ));
     }
     if w.saturating_mul(h) > 16_000_000 {
         return Err(EngineError::new(
             "E152",
             "imagem grande demais para balde de preenchimento",
-            "reduza o sprite (limite do editor: 16M pixels)",
+            "reduce the sprite (editor limit: 16M pixels)",
         ));
     }
     if start.0 >= width || start.1 >= height {

@@ -39,7 +39,7 @@ impl CanvasAction {
             CanvasAction::ZoomIn => "Zoom +",
             CanvasAction::ZoomOut => "Zoom -",
             CanvasAction::ZoomReset => "100%",
-            CanvasAction::ZoomFit => "Ajustar",
+            CanvasAction::ZoomFit => "Fit",
             CanvasAction::ToggleGrid => "Grid",
             CanvasAction::PanLeft => "←",
             CanvasAction::PanRight => "→",
@@ -198,7 +198,7 @@ impl CanvasState {
         let cursor = self
             .cursor
             .map(|(x, y)| format!("{x},{y}"))
-            .unwrap_or_else(|| "fora".into());
+            .unwrap_or_else(|| "off".into());
         format!(
             "zoom {}x · grid {} · pixel {cursor} · pan {:.0},{:.0}",
             self.zoom,

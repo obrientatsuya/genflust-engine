@@ -22,8 +22,8 @@ impl EditSession {
     pub fn remap_color(&mut self, from: u8, to: u8) -> Result<ChangeScope, EngineError> {
         if from >= 32 || (to >= 32 && to != TRANSPARENT) {
             return Err(pal_err(
-                format!("remapeamento inválido: {from} -> {to}"),
-                "use índices 0..31 (ou transparente como destino)",
+                format!("invalid remap: {from} -> {to}"),
+                "use indices 0..31 (or transparent as destination)",
             ));
         }
         let mut pixels_changed = 0usize;
@@ -39,7 +39,7 @@ impl EditSession {
                 }
             }
         }
-        self.edit("remapear índice", move |s| {
+        self.edit("remap index", move |s| {
             for frame in &mut s.frames {
                 for layer in frame {
                     for p in layer.iter_mut() {
@@ -79,7 +79,7 @@ impl EditSession {
                 && new >= 32
             {
                 return Err(pal_err(
-                    format!("mapa de remapeamento aponta índice {old} para {new} fora da paleta"),
+                    format!("remap table points index {old} to {new} outside palette"),
                     "destinos devem ser 0..31",
                 ));
             }
@@ -106,8 +106,8 @@ impl EditSession {
                 .join(", ");
             return Err(EngineError::new(
                 "E158",
-                format!("paleta reduzida deixa índices sem correspondência: {list}"),
-                "mapeie os índices usados ou aplique RemapPolicy::DropMissingToTransparent explicitamente",
+                format!("reduced palette leaves unmapped indices: {list}"),
+                "map the used indices or apply RemapPolicy::DropMissingToTransparent explicitly",
             ));
         }
         let mut pixels_changed = 0usize;
@@ -132,7 +132,7 @@ impl EditSession {
         } else {
             Vec::new()
         };
-        self.edit("remapear paleta", move |s| {
+        self.edit("remap palette", move |s| {
             for frame in &mut s.frames {
                 for layer in frame {
                     for p in layer.iter_mut() {

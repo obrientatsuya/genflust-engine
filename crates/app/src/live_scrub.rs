@@ -85,11 +85,8 @@ impl Scrubber {
         if target > self.frames {
             return Err(EngineError::new(
                 "E166",
-                format!(
-                    "frame {target} fora do intervalo gravado 0..={}",
-                    self.frames
-                ),
-                "selecione um frame da timeline dentro da sessão",
+                format!("frame {target} outside recorded range 0..={}", self.frames),
+                "pick a timeline frame inside the session",
             ));
         }
         let (code_hash, assets_hash) = crate::fingerprint::project_hashes(root);
@@ -97,17 +94,17 @@ impl Scrubber {
             return Err(EngineError::new(
                 "E166",
                 format!(
-                    "scrub misturaria versões: código/assets atuais ({} / {}) diferem da gravação ({} / {})",
+                    "scrub would mix versions: current code/assets ({} / {}) differ from recording ({} / {})",
                     code_hash, assets_hash, self.code_hash, self.assets_hash
                 ),
-                "regenere a timeline/scrub após alterar código/assets ou reverta a versão",
+                "regenerate timeline/scrub after changing code/assets or revert the version",
             ));
         }
         let Some((&snap_tick, snapshot)) = self.snapshots.range(..=target).next_back() else {
             return Err(EngineError::new(
                 "E166",
-                format!("sem checkpoint para o frame {target}"),
-                "aumente max_checkpoints ou regenere a timeline",
+                format!("no checkpoint for frame {target}"),
+                "regenerate timeline/scrub after changing code/assets or revert the version",
             ));
         };
         let mut project = Project::build(root, self.seed)?;

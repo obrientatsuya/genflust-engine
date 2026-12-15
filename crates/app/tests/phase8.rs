@@ -535,7 +535,7 @@ fn live_view_dashboard_metrics_panels_plugins_sound_and_package() {
     );
     assert_eq!(opt_out.status.code(), Some(0), "{}", output(&opt_out));
     let text = output(&opt_out);
-    assert!(text.contains("opcional") && text.contains("opt"), "{text}");
+    assert!(text.contains("optional") && text.contains("opt"), "{text}");
     assert!(!text.contains("broken_fx"), "ferramenta quebrada removida");
     std::fs::remove_dir_all(&opt).unwrap();
 

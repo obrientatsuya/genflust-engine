@@ -191,7 +191,7 @@ pub fn execute(
             symptoms.push(Symptom {
                 kind: "nan".into(),
                 frame: project.clock.frame,
-                detail: "prop numérica não finita no mundo".into(),
+                detail: "non-finite numeric prop in world".into(),
             });
             repro = save_repro(root, seed, &events, project.clock.frame, project.frame_hash)?;
             break;
@@ -218,7 +218,7 @@ pub fn execute(
             symptoms.push(Symptom {
                 kind: "entity_leak".into(),
                 frame: project.clock.frame,
-                detail: format!("crescimento contínuo até {entities} entidades"),
+                detail: format!("continuous growth up to {entities} entities"),
             });
             repro = save_repro(root, seed, &events, project.clock.frame, project.frame_hash)?;
             break;
@@ -233,7 +233,7 @@ pub fn execute(
             symptoms.push(Symptom {
                 kind: "softlock".into(),
                 frame: project.clock.frame,
-                detail: format!("sem progresso observável por {stall_limit} frames"),
+                detail: format!("no observable progress for {stall_limit} frames"),
             });
             repro = save_repro(root, seed, &events, project.clock.frame, project.frame_hash)?;
             break;
