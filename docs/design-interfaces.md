@@ -214,3 +214,14 @@ Using `examples/bomberman` (copied to a scratch dir for edits):
   by the palette (transform, sprite, velocity, collider, props, controller)
   through the same `core::Scene` validation; it is not a complete scene
   designer (tilemaps/dialogs/state machines remain later phases).
+
+## 6. Performance and DPI fixes (2026-12-15)
+- GPUI `viewport_size()` is already logical: editor/Live View roots fill it directly
+  (no `/ scale_factor`), and windows open at 1504x740 logical to stay above the taskbar at 125%.
+- Sprite canvas paints horizontal colour runs and renders the 1x preview through a canvas;
+  initial viewport is 860x400 with fit zoom (no per-pixel element tree on each mouse move).
+- Live View and VFX preview use a wall-clock `StepClock` (60 Hz fixed steps, max 4 catch-up)
+  so wall time drives simulation even when UI frames take longer; file polling is 200 ms and
+  scene TOML is only re-read on scene actions or every ~240 ms.
+- Dev builds use `[profile.dev] opt-level = 1` and `gpui opt-level = 2` so `cargo build -p app --features editor`
+  is smooth without a release build; release profile remains unchanged.

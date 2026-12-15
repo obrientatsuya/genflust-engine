@@ -1,5 +1,5 @@
-//! Direct canvas painting: visible pixel quads, grid overlay and logical
-//! bounds, offset by the canvas element's window origin.
+//! Direct canvas painting: visible pixel-run quads, grid overlay and logical
+//! bounds, offset by canvas element's window origin.
 use gpui::{Bounds, Window, fill, point, px, rgb, size};
 
 const CANVAS_BG: u32 = 0xF1EFEA;
@@ -53,20 +53,22 @@ pub(super) fn paint(window: &mut Window, bounds: Bounds<gpui::Pixels>, frame: &F
     };
     let z = f64::from(frame.zoom);
     for y in y0..y1 {
-        for x in x0..x1 {
-            let index = frame
-                .pixels
-                .get((y * frame.width + x) as usize)
-                .copied()
-                .unwrap_or(0) as usize;
+        let mut x = x0;
+        while x < x1 {
+            let index = pixel(frame.pixels, frame.width, x, y);
+            let mut end = x + 1;
+            while end < x1 && pixel(frame.pixels, frame.width, end, y) == index {
+                end += 1;
+            }
             let color = frame.colors.get(index).copied().unwrap_or(CANVAS_BG);
             let rect = Rect {
                 x: frame.pan_x + f64::from(x) * z,
                 y: frame.pan_y + f64::from(y) * z,
-                w: z,
+                w: f64::from(end - x) * z,
                 h: z,
             };
             paint_rect(window, origin, vp, rect, color);
+            x = end;
         }
     }
     if frame.grid && frame.zoom >= 4 {
@@ -122,6 +124,60 @@ pub(super) fn paint(window: &mut Window, bounds: Bounds<gpui::Pixels>, frame: &F
     for rect in edges {
         paint_rect(window, origin, vp, rect, LIMIT_COLOR);
     }
+}
+
+/// Paint a 1x indexed preview with one quad per horizontal colour run.
+pub(super) fn paint_preview(
+    window: &mut Window,
+    bounds: Bounds<gpui::Pixels>,
+    width: u32,
+    height: u32,
+    pixels: &[u8],
+    colors: &[u32; 32],
+    background: u32,
+) {
+    let origin = (
+        f64::from(f32::from(bounds.origin.x)),
+        f64::from(f32::from(bounds.origin.y)),
+    );
+    let vw = f64::from(width.max(1));
+    let vh = f64::from(height.max(1));
+    let vp = (vw, vh);
+    paint_rect(
+        window,
+        origin,
+        vp,
+        Rect {
+            x: 0.0,
+            y: 0.0,
+            w: vw,
+            h: vh,
+        },
+        background,
+    );
+    for y in 0..height {
+        let mut x = 0;
+        while x < width {
+            let index = pixel(pixels, width, x, y);
+            let mut end = x + 1;
+            while end < width && pixel(pixels, width, end, y) == index {
+                end += 1;
+            }
+            let color = colors.get(index).copied().unwrap_or(background);
+            let rect = Rect {
+                x: f64::from(x),
+                y: f64::from(y),
+                w: f64::from(end - x),
+                h: 1.0,
+            };
+            paint_rect(window, origin, vp, rect, color);
+            x = end;
+        }
+    }
+}
+
+fn pixel(pixels: &[u8], width: u32, x: u32, y: u32) -> usize {
+    pixels.get((y * width + x) as usize).copied().unwrap_or(0) as usize
 }
 
 fn paint_rect(

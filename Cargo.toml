@@ -74,3 +74,11 @@ codegen-units = 1
 opt-level = 3
 panic = "abort"
 strip = true
+
+# Editor/game dev loop: unoptimized GPUI rendering is slow-motion even with
+# minimal paint work, so keep dev builds light-optimized and GPUI faster.
+[profile.dev]
+opt-level = 1
+
+[profile.dev.package.gpui]
+opt-level = 2

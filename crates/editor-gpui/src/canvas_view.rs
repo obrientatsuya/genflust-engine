@@ -100,22 +100,32 @@ impl EditorView {
         .flex_shrink_0();
 
         let preview = preview_1x(doc);
-        let preview_rows = (0..preview.height).map(move |y| {
-            let row_pixels = preview.pixels.clone();
-            let row = (0..preview.width).map(move |x| {
-                let index = row_pixels
-                    .get((y * preview.width + x) as usize)
-                    .copied()
-                    .unwrap_or(0) as usize;
-                let color = colors.get(index).copied().unwrap_or(design::ELEVATED);
-                div().w(px(1.)).h(px(1.)).bg(rgb(color))
-            });
-            div().flex().flex_row().children(row)
-        });
+        let preview_w = preview.width;
+        let preview_h = preview.height;
+        let preview_pixels = preview.pixels;
+        let preview_colors = colors;
+        let preview_surface = canvas(
+            |_: Bounds<Pixels>, _window: &mut Window, _cx: &mut App| {},
+            move |bounds, (), window: &mut Window, _cx: &mut App| {
+                canvas_paint::paint_preview(
+                    window,
+                    bounds,
+                    preview_w,
+                    preview_h,
+                    &preview_pixels,
+                    &preview_colors,
+                    design::PANEL,
+                );
+            },
+        )
+        .w(px(preview_w.max(1) as f32))
+        .h(px(preview_h.max(1) as f32))
+        .flex_shrink_0();
 
         div()
             .flex()
             .flex_col()
+            .items_start()
             .gap_3()
             .child(
                 div()
@@ -126,93 +136,76 @@ impl EditorView {
             )
             .child(
                 div()
-                    .flex()
-                    .flex_row()
+                    .id("canvas-viewport")
+                    .w(px(viewport_w as f32))
+                    .h(px(viewport_h as f32))
+                    .overflow_hidden()
                     .flex_shrink_0()
-                    .gap_6()
-                    .items_start()
+                    .border_1()
+                    .border_color(rgb(design::BORDER_STRONG))
+                    .rounded(px(4.))
+                    .on_mouse_move(cx.listener(|this: &mut EditorView, event, _, cx| {
+                        this.canvas_moved(event, cx);
+                    }))
+                    .on_mouse_down(
+                        MouseButton::Left,
+                        cx.listener(|this: &mut EditorView, event: &MouseDownEvent, _, cx| {
+                            let (x, y) = this.canvas_point(event.position);
+                            if let Some((px, py)) = this.shell.canvas.pixel_at(x, y)
+                                && let Err(err) = this.shell.pointer_down(px as i32, py as i32)
+                            {
+                                this.shell.last_error = Some(format!("{}: {}", err.code, err.msg));
+                            }
+                            cx.notify();
+                        }),
+                    )
+                    .on_mouse_up(
+                        MouseButton::Left,
+                        cx.listener(|this: &mut EditorView, _, _, cx| {
+                            if let Err(err) = this.shell.pointer_up() {
+                                this.shell.last_error = Some(format!("{}: {}", err.code, err.msg));
+                            }
+                            cx.notify();
+                        }),
+                    )
+                    .on_mouse_down(
+                        MouseButton::Middle,
+                        cx.listener(|this: &mut EditorView, event: &MouseDownEvent, _, _| {
+                            this.pan_drag = Some(this.canvas_point(event.position));
+                        }),
+                    )
+                    .on_mouse_up(
+                        MouseButton::Middle,
+                        cx.listener(|this: &mut EditorView, _, _, cx| {
+                            this.pan_drag = None;
+                            cx.notify();
+                        }),
+                    )
+                    .on_scroll_wheel(cx.listener(|this: &mut EditorView, event, _, cx| {
+                        this.canvas_scrolled(event, cx);
+                    }))
+                    .child(surface),
+            )
+            .child(
+                div()
+                    .flex()
+                    .flex_col()
+                    .gap_2()
                     .child(
                         div()
-                            .id("canvas-viewport")
-                            .w(px(viewport_w as f32))
-                            .h(px(viewport_h as f32))
-                            .overflow_hidden()
-                            .flex_shrink_0()
-                            .border_1()
-                            .border_color(rgb(design::BORDER_STRONG))
-                            .rounded(px(4.))
-                            .on_mouse_move(cx.listener(|this: &mut EditorView, event, _, cx| {
-                                this.canvas_moved(event, cx);
-                            }))
-                            .on_mouse_down(
-                                MouseButton::Left,
-                                cx.listener(
-                                    |this: &mut EditorView, event: &MouseDownEvent, _, cx| {
-                                        let (x, y) = this.canvas_point(event.position);
-                                        if let Some((px, py)) = this.shell.canvas.pixel_at(x, y)
-                                            && let Err(err) =
-                                                this.shell.pointer_down(px as i32, py as i32)
-                                        {
-                                            this.shell.last_error =
-                                                Some(format!("{}: {}", err.code, err.msg));
-                                        }
-                                        cx.notify();
-                                    },
-                                ),
-                            )
-                            .on_mouse_up(
-                                MouseButton::Left,
-                                cx.listener(|this: &mut EditorView, _, _, cx| {
-                                    if let Err(err) = this.shell.pointer_up() {
-                                        this.shell.last_error =
-                                            Some(format!("{}: {}", err.code, err.msg));
-                                    }
-                                    cx.notify();
-                                }),
-                            )
-                            .on_mouse_down(
-                                MouseButton::Middle,
-                                cx.listener(
-                                    |this: &mut EditorView, event: &MouseDownEvent, _, _| {
-                                        this.pan_drag = Some(this.canvas_point(event.position));
-                                    },
-                                ),
-                            )
-                            .on_mouse_up(
-                                MouseButton::Middle,
-                                cx.listener(|this: &mut EditorView, _, _, cx| {
-                                    this.pan_drag = None;
-                                    cx.notify();
-                                }),
-                            )
-                            .on_scroll_wheel(cx.listener(|this: &mut EditorView, event, _, cx| {
-                                this.canvas_scrolled(event, cx);
-                            }))
-                            .child(surface),
+                            .text_xs()
+                            .font_family(design::font_mono())
+                            .text_color(rgb(design::TEXT_MUTED))
+                            .child("1x preview"),
                     )
                     .child(
                         div()
-                            .flex()
-                            .flex_col()
-                            .gap_2()
-                            .child(
-                                div()
-                                    .text_xs()
-                                    .font_family(design::font_mono())
-                                    .text_color(rgb(design::TEXT_MUTED))
-                                    .child("1x preview"),
-                            )
-                            .child(
-                                div()
-                                    .overflow_hidden()
-                                    .border_1()
-                                    .border_color(rgb(design::BORDER_STRONG))
-                                    .bg(rgb(design::PANEL))
-                                    .p_1()
-                                    .flex()
-                                    .flex_col()
-                                    .children(preview_rows),
-                            ),
+                            .overflow_hidden()
+                            .border_1()
+                            .border_color(rgb(design::BORDER_STRONG))
+                            .bg(rgb(design::PANEL))
+                            .p_1()
+                            .child(preview_surface),
                     ),
             )
     }

@@ -131,10 +131,9 @@ impl EditorView {
 
 impl Render for EditorView {
     fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
-        let scale = window.scale_factor().max(1.0);
         let viewport = window.viewport_size();
-        let width = f32::from(viewport.width) / scale;
-        let height = f32::from(viewport.height) / scale;
+        let width = f32::from(viewport.width);
+        let height = f32::from(viewport.height);
         div()
             .id("editor-root")
             .track_focus(&self.focus_handle)

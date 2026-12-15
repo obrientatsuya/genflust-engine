@@ -1,7 +1,7 @@
 //! VFX editor window: flat warm-paper workbench around the runtime-identical
 //! preview, effects rail and property inspector.
 use std::path::{Path, PathBuf};
-use std::time::Duration;
+use std::time::{Duration, Instant};
 
 use api::EngineError;
 use editor_core::{CurveProperty, VfxSession, Workspace};
@@ -10,6 +10,7 @@ use gpui::{
     Timer, Window, div, prelude::*, px, rgb,
 };
 
+use super::frame_clock::StepClock;
 use super::{design, vfx_inspector, vfx_preview, vfx_sidebar};
 
 pub struct VfxView {
@@ -20,6 +21,8 @@ pub struct VfxView {
     pub(super) selected_key: usize,
     pub(super) last_error: Option<String>,
     pub(super) command_open: bool,
+    clock: StepClock,
+    last_timer: Instant,
     focus_handle: FocusHandle,
 }
 
@@ -48,19 +51,18 @@ impl VfxView {
             selected_key: 0,
             last_error: None,
             command_open: false,
+            clock: StepClock::default(),
+            last_timer: Instant::now(),
             focus_handle,
         };
         view.session.set_preview_loop(true);
         view.trigger_preview();
         cx.spawn(async move |this, cx| {
             loop {
-                Timer::after(Duration::from_millis(16)).await;
+                Timer::after(Duration::from_millis(8)).await;
                 if this
                     .update(cx, |view, cx| {
-                        if view.session.preview_loop() {
-                            let _ = view.session.preview_step(1.0 / 60.0);
-                            cx.notify();
-                        }
+                        view.on_preview_timer(cx);
                     })
                     .is_err()
                 {
@@ -70,6 +72,30 @@ impl VfxView {
         })
         .detach();
         view
+    }
+
+    fn on_preview_timer(&mut self, cx: &mut Context<Self>) {
+        let now = Instant::now();
+        let elapsed_ms = now.duration_since(self.last_timer).as_secs_f64() * 1000.0;
+        self.last_timer = now;
+        if !self.session.preview_loop() {
+            self.clock.reset();
+            return;
+        }
+        let steps = self.clock.advance(elapsed_ms);
+        if steps == 0 {
+            return;
+        }
+        for _ in 0..steps {
+            let _ = self.session.preview_step(1.0 / 60.0);
+        }
+        cx.notify();
+    }
+
+    pub(super) fn set_preview_loop(&mut self, on: bool) {
+        self.session.set_preview_loop(on);
+        self.clock.reset();
+        self.last_timer = Instant::now();
     }
 
     pub(super) fn attempt<R>(&mut self, result: Result<R, EngineError>) {
@@ -88,16 +114,22 @@ impl VfxView {
                 self.session.preview_step(1.0 / 60.0);
             }
         }
+        self.clock.reset();
+        self.last_timer = Instant::now();
         self.attempt(result);
     }
 
     pub(super) fn step_preview(&mut self) {
         let _ = self.session.preview_step(1.0 / 60.0);
+        self.clock.reset();
+        self.last_timer = Instant::now();
         self.last_error = None;
     }
 
     pub(super) fn reset_preview(&mut self) {
         self.session.preview_reset();
+        self.clock.reset();
+        self.last_timer = Instant::now();
         self.last_error = None;
     }
 
@@ -154,10 +186,9 @@ impl VfxView {
 
 impl Render for VfxView {
     fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
-        let scale = window.scale_factor().max(1.0);
         let viewport = window.viewport_size();
-        let width = f32::from(viewport.width) / scale;
-        let height = f32::from(viewport.height) / scale;
+        let width = f32::from(viewport.width);
+        let height = f32::from(viewport.height);
         div()
             .id("vfx-root")
             .track_focus(&self.focus_handle)

@@ -16,6 +16,8 @@ mod edit_frames;
 #[cfg(feature = "gpui")]
 mod edit_view;
 #[cfg(feature = "gpui")]
+mod frame_clock;
+#[cfg(feature = "gpui")]
 mod inspector;
 #[cfg(feature = "gpui")]
 mod live_canvas;
@@ -125,7 +127,7 @@ pub fn run_vfx_shell(root: &Path, name: &str) -> Result<(), EngineError> {
 pub fn run_state(state: ShellState) -> Result<(), EngineError> {
     use gpui::AppContext as _;
     let mut state = Some(state);
-    open_editor_window(1504.0, 780.0, move |window, cx| {
+    open_editor_window(1504.0, 740.0, move |window, cx| {
         let state = state.take().expect("single sprite shell");
         cx.new(|cx| EditorView::new(state, window, cx))
     })
@@ -137,7 +139,7 @@ pub fn run_vfx_state(session: VfxSession, root: &Path) -> Result<(), EngineError
     use gpui::AppContext as _;
     let root = root.to_path_buf();
     let mut session = Some(session);
-    open_editor_window(1504.0, 780.0, move |window, cx| {
+    open_editor_window(1504.0, 740.0, move |window, cx| {
         let session = session.take().expect("single vfx shell");
         cx.new(|cx| VfxView::new(session, &root, window, cx))
     })

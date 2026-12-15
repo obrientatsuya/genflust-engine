@@ -20,7 +20,7 @@ pub(crate) fn run_window(
     let outcome: Rc<std::cell::RefCell<Option<String>>> = Rc::new(std::cell::RefCell::new(None));
     let outcome_window = outcome.clone();
     Application::new().run(move |cx: &mut App| {
-        let bounds = Bounds::centered(None, size(px(1504.), px(780.)), cx);
+        let bounds = Bounds::centered(None, size(px(1504.), px(740.)), cx);
         let project_name = project_name.clone();
         let root = root.clone();
         let result = cx.open_window(

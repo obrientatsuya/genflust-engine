@@ -1,4 +1,6 @@
 //! Live View input and state application (actions, scene refresh, transport).
+use std::time::Instant;
+
 use editor_core::SceneDoc;
 use gpui::{Context, KeyDownEvent, KeyUpEvent, MouseButton, MouseMoveEvent};
 use live::agent::AgentAction;
@@ -8,6 +10,9 @@ use super::live_view::{LiveView, normalize_key, overlay_at, preferred_entity};
 impl LiveView {
     pub(super) fn apply_actions(&mut self, actions: Vec<AgentAction>) {
         for action in actions {
+            if is_scene_action(&action.kind) {
+                self.scene_dirty = true;
+            }
             match action.kind.as_str() {
                 "select" | "component_add" | "prop_change" | "entity_add" | "window_click"
                     if !action.target.is_empty() && self.entity_exists(&action.target) =>
@@ -46,9 +51,10 @@ impl LiveView {
             .is_some_and(|s| s.entities().iter().any(|e| e.key == key))
     }
 
-    pub(super) fn refresh_scene_from_disk(&mut self) {
+    /// Re-read the active scene TOML; returns true when the editable view changed.
+    pub(super) fn refresh_scene_from_disk(&mut self) -> bool {
         if self.drag_numeric.is_some() {
-            return;
+            return false;
         }
         let fresh = SceneDoc::open(&self.root).ok().flatten();
         let differs = match (&self.scene, &fresh) {
@@ -63,8 +69,12 @@ impl LiveView {
         if differs {
             self.scene = fresh;
             self.ensure_selection();
-        } else if self.selected_entity.is_none() {
-            self.selected_entity = self.scene.as_ref().and_then(preferred_entity);
+            true
+        } else {
+            if self.selected_entity.is_none() {
+                self.selected_entity = self.scene.as_ref().and_then(preferred_entity);
+            }
+            false
         }
     }
 
@@ -85,6 +95,8 @@ impl LiveView {
 
     pub(super) fn toggle_pause(&mut self, cx: &mut Context<Self>) {
         self.paused = !self.paused;
+        self.clock.reset();
+        self.last_timer = Instant::now();
         self.status = Some((
             false,
             if self.paused {
@@ -98,9 +110,13 @@ impl LiveView {
 
     pub(super) fn step(&mut self, cx: &mut Context<Self>) {
         self.paused = true;
+        self.clock.reset();
+        self.last_timer = Instant::now();
         self.backend.tick(16);
         let actions = self.backend.drain_actions();
-        self.apply_actions(actions);
+        if !actions.is_empty() {
+            self.apply_actions(actions);
+        }
         self.frame = self.backend.frame();
         cx.notify();
     }
@@ -108,6 +124,8 @@ impl LiveView {
     pub(super) fn restart(&mut self, cx: &mut Context<Self>) {
         self.paused = false;
         self.keys_down.clear();
+        self.clock.reset();
+        self.last_timer = Instant::now();
         self.backend.restart();
         self.frame = self.backend.frame();
         self.status = Some((false, "Restarted".into()));
@@ -150,4 +168,16 @@ impl LiveView {
             }
         }
     }
+}
+
+fn is_scene_action(kind: &str) -> bool {
+    matches!(
+        kind,
+        "prop_change"
+            | "component_add"
+            | "component_remove"
+            | "entity_add"
+            | "entity_remove"
+            | "scene_change"
+    )
 }

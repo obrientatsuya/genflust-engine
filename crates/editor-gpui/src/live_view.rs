@@ -3,7 +3,7 @@
 use std::cell::Cell;
 use std::path::PathBuf;
 use std::rc::Rc;
-use std::time::Duration;
+use std::time::{Duration, Instant};
 
 use editor_core::SceneDoc;
 use gpui::{
@@ -13,6 +13,7 @@ use gpui::{
 use live::agent::AgentAction;
 
 use super::design;
+use super::frame_clock::StepClock;
 use super::live_backend::{LiveBackend, LiveFrame};
 
 #[derive(Debug, Clone)]
@@ -47,6 +48,10 @@ pub struct LiveView {
     pub(super) game_geom: Rc<Cell<(f32, f32, f32)>>,
     pub(super) keys_down: Vec<String>,
     pub(super) focus_handle: FocusHandle,
+    pub(super) clock: StepClock,
+    pub(super) last_timer: Instant,
+    pub(super) scene_poll: u32,
+    pub(super) scene_dirty: bool,
 }
 
 impl LiveView {
@@ -83,11 +88,15 @@ impl LiveView {
             game_geom: Rc::new(Cell::new((0.0, 0.0, 1.0))),
             keys_down: Vec::new(),
             focus_handle,
+            clock: StepClock::default(),
+            last_timer: Instant::now(),
+            scene_poll: 0,
+            scene_dirty: false,
         };
         view.refresh_scene_from_disk();
         cx.spawn(async move |this, cx| {
             loop {
-                Timer::after(Duration::from_millis(16)).await;
+                Timer::after(Duration::from_millis(8)).await;
                 if this
                     .update(cx, |view, cx| {
                         view.on_timer(cx);
@@ -103,29 +112,59 @@ impl LiveView {
     }
 
     fn on_timer(&mut self, cx: &mut Context<Self>) {
-        self.backend.tick(if self.paused { 0 } else { 16 });
+        let now = Instant::now();
+        let elapsed_ms = now.duration_since(self.last_timer).as_secs_f64() * 1000.0;
+        self.last_timer = now;
+        let mut notify = false;
+        let steps = if self.paused {
+            self.clock.reset();
+            self.backend.tick(0);
+            0
+        } else {
+            let steps = self.clock.advance(elapsed_ms);
+            if steps == 0 {
+                self.backend.tick(0);
+            } else {
+                for _ in 0..steps {
+                    self.backend.tick(16);
+                }
+            }
+            steps
+        };
         let actions = self.backend.drain_actions();
         if !actions.is_empty() {
             self.apply_actions(actions);
+            notify = true;
         }
-        self.frame = self.backend.frame();
-        if !self.paused && self.click_mark.is_some() {
-            self.click_age = self.click_age.saturating_add(1);
-            if self.click_age > if self.calm { 20 } else { 75 } {
-                self.click_mark = None;
+        if steps > 0 || notify {
+            self.frame = self.backend.frame();
+            if steps > 0 && self.click_mark.is_some() {
+                self.click_age = self.click_age.saturating_add(steps);
+                if self.click_age > if self.calm { 20 } else { 75 } {
+                    self.click_mark = None;
+                }
+            }
+            notify = true;
+        }
+        self.scene_poll = self.scene_poll.wrapping_add(1);
+        if self.scene_dirty || self.scene_poll >= 30 {
+            self.scene_poll = 0;
+            self.scene_dirty = false;
+            if self.refresh_scene_from_disk() {
+                notify = true;
             }
         }
-        self.refresh_scene_from_disk();
-        cx.notify();
+        if notify {
+            cx.notify();
+        }
     }
 }
 
 impl Render for LiveView {
     fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
-        let scale = window.scale_factor().max(1.0);
         let viewport = window.viewport_size();
-        let width = f32::from(viewport.width) / scale;
-        let height = f32::from(viewport.height) / scale;
+        let width = f32::from(viewport.width);
+        let height = f32::from(viewport.height);
         let on_move_root = cx.listener(|this: &mut Self, event: &MouseMoveEvent, _, cx| {
             this.on_mouse_move(event, cx);
         });

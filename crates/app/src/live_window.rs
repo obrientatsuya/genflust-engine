@@ -2,6 +2,7 @@
 //! wraps `Project` in the `LiveBackend` boundary, watches project files for
 //! hot reload / scene rebuild, and ingests agent/Live View actions.
 use std::path::{Path, PathBuf};
+use std::time::{Duration, Instant};
 
 use api::EngineError;
 use editor_gpui::live_backend::{LiveBackend, LiveFrame, LiveOverlay};
@@ -10,6 +11,8 @@ use live::agent::AgentAction;
 use crate::Project;
 use crate::devcmd::Watcher;
 use crate::live_feed::LiveFeed;
+
+const POLL_MS: u64 = 200;
 
 pub(crate) fn run(root: &Path, seed: u64, calm: bool) -> Result<(), EngineError> {
     let name = cli::EngineConfig::load(root)
@@ -28,7 +31,7 @@ pub(crate) struct ProjectBackend {
     scene_path: Option<PathBuf>,
     scene_hash: u64,
     pending: Vec<AgentAction>,
-    ticks: u64,
+    last_poll: Instant,
     broken: bool,
 }
 
@@ -48,7 +51,7 @@ impl ProjectBackend {
             scene_path,
             scene_hash,
             pending: Vec::new(),
-            ticks: 0,
+            last_poll: Instant::now(),
             broken: false,
         })
     }
@@ -96,8 +99,8 @@ impl ProjectBackend {
 
 impl LiveBackend for ProjectBackend {
     fn tick(&mut self, dt_ms: u32) {
-        self.ticks = self.ticks.wrapping_add(1);
-        if self.ticks.is_multiple_of(6) {
+        if self.last_poll.elapsed() >= Duration::from_millis(POLL_MS) {
+            self.last_poll = Instant::now();
             self.poll_changes();
         }
         // dt_ms == 0 asks the backend to poll observation sources without
@@ -140,6 +143,9 @@ impl LiveBackend for ProjectBackend {
 
     fn restart(&mut self) {
         self.broken = false;
+        self.scene_hash = self.scene_path.as_deref().map(hash_file).unwrap_or(0);
+        self.watcher.refresh();
+        self.last_poll = Instant::now();
         match Project::build(&self.root, self.seed) {
             Ok(project) => self.project = project,
             Err(err) => {

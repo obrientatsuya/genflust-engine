@@ -69,9 +69,8 @@ impl CanvasState {
     }
 
     pub fn with_viewport(sprite_w: u32, sprite_h: u32, viewport_w: u32, viewport_h: u32) -> Self {
-        let zoom = default_zoom(sprite_w, sprite_h);
         let mut state = Self {
-            zoom,
+            zoom: 1,
             pan_x: 0.0,
             pan_y: 0.0,
             grid: false,
@@ -81,7 +80,7 @@ impl CanvasState {
             viewport_w: viewport_w.max(1),
             viewport_h: viewport_h.max(1),
         };
-        state.center();
+        state.fit();
         state
     }
 
@@ -216,11 +215,15 @@ impl CanvasState {
     }
 }
 
-fn default_zoom(w: u32, h: u32) -> u32 {
-    match w.max(h) {
-        0..=16 => 8,
-        17..=48 => 4,
-        49..=160 => 2,
-        _ => 1,
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn viewport_open_fits_integer_zoom_around_sprite() {
+        let canvas = CanvasState::with_viewport(320, 180, 860, 400);
+        assert_eq!(canvas.zoom, 2);
+        assert_eq!(canvas.pan_x, (860.0 - 640.0) / 2.0);
+        assert_eq!(canvas.pan_y, (400.0 - 360.0) / 2.0);
     }
 }

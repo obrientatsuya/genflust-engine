@@ -129,7 +129,7 @@ pub(super) fn preview_area(view: &VfxView, cx: &mut Context<VfxView>) -> impl In
                     )
                     .on_click(cx.listener(|this: &mut VfxView, _, _, cx| {
                         let next = !this.session.preview_loop();
-                        this.session.set_preview_loop(next);
+                        this.set_preview_loop(next);
                         cx.notify();
                     })),
                 )
