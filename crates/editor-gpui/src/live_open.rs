@@ -1,0 +1,50 @@
+//! Opens the GPUI Live View window (feature editor).
+use std::path::Path;
+use std::rc::Rc;
+
+use api::EngineError;
+use gpui::{App, Application, Bounds, WindowBounds, WindowOptions, prelude::*, px, size};
+
+use super::live_backend::LiveBackend;
+use super::live_view::LiveView;
+
+pub(crate) fn run_window(
+    backend: Box<dyn LiveBackend>,
+    root: &Path,
+    project_name: &str,
+    calm: bool,
+) -> Result<(), EngineError> {
+    let root = root.to_path_buf();
+    let project_name = project_name.to_string();
+    let mut backend = Some(backend);
+    let outcome: Rc<std::cell::RefCell<Option<String>>> = Rc::new(std::cell::RefCell::new(None));
+    let outcome_window = outcome.clone();
+    Application::new().run(move |cx: &mut App| {
+        let bounds = Bounds::centered(None, size(px(1504.), px(780.)), cx);
+        let project_name = project_name.clone();
+        let root = root.clone();
+        let result = cx.open_window(
+            WindowOptions {
+                window_bounds: Some(WindowBounds::Windowed(bounds)),
+                ..Default::default()
+            },
+            move |window, cx| {
+                let backend = backend.take().expect("single live view");
+                cx.new(|cx| LiveView::new(backend, &root, &project_name, calm, window, cx))
+            },
+        );
+        if let Err(err) = result {
+            *outcome_window.borrow_mut() = Some(err.to_string());
+            cx.quit();
+        }
+        cx.activate(true);
+    });
+    if let Some(err) = outcome.borrow_mut().take() {
+        return Err(EngineError::new(
+            "E150",
+            format!("could not open Live View window: {err}"),
+            "check the graphical session or run engine screenshot/cycle headless",
+        ));
+    }
+    Ok(())
+}

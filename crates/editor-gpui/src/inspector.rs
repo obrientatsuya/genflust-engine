@@ -1,4 +1,5 @@
-//! Sprite inspector: F-pattern summary KPIs, metadata, palette and diagnostics.
+//! Sprite inspector: plain label/value rows, metadata, palette and
+//! semantic diagnostics on warm paper.
 use std::collections::BTreeSet;
 
 use editor_core::ShellState;
@@ -22,14 +23,13 @@ pub(super) fn inspector_panel(
             .id(("insp-color", index))
             .w(px(15.))
             .h(px(15.))
-            .rounded_sm()
             .cursor_pointer()
             .bg(rgb(color))
             .border_1()
             .border_color(rgb(if selected {
                 design::TEXT
             } else {
-                design::BORDER_STRONG
+                design::BORDER
             }))
             .on_click(cx.listener(move |this: &mut EditorView, _, _, cx| {
                 this.shell.set_color(index as u8);
@@ -39,13 +39,13 @@ pub(super) fn inspector_panel(
     let pivot = meta
         .pivot
         .map(|p| format!("{},{}", p[0], p[1]))
-        .unwrap_or_else(|| "—".into());
+        .unwrap_or_else(|| "-".into());
     let hitbox = meta
         .hitbox
         .map(|h| format!("{},{},{},{}", h[0], h[1], h[2], h[3]))
-        .unwrap_or_else(|| "—".into());
+        .unwrap_or_else(|| "-".into());
     let animations = if meta.animations.is_empty() {
-        "—".into()
+        "-".into()
     } else {
         meta.animations
             .iter()
@@ -58,12 +58,10 @@ pub(super) fn inspector_panel(
             .flex()
             .flex_col()
             .gap_1()
-            .p_2()
-            .rounded_md()
-            .bg(rgb(design::SURFACE))
-            .border_1()
-            .border_color(rgb(design::ERR))
-            .child(design::badge("ERROR", design::ERR))
+            .p_3()
+            .rounded(px(6.))
+            .bg(rgb(design::ERR_BG))
+            .child(design::tag("Error", design::Tone::Err))
             .child(
                 div()
                     .text_xs()
@@ -75,16 +73,14 @@ pub(super) fn inspector_panel(
             .flex()
             .flex_col()
             .gap_1()
-            .p_2()
-            .rounded_md()
-            .bg(rgb(design::SURFACE))
-            .border_1()
-            .border_color(rgb(design::BORDER))
-            .child(design::badge("OK", design::OK))
+            .p_3()
+            .rounded(px(6.))
+            .bg(rgb(design::OK_BG))
+            .child(design::tag("OK", design::Tone::Ok))
             .child(
                 div()
                     .text_xs()
-                    .text_color(rgb(design::TEXT_MUTED))
+                    .text_color(rgb(design::OK))
                     .child("No reference diagnostics"),
             )
     } else {
@@ -92,19 +88,17 @@ pub(super) fn inspector_panel(
             .flex()
             .flex_col()
             .gap_1()
-            .p_2()
-            .rounded_md()
-            .bg(rgb(design::SURFACE))
-            .border_1()
-            .border_color(rgb(design::WARN))
-            .child(design::badge(
+            .p_3()
+            .rounded(px(6.))
+            .bg(rgb(design::WARN_BG))
+            .child(design::tag(
                 format!("{} diagnostic(s)", shell.diagnostics.len()),
-                design::WARN,
+                design::Tone::Warn,
             ))
             .children(shell.diagnostics.iter().take(4).map(|d| {
                 div()
                     .text_xs()
-                    .text_color(rgb(design::TEXT_MUTED))
+                    .text_color(rgb(design::WARN))
                     .child(d.clone())
             }))
     };
@@ -114,15 +108,15 @@ pub(super) fn inspector_panel(
         .flex_col()
         .w(px(design::INSPECTOR_W))
         .h_full()
-        .p_3()
-        .gap_3()
+        .p_4()
+        .gap_4()
         .overflow_y_scroll()
         .bg(rgb(design::PANEL))
         .border_l_1()
         .border_color(rgb(design::BORDER))
         .text_sm()
         .child(design::section_header(
-            "Summary",
+            "Sprite",
             Some(format!(
                 "rev {}",
                 doc.revision.chars().take(8).collect::<String>()
@@ -131,56 +125,61 @@ pub(super) fn inspector_panel(
         .child(
             div()
                 .flex()
-                .flex_row()
-                .flex_wrap()
-                .gap_2()
-                .child(design::kpi(
+                .flex_col()
+                .child(design::field_row(
                     "size",
-                    format!("{}×{}", doc.width, doc.height),
+                    format!("{}x{}", doc.width, doc.height),
                     design::TEXT,
                 ))
-                .child(design::kpi(
+                .child(design::field_row(
                     "layers",
                     shell.session.layer_count().to_string(),
-                    design::INFO,
+                    design::TEXT,
                 ))
-                .child(design::kpi(
+                .child(design::field_row(
                     "frames",
                     shell.session.frame_count().to_string(),
-                    design::CYAN,
+                    design::TEXT,
                 ))
-                .child(design::kpi("used", used.len().to_string(), design::PINK))
-                .child(design::kpi(
+                .child(design::field_row(
+                    "colours",
+                    format!("{} used", used.len()),
+                    design::TEXT,
+                ))
+                .child(design::field_row(
                     "history",
-                    format!("{}↶", shell.session.history.undo_count()),
-                    design::TEXT_MUTED,
+                    format!("{} undo", shell.session.history.undo_count()),
+                    design::TEXT,
                 )),
         )
-        .child(design::divider())
         .child(design::section_header("Metadata", Some(doc.name.clone())))
-        .child(design::field_row(
-            "sidecar",
-            format!("frames {} · fps {}", meta.frames, meta.fps),
-            design::TEXT,
-        ))
-        .child(design::field_row("pivot", pivot, design::TEXT))
-        .child(design::field_row("hitbox", hitbox, design::TEXT))
-        .child(design::field_row(
-            "tags",
-            if meta.tags.is_empty() {
-                "—".into()
-            } else {
-                meta.tags.join(",")
-            },
-            design::TEXT,
-        ))
-        .child(design::field_row("animations", animations, design::TEXT))
-        .child(design::field_row(
-            "sockets/slices",
-            format!("{} / {}", meta.sockets.len(), meta.slices.len()),
-            design::TEXT,
-        ))
-        .child(design::divider())
+        .child(
+            div()
+                .flex()
+                .flex_col()
+                .child(design::field_row(
+                    "sidecar",
+                    format!("frames {} / fps {}", meta.frames, meta.fps),
+                    design::TEXT,
+                ))
+                .child(design::field_row("pivot", pivot, design::TEXT))
+                .child(design::field_row("hitbox", hitbox, design::TEXT))
+                .child(design::field_row(
+                    "tags",
+                    if meta.tags.is_empty() {
+                        "-".into()
+                    } else {
+                        meta.tags.join(", ")
+                    },
+                    design::TEXT,
+                ))
+                .child(design::field_row("animations", animations, design::TEXT))
+                .child(design::field_row(
+                    "sockets / slices",
+                    format!("{} / {}", meta.sockets.len(), meta.slices.len()),
+                    design::TEXT,
+                )),
+        )
         .child(design::section_header(
             "Project palette",
             Some(format!("{} / 32", used.len())),
@@ -193,7 +192,6 @@ pub(super) fn inspector_panel(
                 .gap_1()
                 .children(palette_swatches),
         )
-        .child(design::divider())
         .child(design::section_header("Diagnostics", None))
         .child(diag)
 }

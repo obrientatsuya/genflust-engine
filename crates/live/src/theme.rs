@@ -83,20 +83,21 @@ impl Theme {
     pub fn load_report(root: &Path, name: &str) -> Result<(Self, Vec<String>), EngineError> {
         match name {
             "default" => Ok((Self::default(), Vec::new())),
+            // Compatibility names kept for scripts; visually monochrome paper.
             "neon" => Ok((
                 Self {
                     name: "neon".into(),
-                    bg: 16,
-                    surface: 17,
+                    bg: 0,
+                    surface: 1,
                     frame: 14,
-                    text: 15,
-                    muted: 29,
-                    accent: 14,
+                    text: 5,
+                    muted: 6,
+                    accent: 28,
                     ok: 11,
                     error: 8,
                     change: 9,
                     new: 12,
-                    intensity: 3,
+                    intensity: 2,
                     ..Self::default()
                 },
                 Vec::new(),
@@ -105,16 +106,16 @@ impl Theme {
                 Self {
                     name: "stream".into(),
                     bg: 0,
-                    surface: 17,
+                    surface: 1,
                     frame: 14,
                     text: 5,
-                    muted: 29,
-                    accent: 14,
-                    ok: 10,
+                    muted: 6,
+                    accent: 28,
+                    ok: 11,
                     error: 8,
                     change: 9,
                     new: 12,
-                    intensity: 3,
+                    intensity: 2,
                     ..Self::default()
                 },
                 Vec::new(),

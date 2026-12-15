@@ -1,166 +1,216 @@
-# Interface design system — UI/UX Pro Max + Linear/Zed
+# Engine interface — minimalist monochrome plan
 
-This document records the second-pass redesign of every Genflust interface.
-The design system was generated with **UI/UX Pro Max**
-(`npm install -g ui-ux-pro-max-cli`, package `ui-ux-pro-max-cli@2.15.0`) and
-implemented directly in Rust/GPUI and in the headless Live View renderer.
-All interface copy — GPUI editors, Live View HUD/panels/timeline, VFX/Record/
-Edit CLI messages and diagnostics — is standardized in **English**.
+Status: **implemented and verified on 2026-12-15**. This document is the plan and
+specification for the engine interface: Live View, Sprite editor and VFX
+editor. It replaces the previous neon/UI-UX-Pro-Max redesign. The design
+protocol is **Premium Utilitarian Minimalism** (warm monochrome, editorial
+typography, flat bento structure, no gradients, no neon, no heavy shadows,
+color only as semantic signal).
 
-## 1. Skill queries and design decisions
+## 1. What the engine interface is for
 
-The bundled skill search script was queried with `--design-system` and focused
-domain searches (Python from the local `uv` toolchain; no project files were
-modified by the CLI itself):
+Genflust is used by an agent through the CLI *and* watched/used by a human.
+The interface has three surfaces and one shared design system:
 
-| Query | Result used |
-|---|---|
-| `"game development editor live dashboard dark" --design-system -p "Genflust Studio" --variance 8 --motion 8 --density 7` | **Real-Time / Operations** pattern: dark neutral surfaces, status colours (green/amber/red), data-dense but scannable, live telemetry only when backed by a current source, pause/visibility controls, static/reduced-motion fallback. |
-| `--domain product "real-time monitoring dashboard live events stream"` | Real-Time Monitoring + Timeline, status green + incident red + amber maintenance, dark neutral background. |
-| `--domain style "dark neon glassmorphism vibrant creative tool"` | Glassmorphism depth: layered translucent-looking surfaces, 1px light borders, subtle top highlights, vibrant background, clear z-depth. |
-| `--domain color "gaming developer tool dark vibrant"` | Blend of **Developer Tool / IDE** (code dark + run green) and **Gaming** (neon purple + rose action) around a deep-space base. |
-| `--domain chart "real-time event timeline KPI dashboard"` | Streaming pulse/ticker + compact bullet KPI tiles: current value and status text always visible; colour is supplementary to labels; pause/calm is explicit. |
-| `--domain ux "live activity pulse feedback reduced motion"` | Respect reduced motion (`--calm` = ≤160 ms, no shake), animate/pulse only key elements, announce contextual live status rather than raw numbers, keep accessible contrast. |
+| Surface | Command | Purpose |
+|---|---|---|
+| **Live View** | `engine live --window` | Streamable, interactive workbench: watch the game run in real time while the agent works, play the game yourself, inspect/edit the scene, drag components, replay/step/restart, and read the agent activity feed. |
+| **Sprite editor** | `engine edit sprite <name>` | Draw pixel art on the same PNG+TOML contract as the runtime. |
+| **VFX editor** | `engine edit vfx <name>` | Edit TOML VFX parameters with a runtime-identical preview. |
 
-**Retained ergonomics:** Linear (dense dark chrome, lists, badges, one
-contrasted primary CTA, `Ctrl+K` command palette) and Zed (preview workbench,
-compact property rails, utility panels, focused content). The visual direction
-is intentionally more energetic than the previous pass: neon rails, violet/
-pink/cyan accents, gradient headers, live status pills, equalizer/pulse bars
-and a broadcast-style HUD for Live View.
+`engine live` without `--window` stays headless (deterministic summary,
+`--out` PNG dashboard, `out/live-session.json`) so CLI/agent flows and tests
+never depend on a display. `engine live --window` requires `--features editor`
+and opens the GPUI Live View window.
 
-## 2. Shared GPUI design system
+### What Live View is today (before this change)
 
-Source: `crates/editor-gpui/src/design.rs` (single source for every editor
-surface; no screen invents its own palette or component).
+`engine live` only rendered a static 640x360 neon HUD PNG summarizing events
+from a short headless run. It did not show the game, could not be clicked or
+dragged, did not run in real time, and could not see what the agent was doing
+across CLI invocations. That was a report card, not Live View.
 
-- **Surfaces:** `BG #07080D`, `PANEL #0C0F17`, `SURFACE #121722`,
-  `ELEVATED #1B2233`, `HOVER #232C42`, `BORDER #222A3D`,
-  `BORDER_STRONG #35415C`.
-- **Type:** `TEXT #F5F7FF`, `TEXT_MUTED #A8B1C8`, `TEXT_FAINT #707B96`.
-- **Neon semantics:** primary `ACCENT #7C5CFF` / hover `#927AFF`, pink
-  `#FF4ECD`, cyan `#2DE2E6`, lime `#B6FF3B`, emerald `OK #2EE6A6`, rose
-  `ERR #FF4D6D`, amber `WARN #FFC857`, sky `INFO #4CC9F0`, violet
-  `PURPLE #A78BFA`.
-- **Components:** `button` (`Primary`/`Secondary`/`Ghost`, hover feedback,
-  single primary action per bar), `badge` (colour + text, bold pill),
-  `section_header` (uppercase micro-label + meta), `panel_card`, `kpi`,
-  `hero_kpi` (icon dot + label + large value + suffix), `empty_state` (icon +
-  next action), `field_row`, `meter`, `divider`, `status_dot`, and
-  `gradient(angle, from, to)` for header/top-rail depth.
-- **Layout:** persistent top gradient rail + command bar; 228 px left rail;
-  flexible center workbench (`min_w(0)` + scroll) with responsive preview;
-  286 px right property rail. Zero horizontal overflow at 1536×864 /
-  125% DPI; scrollable inspector keeps all controls reachable.
+### What Live View must be
 
-### Sprite editor (`sprite_chrome`, `workspace_view`, `edit_view`, `inspector`, `canvas_view`)
+- **The game, always visible and real-time:** the 320x180 framebuffer rendered
+  nearest-neighbour in the center, never covered by HUD chrome.
+- **Watchable:** a quiet, readable editorial layout where the agent's current
+  action is the visual focus and the feed is chronological, specific and
+  low-noise. Each action has a plain verb, target and detail
+  (`component add` / `enemy1` / `collider 12x12`, `attribute` / `enemy1.speed`
+  / `1 -> 2`, `test add` / `tests/speed.luau`, `replay` / `inputs.toon`,
+  `window click` / `game (83, 114)`).
+- **Agent-aware:** automatic instrumentation of engine work (file diffs,
+  `out/session.jsonl`, explicit `out/live-events.jsonl` trace) plus visual
+  markers (selection brackets around the entity, click ring on the game,
+  active-window chip). The agent never needs to know the UI; files and CLI
+  journal are the source of truth.
+- **Usable by a human:** click an entity in the list or game to select it;
+  play the game with the keyboard; pause/step/restart; scrub/click the event
+  timeline; drag entity numeric attributes to change them; drag a component
+  chip from the palette onto an entity to add it (written back to the same
+  scene TOML and validated by the same loader); add/remove props. Edits are
+  persisted and the live project reloads. Hover/selection states are subtle
+  and immediate (game-dev juiciness without noise).
+- **Minimal:** no dashboard KPIs, no decorative gradients/glass/neon, no
+  redundant cards. Every pixel either shows the game, the agent's work, or a
+  control.
 
-- Branded gradient header with breadcrumb (`GENFLUST / SPRITE STUDIO / name`),
-  size/revision pills, `Commands Ctrl+K`, `Validate` secondary and `Save`
-  primary.
-- Left rail: Project assets, Layers (add/hide/show), Frames (step/dup/rem),
-  Files, actionable empty states.
-- Center: tool chips with hover states, 32-colour palette swatches, pixel-
-  perfect canvas/viewport, 1x preview card, status line, footer shortcuts.
-- Right rail: F-pattern summary KPIs (size, layers, frames, used colours,
-  history), metadata rows, project palette grid, diagnostics card.
-- All legacy Portuguese labels (`Lápis`, `Camadas`, `Salvar`, …) replaced with
-  English (`Pencil`, `Layers`, `Save`, …).
+### Live View layout
 
-### VFX editor (`vfx_view`, `vfx_chrome`, `vfx_sidebar`, `vfx_preview`, `vfx_widgets`, `vfx_inspector*`, `vfx_emitter*`)
+```
++------------------------------------------------------------------------------+
+| Genflust / bomberman                   engine live --window   Pause Step etc. |
++------------------+-----------------------------------------+-----------------+
+| SCENE            |                                         | AGENT           |
+| level1.toml      |            GAME (320x180, fit)          | now: ...        |
+| > player         |      selection brackets / click ring    | time  action    |
+|   enemy1         |                                         | ... feed ...    |
+|   ...            |  [Pause] [Step] [Restart]  tick 480 60Hz| ----------------|
+| COMPONENTS       |  ====== timeline scrubber ======        | SELECTED player |
+| [transform] etc  |  selected event detail line             | transform x 83  |
+| drag onto entity |                                         | props gx 2      |
++------------------+-----------------------------------------+-----------------+
+```
 
-- Header: gradient studio bar, `VFX STUDIO` breadcrumb, schema/revision pills,
-  command palette, `Reload`, `Save` primary, `Force` ghost.
-- Hero KPI strip: colourful `hero_kpi` cards (Duration, Particles, Emitters,
-  Domain, Deps) with dot indicators and large tabular values.
-- Sidebar: effect list cards with selected accent border/pink dot, composition
-  plan cards with domain pills, dependency rows, diagnostics card
-  (`ALL CHECKS PASSED` or issue + `fix:`).
-- Live preview: runtime-identical canvas with cyber grid, origin marker,
-  responsive paint scaling, `▶ Fire` primary, `+ step`, `Reset`, `Loop`,
-  domain/seed pills, `● LIVE` indicator, at-a-glance card with particle meter
-  and limit/dropped/sound rows, deterministic filmstrip cards with tick labels.
-- Inspector: emitter cards with grouped shape/count/emission/limits chips and
-  visible numeric summaries, life-curve canvas with cyan/violet curve + pink
-  keys and per-key rows (select + t−/t+/v−/v+/rm on their own line), palette-
-  only gradient swatches, screen effect/tween/sound/seed sections.
-- Preview opens 12 ticks into the burst so the first frame shows visible
-  particle energy instead of a static origin dot.
-- Every validation error/diagnostic from `editor-core`/`juice` is English with
-  stable `E160`/`E161` codes and actionable fixes.
+## 2. Visual language (minimalist monochrome)
 
-## 3. Live View — stream-ready HUD
+Adapted from the **minimalist-ui** protocol for native GPUI:
 
-The headless renderer (`crates/live/src/render.rs`,
-`render_panels.rs`, `render_draw.rs`, `dashboard_font.rs`) was rebuilt as a
-broadcast-style 640×360 HUD using a curated 32-colour palette
-(`LIVE_PALETTE` in `theme.rs`: deep-space surfaces + electric violet, pink,
-cyan, lime, rose, amber) exported through `save_dashboard`. The game
-framebuffer is never touched (R9).
+- **Canvas:** warm bone `#F7F6F3`; primary surfaces `#FFFFFF` / `#FBFBFA`;
+  structure only with 1px `#EAEAEA` borders and dividers. Cards use 8–12 px
+  radius max; buttons 5 px; no gradients, no glass, no neon, no heavy shadows.
+- **Ink:** primary `#111111` (never pure black for body copy is acceptable as
+  `#2F3437`), secondary `#787774`, faint `#9B9893`.
+- **Typography:** system UI sans for body/controls (never Inter/Roboto/Open
+  Sans); monospace for metrics, ticks, paths and keystrokes (platform mono
+  stack with `.SystemUIFont` fallback); bold editorial hierarchy with
+  generous whitespace. No all-caps decorative noise except micro section
+  labels and small status tags.
+- **Color only with meaning (muted pastels, never as large backgrounds):**
+  - ok/verified: bg `#EDF3EC`, text `#346538`
+  - error: bg `#FDEBEC`, text `#9F2F2D`
+  - change/attribute: bg `#FBF3DB`, text `#956400`
+  - new/selection/replay: bg `#E1F3FE`, text `#1F6C9F`
+  - Primary CTA: solid `#111111`, white text; hover `#333333`. Secondary:
+    white with border; Ghost: transparent, muted text.
+- **No emojis or decorative icon fonts.** Use plain labels, `+`/`-`, simple
+  geometric marks (a 2px selection bar, a 1px bracket, a small dot) and
+  physical keycaps (`<kbd>` style) for shortcuts.
+- **Motion:** minimal; hover/press feedback on controls, selection brackets
+  and click ring on the game, nothing pulsing in the chrome. `--calm` removes
+  non-essential motion in the headless HUD and Live View.
 
-- **Top broadcast rail:** five neon gradient segments and glass header with
-  logo mark, `GENFLUST / LIVE OPERATIONS HUD`, task pill, `● LIVE`/`● CALM`
-  pill, `TICK`, theme, calm, sound and active-FX counters; warning count when
-  the theme has fallbacks.
-- **Left column:** `FOCUS NOW` hero streak card (`3X` scale-3 value, best
-  streak, tests OK/FAIL, five-check momentum meter), 2×2 KPI grid
-  (`CYCLES/MIN`, `TASKS DONE`, `TESTS OK`, `ERRORS`) with coloured rails and
-  contextual sub-labels (`ON TRACK`, `ALL GREEN`, `NEEDS FIX`), and a task
-  strip (`TASK` + value or `NO TASK SET`).
-- **Center column:** `LIVE EVENT STREAM` card with gradient top rail and
-  `N EVENTS` count; latest feed row highlighted in elevated glass with role
-  colour bar, role glyph chip, label, category and tick; empty state
-  instructs `RUN ENGINE CYCLE TO START THE STREAM`. Below: `FX` ticker with
-  remaining milliseconds per active effect or `FRAME CLEAN · NO ACTIVE
-  EFFECT`.
-- **Right column:** `STREAM PULSE` card with observed-event counter, best
-  streak/tasks summary and 14-bar neon equalizer driven deterministically by
-  the event stream; `LIVE PANELS` card rendering plugin/registry panel lines;
-  `SIGNAL MIX` card (OK/ERR/CHG/NEW counts) with a data-driven **next
-  action** (`NEXT: FIX N ERROR(S)`, `NEXT: SET A TASK`, `NEXT: RUN ENGINE
-  CHECK`, `NEXT: KEEP STREAK ALIVE`).
-- **Bottom timeline:** `TIMELINE` card with event/check/total/dropped counters,
-  right-aligned OK/ERR/CHG/NEW legend, baseline with tick markers and up to 48
-  distributed neon bars scaled by sequence (error bars taller), empty-state
-  instruction; compact fallback renderer for sub-640×360 sizes.
-- **Complete font:** full A–Z, digits and punctuation/symbols (`● ▶ ◆ ✓ ! → ·`)
-  in `dashboard_font.rs`, eliminating the previous `?` fallback glyphs and
-  garbled labels.
-- **Themes:** `default`, `neon`, `stream`/`synthwave` and `high_contrast`
-  built-ins share fixed semantic colour indices; `Theme::load_report` returns
-  English warnings, validates contrast against `LIVE_PALETTE`, supports
-  `bitmap_5x7`/`compact_3x5` and intensity 0..3; `--calm` caps effects at
-  160 ms with no shake; `--sound` chiptune stays opt-in (4 voice limit).
-- **English copy:** all panels (`Task`, `Activity`), task lines, lock-screen
-  diagnostics, timelapse gaps/revisions, theme errors and dashboard text are
-  English.
+### Shared GPUI design system
 
-## 4. CLI and errors
+`crates/editor-gpui/src/design.rs` is the single source for every editor and
+Live View surface: tokens above, `button` (Primary/Secondary/Ghost),
+`tag`/`badge` (pastel tone + text), `section_header`, `panel` (1px border),
+`keycap`, `divider`, `field_row`, `empty_state`, `meter`, `font_ui`,
+`font_mono`, `font_serif`. No screen invents its own palette.
 
-- `engine edit sprite|vfx`, `engine record`, `engine live`, `engine playtest`
-  and `engine check` VFX diagnostics now emit English `code`/`msg`/`fix`
-  strings with the existing stable error codes (`E150`–`E166`).
-- `engine live --out out/live.png` writes the new HUD; `engine record` keeps
-  deterministic GIF output and structured MP4 fallback; `engine live --theme
-  stream` (or `synthwave`) selects the extra neon palette; `--calm` remains
-  the reduced-motion/accessibility path.
-- Error text is always paired with a concrete fix and file/line when
-  available; success remains silent (R13).
+### Sprite & VFX editor cleanup
 
-## 5. Verification and limits
+- Flat white top bar: `Genflust / Sprites / name`, metadata as quiet mono
+  text, `Commands` ghost, `Validate` secondary, `Save` primary. No colored
+  gradient rail, no logo tile gradient, no decorative badges.
+- Workspace rail: plain lists with 2px ink selection bar and hover wash.
+  Canvas centered in a single bordered white frame; toolbar above it, status
+  in mono below; no nested cards.
+- Inspector: plain label/value rows separated by hairlines, metadata and
+  palette as compact rows, diagnostics as a small semantic tone block.
+- VFX: dark charcoal preview stage only (a stage is meaningful for particle
+  preview), neutral filmstrip and curve widgets, flat grouped inspector rows.
+  Remove colorful hero KPI strip, neon preview grid, equalizer-style noise.
+- All interface strings English, ASCII punctuation, no corrupted glyphs.
 
-- `cargo test --workspace`, `cargo test -p app --test phase8`,
-  `cargo test -p app --features editor --test phase8/phase7`,
-  `cargo fmt --check`, `cargo clippy --workspace --all-targets -- -D warnings`,
-  `cargo xtask arch-check`, `cargo xtask token-budget` are green.
-- Visual verification: real GPUI screenshots of the redesigned VFX editor and
-  sprite editor were captured locally; Live View HUD PNGs are rendered
-  deterministically by `crates/live/src/render_panels.rs` and asserted by
-  `crates/live/tests/phase8.rs` (dimensions, theme pixel presence, empty vs
-  populated difference, calm border).
-- Limits: GPUI rendering has no automated display-server screenshot test in
-  CI headless; typography in GPUI uses the platform system font (UI/UX Pro
-  Max suggested Fira Code/Fira Sans for web; the native app keeps the system
-  UI font to avoid bundling web fonts), while the headless HUD uses its own
-  complete 5×7 bitmap font. Custom TOML themes are validated against the
-  fixed 32-colour Live View palette.
+### Headless HUD (`engine live --out`)
+
+`crates/live/src/{palette,theme,render*}.rs` moves to the same warm
+monochrome palette: bone canvas, white panels, ink typography, semantic
+pastes only for ok/error/change/new. Keep the 32-colour indexed output,
+deterministic 640x360 and 320x180 compact fallback, and all existing contracts
+(theme validation, calm, sound, metrics, timeline, session package). Remove
+neon gradient rail/equalizer/hero-streak styling in favor of calm editorial
+sections: header, feed, counters, timeline, panels, next action.
+
+## 3. Agent trace contract
+
+Two sources, both read-only for the UI:
+
+1. **Automatic engine signals** (`app` backend):
+   - `out/session.jsonl` entries (`check`, `test`, `cycle`) become
+     ok/error actions with failure details and changed files.
+   - Project file diffs (polling watcher) become semantic actions:
+     new `tests/*.luau` → `test add`; changed test → `test change`; scene TOML
+     added `[entities.components.<x>]` → `component add`; changed scalar
+     `key = old` → `key = new` → `attribute change` (e.g. `speed 1 -> 2`);
+     new entity → `entity add`; controller/Luau edits → `code change`.
+2. **Explicit agent trace** `out/live-events.jsonl` (append-only JSONL):
+   ```json
+   {"kind":"select","target":"enemy1","detail":"enemy1 in scene","window":"game"}
+   {"kind":"component_add","target":"enemy1","detail":"Collider 12x12"}
+   {"kind":"prop_change","target":"enemy1","detail":"speed 1 -> 2"}
+   {"kind":"test_add","target":"tests/speed.luau","detail":"enemy speed test"}
+   {"kind":"replay","target":"inputs.toon","detail":"frame 120"}
+   {"kind":"window_click","window":"game","x":83,"y":114,"detail":"clicked game"}
+   ```
+   Unknown fields are ignored; missing fields default safely. Tone is derived
+   from kind or an explicit `tone` (`ok|error|change|new`). This is how an
+   external agent reports selection, UI window clicks and replay intents that
+   the engine cannot infer from files.
+
+Live View state in the UI is pure data (`live::AgentAction`, `SceneDoc`),
+unit-tested without opening a window; GPUI only paints and dispatches input.
+
+## 4. Bomberman acceptance (final test)
+
+Using `examples/bomberman` (copied to a scratch dir for edits):
+
+1. `engine live --window` opens the minimalist Live View; the Bomberman grid,
+   player, enemies and HUD are visible and animate at 60 Hz; keyboard input
+   plays the game.
+2. While the window is open, a scripted agent-like session makes real edits
+   and runs real CLI commands:
+   - select `enemy1`; click the game window at a grid coordinate;
+   - change `enemy1.speed` from `1` to `3` in `scenes/level1.toml`;
+   - add a `[entities.components.velocity]` / `collider` component by editing
+     the scene;
+   - add `tests/agent_speed.luau` and run `engine cycle` (journal test pass);
+   - emit a `replay` action.
+3. Live View shows each step in the feed (`attribute`, `component add`,
+   `test add`, `test pass`, `cycle`, `window click`, `replay`), highlights
+   the selected entity with brackets and click ring, keeps playing the game,
+   and hot-reloads code edits.
+4. Screenshots captured locally (not committed) prove the final visual state
+   (Live View game + feed + selected entity, Sprite editor, VFX editor); see the
+   final chat/evidence paths. The reproducible flow is:
+
+   ```bash
+   cargo build -p app --features editor
+   cp -r examples/bomberman /tmp/bomberman-live   # scratch copy
+   cd /tmp/bomberman-live
+   engine live --window                              # interactive workbench
+   # while open: edit scenes/level1.toml (speed 1 -> 3 / add collider),
+   # create tests/agent_speed.luau, run "engine cycle" from a second shell;
+   # append explicit select/window_click/replay lines to
+   # out/live-events.jsonl to mark agent intent.
+   ```
+
+5. `cargo test --workspace`, `--features editor` phase tests, fmt, clippy,
+   arch-check, token-budget and `cargo tree -p app` without GPUI stay green.
+
+## 5. Verification & limits
+
+- `cargo test --workspace`, `cargo test -p app --features editor --test
+  phase7/phase8`, `cargo fmt --check`, `cargo clippy --workspace --all-targets
+  -- -D warnings`, `cargo xtask arch-check`, `cargo xtask token-budget`,
+  `cargo tree -p app -e normal` without GPUI.
+- GPUI windows have no automated display-server screenshot test in headless
+  CI; they are validated by compilation, pure state tests (scene editing,
+  trace parsing, feed diffs) and local screenshots with the reference
+  Bomberman project.
+- Live View scene editing covers the scene TOML fields/components exercised
+  by the palette (transform, sprite, velocity, collider, props, controller)
+  through the same `core::Scene` validation; it is not a complete scene
+  designer (tilemaps/dialogs/state machines remain later phases).

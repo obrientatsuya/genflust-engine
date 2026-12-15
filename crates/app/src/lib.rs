@@ -31,7 +31,13 @@ mod lints;
 mod lints_api;
 mod lints_tokens;
 mod live_cmd;
+#[cfg(feature = "editor")]
+mod live_diff;
+#[cfg(feature = "editor")]
+mod live_feed;
 mod live_scrub;
+#[cfg(feature = "editor")]
+mod live_window;
 mod log;
 mod map_cmd;
 mod mcp_backend;

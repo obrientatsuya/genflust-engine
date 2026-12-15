@@ -1,7 +1,8 @@
 //! Agent Live View (ENGINE_VISION2 §7.2 / ENG-08): assina apenas o barramento
 //! de observação, transforma eventos em feedback semântico (cor + ícone),
 //! mantém métricas/combos reais, timeline limitada, painéis/efeitos plugáveis
-//! e som opcional; efeitos são curtos (≤400ms) e só desenham na moldura.
+//! e som opcional.
+pub mod agent;
 mod builtin_plugins;
 mod dashboard_font;
 mod metrics;
@@ -18,7 +19,6 @@ mod theme;
 mod theme_parse;
 pub mod timelapse;
 mod timeline;
-
 pub use builtin_plugins::{ActivityPanel, DataFx, DataPanel, SemanticFx, TaskPanel};
 pub use metrics::LiveMetrics;
 pub use plugins::LiveRegistry;

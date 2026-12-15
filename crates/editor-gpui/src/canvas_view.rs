@@ -1,7 +1,4 @@
-//! Canvas GPUI (ENG-07-02): superfície com zoom real (1..64) e recorte,
-//! toolbar de navegação, pan com botão do meio, zoom ancorado no cursor e
-//! preview 1x. Pixels do documento nunca são alterados pela navegação.
-
+//! Pixel-perfect canvas: zoom 1..64, pan, grid overlay, 1x preview.
 use editor_core::preview_1x;
 use gpui::{
     App, Bounds, Context, IntoElement, MouseButton, MouseDownEvent, MouseMoveEvent, ParentElement,
@@ -81,7 +78,7 @@ impl EditorView {
             move |bounds: Bounds<Pixels>, _window: &mut Window, _cx: &mut App| {
                 origin_cell.set((f32::from(bounds.origin.x), f32::from(bounds.origin.y)));
             },
-            move |_bounds, (), window: &mut Window, _cx: &mut App| {
+            move |bounds, (), window: &mut Window, _cx: &mut App| {
                 let frame = canvas_paint::Frame {
                     width,
                     height,
@@ -95,11 +92,12 @@ impl EditorView {
                     viewport_w,
                     viewport_h,
                 };
-                canvas_paint::paint(window, &frame);
+                canvas_paint::paint(window, bounds, &frame);
             },
         )
         .w(px(viewport_w as f32))
-        .h(px(viewport_h as f32));
+        .h(px(viewport_h as f32))
+        .flex_shrink_0();
 
         let preview = preview_1x(doc);
         let preview_rows = (0..preview.height).map(move |y| {
@@ -109,7 +107,7 @@ impl EditorView {
                     .get((y * preview.width + x) as usize)
                     .copied()
                     .unwrap_or(0) as usize;
-                let color = colors.get(index).copied().unwrap_or(0x0A0D15);
+                let color = colors.get(index).copied().unwrap_or(design::ELEVATED);
                 div().w(px(1.)).h(px(1.)).bg(rgb(color))
             });
             div().flex().flex_row().children(row)
@@ -118,27 +116,31 @@ impl EditorView {
         div()
             .flex()
             .flex_col()
-            .gap_2()
+            .gap_3()
             .child(
                 div()
                     .text_xs()
-                    .font_weight(gpui::FontWeight::BOLD)
-                    .text_color(rgb(design::CYAN))
+                    .font_family(design::font_mono())
+                    .text_color(rgb(design::TEXT_MUTED))
                     .child(self.shell.canvas.status_label()),
             )
             .child(
                 div()
                     .flex()
                     .flex_row()
-                    .gap_4()
+                    .flex_shrink_0()
+                    .gap_6()
                     .items_start()
                     .child(
                         div()
                             .id("canvas-viewport")
+                            .w(px(viewport_w as f32))
+                            .h(px(viewport_h as f32))
                             .overflow_hidden()
+                            .flex_shrink_0()
                             .border_1()
                             .border_color(rgb(design::BORDER_STRONG))
-                            .rounded_md()
+                            .rounded(px(4.))
                             .on_mouse_move(cx.listener(|this: &mut EditorView, event, _, cx| {
                                 this.canvas_moved(event, cx);
                             }))
@@ -192,20 +194,19 @@ impl EditorView {
                         div()
                             .flex()
                             .flex_col()
-                            .gap_1()
+                            .gap_2()
                             .child(
                                 div()
                                     .text_xs()
-                                    .font_weight(gpui::FontWeight::BOLD)
+                                    .font_family(design::font_mono())
                                     .text_color(rgb(design::TEXT_MUTED))
-                                    .child("1X PREVIEW · GAME"),
+                                    .child("1x preview"),
                             )
                             .child(
                                 div()
                                     .overflow_hidden()
                                     .border_1()
                                     .border_color(rgb(design::BORDER_STRONG))
-                                    .rounded_sm()
                                     .bg(rgb(design::PANEL))
                                     .p_1()
                                     .flex()

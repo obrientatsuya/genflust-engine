@@ -12,4 +12,5 @@ gpui = ["dep:gpui"]
 api = { workspace = true }
 editor-core = { workspace = true }
 juice = { workspace = true }
+live = { workspace = true }
 gpui = { workspace = true, optional = true }

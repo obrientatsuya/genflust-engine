@@ -649,7 +649,7 @@ engine playtest [--frames N]
 engine diff <a.png> <b.png>
 engine docs <tópico> | examples <tema> | search "<intenção>"
 engine api
-engine live [--theme <t>] [--calm]
+engine live [--theme <t>] [--calm] [--window]
 engine plugin add|rm|list|info <nome>
 engine snapshot save|restore <nome> | rewind <frames>
 engine map | status | resume
@@ -758,6 +758,8 @@ Easings prontos, partículas em Rust (batch), flash, trails, números flutuantes
 7. Custo ~0 quando desligado: é plugin.
 
 **Tudo plugável:** painéis, temas (`.toml`), efeitos e sons por evento. `engine live --theme neon`.
+
+**Implementação atual:** `engine live --window` (feature `editor`) abre o Live View interativo: o jogo em tempo real no centro, jogável pelo teclado, pause/step/restart, seleção por clique, atributos numéricos arrastáveis (salvos no mesmo TOML de cena e validados por `core::Scene`), componentes por drag-and-drop, timeline e feed/detalhe do agente. O feed lê `out/session.jsonl`, diffs automáticos de cena/Luau/testes e o trace explícito `out/live-events.jsonl` (seleção, clique de janela, replay). `engine live` sem `--window` continua headless e determinístico. O plano visual completo (minimalista monocrômico, sem neon) está em `docs/design-interfaces.md`.
 
 ---
 

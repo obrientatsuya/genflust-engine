@@ -15,9 +15,11 @@ pub(super) fn gradient_section(view: &VfxView, cx: &mut Context<VfxView>) -> imp
             let c = *color;
             let rgba = session.palette.rgba(c);
             let rgbv = (u32::from(rgba.r) << 16) | (u32::from(rgba.g) << 8) | u32::from(rgba.b);
+            let lum =
+                0.299 * f32::from(rgba.r) + 0.587 * f32::from(rgba.g) + 0.114 * f32::from(rgba.b);
             action_btn(
                 ("grad", i),
-                &format!("{i}:{c}"),
+                format!("{i}:{c}"),
                 design::ButtonKind::Ghost,
                 cx,
                 move |this| {
@@ -27,7 +29,11 @@ pub(super) fn gradient_section(view: &VfxView, cx: &mut Context<VfxView>) -> imp
                 },
             )
             .bg(rgb(rgbv))
-            .text_color(rgb(if c == 7 { design::BG } else { design::TEXT }))
+            .text_color(rgb(if lum > 150.0 {
+                design::TEXT
+            } else {
+                design::ACCENT_TEXT
+            }))
         });
     div()
         .flex()

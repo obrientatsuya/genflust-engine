@@ -1,22 +1,14 @@
-//! Headless Live View HUD: a neon, stream-ready real-time dashboard rendered
-//! outside the game framebuffer (R9). Inspired by Linear/Zed surfaces, Ops
-//! dashboard hierarchy and gaming broadcast overlays; uses only the 32-colour
-//! LIVE_PALETTE and deterministic layout so snapshots/tests are reproducible.
+//! Headless Live View HUD summary (640x360 / compact 320x180): minimalist
+//! warm-paper editorial layout rendered outside the game framebuffer (R9).
+//! Uses only LIVE_PALETTE indices and deterministic layout.
 use crate::LiveView;
 use crate::render_aside::{draw_right, draw_timeline};
-use crate::render_draw::{
-    card, pill, rect, right_text, role_glyph, short, text, text_scaled, text_w,
-};
+use crate::render_draw::{pill, rect, right_text, role_glyph, short, text, text_w};
 use crate::render_panels::{draw_center, draw_left};
 use crate::theme::live_palette;
 
 const BORDER: u8 = 4;
 const FAINT: u8 = 7;
-const PINK: u8 = 14;
-const VIOLET: u8 = 28;
-const CYAN: u8 = 12;
-const LIME: u8 = 10;
-const GOLD: u8 = 27;
 
 pub fn render_dashboard(view: &LiveView, width: usize, height: usize) -> Vec<u8> {
     let w = width.max(1);
@@ -33,60 +25,68 @@ pub fn render_dashboard(view: &LiveView, width: usize, height: usize) -> Vec<u8>
 
 fn draw_hud(view: &LiveView, pixels: &mut [u8], w: usize, h: usize) {
     let theme = view.theme();
-    // Broadcast gradient-style top rail.
-    let rail = [PINK, VIOLET, CYAN, LIME, GOLD];
-    let seg = w / rail.len();
-    for (i, color) in rail.iter().enumerate() {
-        rect(pixels, w, h, i * seg, 0, seg + 1, 2, *color);
-    }
     // Header band.
-    rect(pixels, w, h, 0, 2, w, 39, theme.surface);
-    rect(pixels, w, h, 0, 41, w, 1, BORDER);
-    card(pixels, w, h, 12, 11, 18, 18, VIOLET, PINK, theme.surface);
-    text(pixels, w, h, 18, 17, "G", 15);
-    text_scaled(pixels, w, h, 38, 8, "GENFLUST", theme.text, 2);
-    text(pixels, w, h, 38, 25, "LIVE OPERATIONS HUD", theme.accent);
-
-    let live_label = if view.calm() { "● CALM" } else { "● LIVE" };
-    let live_w = text_w(live_label, 1) + 6;
-    let live_x = w - 12 - live_w;
-    pill(pixels, w, h, live_x, 7, live_label, PINK, 0, theme.surface);
-    let task = if view.context.task.is_empty() {
-        "TASK: NONE".to_string()
-    } else {
-        format!("TASK: {}", short(&view.context.task, 16))
-    };
-    right_text(
+    rect(pixels, w, h, 0, 0, w, 36, theme.surface);
+    rect(pixels, w, h, 0, 36, w, 1, BORDER);
+    text(pixels, w, h, 12, 8, "GENFLUST", theme.text);
+    text(
         pixels,
         w,
         h,
-        live_x.saturating_sub(8),
+        12,
+        21,
+        "LIVE VIEW / HEADLESS SUMMARY",
+        theme.muted,
+    );
+    let status = if view.calm() { "CALM" } else { "LIVE" };
+    let status_w = text_w(status, 1) + 8;
+    let status_x = w - 12 - status_w;
+    pill(
+        pixels,
+        w,
+        h,
+        status_x,
+        9,
+        status,
+        theme.surface,
+        if view.calm() { theme.muted } else { theme.text },
+        BORDER,
+    );
+    let task = if view.context.task.is_empty() {
+        "NO TASK".to_string()
+    } else {
+        format!("TASK: {}", short(&view.context.task, 22))
+    };
+    let task_x = right_text(
+        pixels,
+        w,
+        h,
+        status_x.saturating_sub(12),
         9,
         &task,
         theme.muted,
         1,
     );
-    let status = format!(
-        "TICK {} · THEME {} · CALM {} · SOUND {} · FX {}",
-        view.context.tick,
+    let status_line = format!(
+        "THEME {} | TICK {} | FX {}",
         theme.name.to_uppercase(),
-        if view.calm() { "ON" } else { "OFF" },
-        if view.sound.enabled { "ON" } else { "OFF" },
+        view.context.tick,
         view.effects().len()
     );
-    let status_x = right_text(pixels, w, h, w - 12, 25, &status, FAINT, 1);
+    let sy = right_text(pixels, w, h, w - 12, 22, &status_line, FAINT, 1);
     if !view.theme_warnings.is_empty() {
         right_text(
             pixels,
             w,
             h,
-            status_x.saturating_sub(8),
-            25,
+            sy.saturating_sub(10),
+            22,
             &format!("{} WARN", view.theme_warnings.len()),
             theme.change,
             1,
         );
     }
+    let _ = task_x;
 
     draw_left(view, pixels, w, h, theme);
     draw_center(view, pixels, w, h, theme);
@@ -97,8 +97,8 @@ fn draw_hud(view: &LiveView, pixels: &mut [u8], w: usize, h: usize) {
         w,
         h,
         12,
-        351,
-        "ENGINE LIVE --SOUND --OUT OUT/LIVE.PNG · THEME STREAM · CALM FOR REDUCED MOTION",
+        352,
+        "ENGINE LIVE --OUT OUT/LIVE.PNG | --WINDOW INTERACTIVE | --CALM",
         FAINT,
     );
 }
@@ -106,20 +106,20 @@ fn draw_hud(view: &LiveView, pixels: &mut [u8], w: usize, h: usize) {
 fn draw_compact(view: &LiveView, pixels: &mut [u8], w: usize, h: usize) {
     let theme = view.theme();
     let m = &view.metrics;
-    rect(pixels, w, h, 0, 0, w, 2, PINK);
-    rect(pixels, w, h, 0, 2, w, 18, theme.surface);
-    text(pixels, w, h, 6, 7, "GENFLUST / LIVE HUD", theme.text);
+    rect(pixels, w, h, 0, 0, w, 18, theme.surface);
+    rect(pixels, w, h, 0, 18, w, 1, BORDER);
+    text(pixels, w, h, 6, 6, "GENFLUST / LIVE", theme.text);
     right_text(
         pixels,
         w,
         h,
         w.saturating_sub(6),
-        7,
-        if view.calm() { "● CALM" } else { "● LIVE" },
-        PINK,
+        6,
+        if view.calm() { "CALM" } else { "LIVE" },
+        theme.muted,
         1,
     );
-    let y0 = h / 4;
+    let y0 = 28usize;
     text(
         pixels,
         w,
@@ -127,39 +127,43 @@ fn draw_compact(view: &LiveView, pixels: &mut [u8], w: usize, h: usize) {
         6,
         y0,
         &format!(
-            "FOCUS: {}X CHECKS · {} TESTS OK · {} ERR",
-            m.check_streak, m.tests_passed, m.errors
+            "CHECKS {}X | TESTS {} OK {} FAIL | ERR {}",
+            m.check_streak, m.tests_passed, m.tests_failed, m.errors
         ),
-        if m.errors > 0 { theme.error } else { theme.ok },
+        if m.errors > 0 {
+            theme.error
+        } else {
+            theme.text
+        },
     );
     text(
         pixels,
         w,
         h,
         6,
-        y0 + 11,
+        y0 + 12,
         &format!(
-            "CYCLES/MIN {} · TASKS {} · TICK {}",
-            m.cycles_per_minute(),
+            "TASKS {} | CYCLES/MIN {} | TICK {}",
             m.task_done,
+            m.cycles_per_minute(),
             view.context.tick
         ),
         theme.muted,
     );
-    let mut fy = y0 + 26;
-    for item in view.feed().iter().rev().take(4) {
-        if fy + 9 > h.saturating_sub(18) {
+    let mut fy = y0 + 30;
+    for item in view.feed().iter().rev().take(5) {
+        if fy + 10 > h.saturating_sub(20) {
             break;
         }
-        rect(pixels, w, h, 6, fy, 2, 8, item.color);
+        rect(pixels, w, h, 6, fy + 1, 2, 8, item.color);
         let line = format!(
             "{} {} [{}]",
             role_glyph(item.role),
-            short(&item.label, 26),
+            short(&item.label, 28),
             item.category
         );
-        text(pixels, w, h, 12, fy + 1, &line, theme.text);
-        fy += 10;
+        text(pixels, w, h, 12, fy, &line, theme.text);
+        fy += 11;
     }
     let by = h.saturating_sub(14);
     rect(pixels, w, h, 6, by, w.saturating_sub(12), 1, BORDER);

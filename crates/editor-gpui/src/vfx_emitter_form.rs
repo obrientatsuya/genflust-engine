@@ -47,7 +47,7 @@ pub(super) fn emitter_form(
                         .flex_row()
                         .items_center()
                         .gap_2()
-                        .child(design::status_dot(design::PINK))
+                        .child(design::status_dot(design::ACCENT))
                         .child(
                             div()
                                 .text_xs()
@@ -79,7 +79,7 @@ pub(super) fn emitter_form(
                 .gap_1()
                 .child(action_btn(
                     ("emitter-shape", index),
-                    "shape ▸",
+                    "shape ->",
                     design::ButtonKind::Secondary,
                     cx,
                     move |this| {

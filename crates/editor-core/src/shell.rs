@@ -65,7 +65,7 @@ impl ShellState {
         let document = session.doc.clone();
         let workspace = Workspace::scan(root)?;
         let diagnostics = diagnose_references(root)?;
-        let canvas = CanvasState::with_viewport(document.width, document.height, 640, 480);
+        let canvas = CanvasState::with_viewport(document.width, document.height, 320, 180);
         let keymap = CanvasKeymap::default();
         Ok(Self {
             root: root.to_path_buf(),

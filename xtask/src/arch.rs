@@ -51,8 +51,13 @@ pub const ALLOWED_DEPS: &[(&str, &[&str])] = &[
     ("live", &["api", "events", "gfx"]),
     ("juice", &["api", "ecs"]),
     ("audio", &["api"]),
-    ("editor-core", &["api", "assets", "cli", "gfx", "juice"]),
-    ("editor-gpui", &["api", "editor-core", "juice"]),
+    // Scene editing validates with the same core loader; Live View presents
+    // the read-only live model/trace types.
+    (
+        "editor-core",
+        &["api", "assets", "cli", "core", "gfx", "juice"],
+    ),
+    ("editor-gpui", &["api", "editor-core", "juice", "live"]),
     ("mcp", &["api", "fmt-toon"]),
     ("contract-suite", &["api"]),
     ("cli", &["api", "fmt-toon", "fmt-json", "fmt-text"]),

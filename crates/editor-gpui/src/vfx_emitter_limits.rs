@@ -18,7 +18,7 @@ pub(super) fn emission_row(
         .gap_1()
         .child(row(
             "rate/dur/delay",
-            format!("{rate:.0}/s · {duration:.2}s · +{delay:.2}s"),
+            format!("{rate:.0}/s | {duration:.2}s | +{delay:.2}s"),
             design::TEXT,
         ))
         .child(
@@ -116,7 +116,7 @@ pub(super) fn limits_form(
         .child(row(
             "life/speed/g",
             format!(
-                "{:.2}-{:.2}s · {:.0}-{:.0} · {:.0}",
+                "{:.2}-{:.2}s | {:.0}-{:.0} | {:.0}",
                 life[0], life[1], speed[0], speed[1], gravity
             ),
             design::TEXT,

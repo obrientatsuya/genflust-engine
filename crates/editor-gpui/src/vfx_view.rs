@@ -1,12 +1,13 @@
-//! VFX editor window: studio chrome, live preview workbench, effects rail and
-//! property inspector. The preview uses the exact runtime `Juice` engine.
+//! VFX editor window: flat warm-paper workbench around the runtime-identical
+//! preview, effects rail and property inspector.
 use std::path::{Path, PathBuf};
+use std::time::Duration;
 
 use api::EngineError;
 use editor_core::{CurveProperty, VfxSession, Workspace};
 use gpui::{
     Context, FocusHandle, FontWeight, IntoElement, KeyDownEvent, ParentElement, Render, Styled,
-    Window, div, prelude::*, px, rgb,
+    Timer, Window, div, prelude::*, px, rgb,
 };
 
 use super::{design, vfx_inspector, vfx_preview, vfx_sidebar};
@@ -49,7 +50,25 @@ impl VfxView {
             command_open: false,
             focus_handle,
         };
+        view.session.set_preview_loop(true);
         view.trigger_preview();
+        cx.spawn(async move |this, cx| {
+            loop {
+                Timer::after(Duration::from_millis(16)).await;
+                if this
+                    .update(cx, |view, cx| {
+                        if view.session.preview_loop() {
+                            let _ = view.session.preview_step(1.0 / 60.0);
+                            cx.notify();
+                        }
+                    })
+                    .is_err()
+                {
+                    break;
+                }
+            }
+        })
+        .detach();
         view
     }
 
@@ -65,7 +84,6 @@ impl VfxView {
         self.session.preview_reset();
         let result = self.session.trigger_preview();
         if result.is_ok() {
-            // Advance into the burst so the studio opens on a lively frame.
             for _ in 0..12 {
                 self.session.preview_step(1.0 / 60.0);
             }
@@ -135,7 +153,11 @@ impl VfxView {
 }
 
 impl Render for VfxView {
-    fn render(&mut self, _window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
+    fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
+        let scale = window.scale_factor().max(1.0);
+        let viewport = window.viewport_size();
+        let width = f32::from(viewport.width) / scale;
+        let height = f32::from(viewport.height) / scale;
         div()
             .id("vfx-root")
             .track_focus(&self.focus_handle)
@@ -144,15 +166,12 @@ impl Render for VfxView {
             }))
             .flex()
             .flex_col()
-            .size_full()
+            .w(px(width))
+            .h(px(height))
+            .overflow_hidden()
             .bg(rgb(design::BG))
+            .font_family(design::font_ui())
             .text_color(rgb(design::TEXT))
-            .child(
-                div()
-                    .h(px(2.))
-                    .w_full()
-                    .bg(design::gradient(90.0, design::PINK, design::CYAN)),
-            )
             .child(self.header(cx))
             .child(
                 div()
@@ -168,49 +187,40 @@ impl Render for VfxView {
                             .flex_col()
                             .flex_1()
                             .min_w(px(0.))
-                            .gap_3()
-                            .p_3()
+                            .gap_4()
+                            .p_6()
                             .overflow_y_scroll()
                             .bg(rgb(design::BG))
                             .child(
                                 div()
                                     .flex()
-                                    .flex_row()
-                                    .items_center()
-                                    .justify_between()
+                                    .flex_col()
+                                    .gap_1()
                                     .child(
                                         div()
-                                            .flex()
-                                            .flex_row()
-                                            .items_center()
-                                            .gap_2()
-                                            .child(
-                                                div()
-                                                    .text_xl()
-                                                    .font_weight(FontWeight::BOLD)
-                                                    .child(format!(
-                                                        "Effect · {}",
-                                                        self.session.name
-                                                    )),
-                                            )
-                                            .child(design::badge("LIVE PREVIEW", design::LIME)),
+                                            .text_2xl()
+                                            .font_family(design::font_serif())
+                                            .font_weight(FontWeight::SEMIBOLD)
+                                            .text_color(rgb(design::TEXT))
+                                            .child(self.session.name.clone()),
                                     )
                                     .child(
                                         div()
                                             .text_xs()
+                                            .font_family(design::font_mono())
+                                            .text_color(rgb(design::TEXT_MUTED))
+                                            .child("Live preview using the runtime Juice engine"),
+                                    )
+                                    .child(
+                                        div()
+                                            .text_xs()
+                                            .font_family(design::font_mono())
                                             .text_color(rgb(design::TEXT_FAINT))
                                             .child(self.session.path.display().to_string()),
                                     ),
                             )
                             .child(vfx_sidebar::cost_kpis(&self.session))
-                            .child(
-                                design::panel_card()
-                                    .child(design::section_header(
-                                        "Live preview",
-                                        Some("runtime engine · deterministic by seed".into()),
-                                    ))
-                                    .child(vfx_preview::preview_area(self, cx)),
-                            ),
+                            .child(design::panel_card().child(vfx_preview::preview_area(self, cx))),
                     )
                     .child(vfx_inspector::inspector(self, cx)),
             )

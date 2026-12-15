@@ -615,6 +615,25 @@ fn record_cancel_cleans_temp_and_example_vfx_is_valid() {
     std::fs::remove_dir_all(&dir).ok();
 }
 
+#[test]
+fn live_window_rejects_out_and_requires_editor_when_missing() {
+    let dir = basic_project("live-window-args", "");
+    let both = run_engine(&dir, &["live", "--window", "--out", "out/live.png"]);
+    assert_eq!(both.status.code(), Some(1));
+    assert!(output(&both).contains("E110"), "{}", output(&both));
+    #[cfg(not(feature = "editor"))]
+    {
+        let no_editor = run_engine(&dir, &["live", "--window"]);
+        assert_eq!(no_editor.status.code(), Some(1));
+        let text = output(&no_editor);
+        assert!(
+            text.contains("E150") && text.contains("--features editor"),
+            "{text}"
+        );
+    }
+    std::fs::remove_dir_all(&dir).ok();
+}
+
 #[cfg(not(feature = "editor"))]
 #[test]
 fn edit_vfx_requires_editor_feature() {

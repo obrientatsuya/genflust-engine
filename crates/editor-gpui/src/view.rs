@@ -1,5 +1,5 @@
-//! Sprite editor window: dense Linear-like chrome, Zed-like workbench
-//! (workspace / canvas / inspector) and shared design tokens.
+//! Sprite editor window: flat warm-paper workbench (workspace / canvas /
+//! inspector) sharing the minimalist monochrome design system.
 use editor_core::{CanvasAction, ShellAction, ShellState};
 use gpui::{
     Context, FocusHandle, FontWeight, IntoElement, KeyDownEvent, MouseButton, ParentElement,
@@ -72,67 +72,69 @@ impl EditorView {
             .flex_1()
             .h_full()
             .min_w(px(0.))
-            .p_3()
-            .gap_3()
-            .overflow_y_scroll()
+            .p_6()
+            .gap_4()
+            .overflow_scroll()
             .bg(rgb(design::BG))
             .child(
                 div()
                     .flex()
                     .flex_row()
-                    .items_center()
+                    .items_end()
                     .justify_between()
+                    .gap_4()
                     .w_full()
                     .child(
                         div()
                             .flex()
-                            .flex_row()
-                            .items_center()
-                            .gap_2()
+                            .flex_col()
+                            .gap_1()
                             .child(
                                 div()
-                                    .text_xl()
-                                    .font_weight(FontWeight::BOLD)
+                                    .text_2xl()
+                                    .font_family(design::font_serif())
+                                    .font_weight(FontWeight::SEMIBOLD)
                                     .text_color(rgb(design::TEXT))
                                     .child(doc.name.clone()),
                             )
-                            .child(design::badge(
-                                self.shell.session.tool.label(),
-                                design::ACCENT,
-                            ))
-                            .child(design::badge(
-                                format!("{} layers", self.shell.session.layer_count()),
-                                design::TEXT_MUTED,
-                            )),
+                            .child(
+                                div()
+                                    .text_xs()
+                                    .font_family(design::font_mono())
+                                    .text_color(rgb(design::TEXT_MUTED))
+                                    .child(format!(
+                                        "{}x{}  |  {} layers  |  {} frames",
+                                        doc.width,
+                                        doc.height,
+                                        self.shell.session.layer_count(),
+                                        self.shell.session.frame_count()
+                                    )),
+                            ),
                     )
                     .child(
                         div()
                             .text_xs()
+                            .font_family(design::font_mono())
                             .text_color(rgb(design::TEXT_FAINT))
                             .child(doc.png_path.display().to_string()),
                     ),
             )
             .child(
                 design::panel_card()
-                    .child(design::section_header(
-                        "Tools & palette",
-                        Some("click or drag to paint".into()),
-                    ))
-                    .child(edit_view::edit_toolbar(&self.shell, cx)),
-            )
-            .child(
-                design::panel_card()
-                    .child(design::section_header(
-                        "Pixel-perfect canvas",
-                        Some("true zoom 1..64 · grid overlay · 1x preview".into()),
-                    ))
+                    .flex_shrink_0()
+                    .child(edit_view::edit_toolbar(&self.shell, cx))
+                    .child(design::divider())
                     .child(self.canvas_area(cx)),
             )
     }
 }
 
 impl Render for EditorView {
-    fn render(&mut self, _window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
+    fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
+        let scale = window.scale_factor().max(1.0);
+        let viewport = window.viewport_size();
+        let width = f32::from(viewport.width) / scale;
+        let height = f32::from(viewport.height) / scale;
         div()
             .id("editor-root")
             .track_focus(&self.focus_handle)
@@ -147,15 +149,12 @@ impl Render for EditorView {
             )
             .flex()
             .flex_col()
-            .size_full()
+            .w(px(width))
+            .h(px(height))
+            .overflow_hidden()
             .bg(rgb(design::BG))
+            .font_family(design::font_ui())
             .text_color(rgb(design::TEXT))
-            .child(
-                div()
-                    .h(px(2.))
-                    .w_full()
-                    .bg(design::gradient(90.0, design::PINK, design::CYAN)),
-            )
             .child(self.header(cx))
             .child(
                 div()

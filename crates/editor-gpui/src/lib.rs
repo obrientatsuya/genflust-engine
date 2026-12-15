@@ -10,9 +10,33 @@ mod canvas_view;
 #[cfg(feature = "gpui")]
 mod design;
 #[cfg(feature = "gpui")]
+mod design_widgets;
+#[cfg(feature = "gpui")]
+mod edit_frames;
+#[cfg(feature = "gpui")]
 mod edit_view;
 #[cfg(feature = "gpui")]
 mod inspector;
+#[cfg(feature = "gpui")]
+mod live_canvas;
+#[cfg(feature = "gpui")]
+mod live_chrome;
+#[cfg(feature = "gpui")]
+mod live_edit;
+#[cfg(feature = "gpui")]
+mod live_feed;
+#[cfg(feature = "gpui")]
+mod live_field;
+#[cfg(feature = "gpui")]
+mod live_open;
+#[cfg(feature = "gpui")]
+mod live_scene;
+#[cfg(feature = "gpui")]
+mod live_state;
+#[cfg(feature = "gpui")]
+mod live_timeline;
+#[cfg(feature = "gpui")]
+mod live_view;
 #[cfg(feature = "gpui")]
 mod sprite_chrome;
 #[cfg(feature = "gpui")]
@@ -44,6 +68,8 @@ mod workspace_view;
 pub use vfx_view::VfxView;
 #[cfg(feature = "gpui")]
 pub use view::EditorView;
+
+pub mod live_backend;
 
 use std::path::Path;
 
@@ -99,7 +125,7 @@ pub fn run_vfx_shell(root: &Path, name: &str) -> Result<(), EngineError> {
 pub fn run_state(state: ShellState) -> Result<(), EngineError> {
     use gpui::AppContext as _;
     let mut state = Some(state);
-    open_editor_window(1040.0, 680.0, move |window, cx| {
+    open_editor_window(1504.0, 780.0, move |window, cx| {
         let state = state.take().expect("single sprite shell");
         cx.new(|cx| EditorView::new(state, window, cx))
     })
@@ -111,7 +137,7 @@ pub fn run_vfx_state(session: VfxSession, root: &Path) -> Result<(), EngineError
     use gpui::AppContext as _;
     let root = root.to_path_buf();
     let mut session = Some(session);
-    open_editor_window(1280.0, 760.0, move |window, cx| {
+    open_editor_window(1504.0, 780.0, move |window, cx| {
         let session = session.take().expect("single vfx shell");
         cx.new(|cx| VfxView::new(session, &root, window, cx))
     })

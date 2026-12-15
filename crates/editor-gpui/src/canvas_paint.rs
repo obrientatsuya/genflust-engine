@@ -1,9 +1,10 @@
-//! Direct canvas painting: visible pixel quads, grid overlay and logical bounds.
+//! Direct canvas painting: visible pixel quads, grid overlay and logical
+//! bounds, offset by the canvas element's window origin.
 use gpui::{Bounds, Window, fill, point, px, rgb, size};
 
-const CANVAS_BG: u32 = 0x0A0D15;
-const GRID_COLOR: u32 = 0x28324A;
-const LIMIT_COLOR: u32 = 0x7C5CFF;
+const CANVAS_BG: u32 = 0xF1EFEA;
+const GRID_COLOR: u32 = 0xE2DFD8;
+const LIMIT_COLOR: u32 = 0x111111;
 
 pub(super) struct Frame<'a> {
     pub width: u32,
@@ -27,12 +28,17 @@ struct Rect {
     h: f64,
 }
 
-pub(super) fn paint(window: &mut Window, frame: &Frame<'_>) {
+pub(super) fn paint(window: &mut Window, bounds: Bounds<gpui::Pixels>, frame: &Frame<'_>) {
+    let origin = (
+        f64::from(f32::from(bounds.origin.x)),
+        f64::from(f32::from(bounds.origin.y)),
+    );
     let vw = f64::from(frame.viewport_w);
     let vh = f64::from(frame.viewport_h);
     let vp = (vw, vh);
     paint_rect(
         window,
+        origin,
         vp,
         Rect {
             x: 0.0,
@@ -60,7 +66,7 @@ pub(super) fn paint(window: &mut Window, frame: &Frame<'_>) {
                 w: z,
                 h: z,
             };
-            paint_rect(window, vp, rect, color);
+            paint_rect(window, origin, vp, rect, color);
         }
     }
     if frame.grid && frame.zoom >= 4 {
@@ -72,7 +78,7 @@ pub(super) fn paint(window: &mut Window, frame: &Frame<'_>) {
                 w: 1.0,
                 h: vh,
             };
-            paint_rect(window, vp, rect, GRID_COLOR);
+            paint_rect(window, origin, vp, rect, GRID_COLOR);
         }
         for y in y0..=y1 {
             let ly = frame.pan_y + f64::from(y) * z;
@@ -82,7 +88,7 @@ pub(super) fn paint(window: &mut Window, frame: &Frame<'_>) {
                 w: vw,
                 h: 1.0,
             };
-            paint_rect(window, vp, rect, GRID_COLOR);
+            paint_rect(window, origin, vp, rect, GRID_COLOR);
         }
     }
     let w = f64::from(frame.width) * z;
@@ -114,11 +120,17 @@ pub(super) fn paint(window: &mut Window, frame: &Frame<'_>) {
         },
     ];
     for rect in edges {
-        paint_rect(window, vp, rect, LIMIT_COLOR);
+        paint_rect(window, origin, vp, rect, LIMIT_COLOR);
     }
 }
 
-fn paint_rect(window: &mut Window, viewport: (f64, f64), rect: Rect, color: u32) {
+fn paint_rect(
+    window: &mut Window,
+    origin: (f64, f64),
+    viewport: (f64, f64),
+    rect: Rect,
+    color: u32,
+) {
     let x0 = rect.x.max(0.0);
     let y0 = rect.y.max(0.0);
     let x1 = (rect.x + rect.w).min(viewport.0);
@@ -127,7 +139,7 @@ fn paint_rect(window: &mut Window, viewport: (f64, f64), rect: Rect, color: u32)
         return;
     }
     let bounds = Bounds::new(
-        point(px(x0 as f32), px(y0 as f32)),
+        point(px((origin.0 + x0) as f32), px((origin.1 + y0) as f32)),
         size(px((x1 - x0) as f32), px((y1 - y0) as f32)),
     );
     window.paint_quad(fill(bounds, rgb(color)));

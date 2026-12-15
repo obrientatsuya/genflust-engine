@@ -15,6 +15,7 @@ mod persist;
 mod pixels;
 mod preview;
 mod save;
+mod scene_doc;
 mod selection;
 mod selection_ops;
 mod session;
@@ -41,6 +42,9 @@ pub use palette_remap::RemapPolicy;
 pub use persist::{ConflictPolicy, sidecar_snapshot};
 pub use pixels::{Symmetry, TRANSPARENT, ellipse_points, flood_fill, line_points, rect_points};
 pub use preview::{Preview, preview_1x, preview_scaled};
+pub use scene_doc::{
+    ADDABLE_COMPONENTS, SceneComponentView, SceneDoc, SceneEntityView, SceneFieldView,
+};
 pub use selection::{Clipboard, Selection};
 pub use session::{EditSession, OnionSkin, Tool};
 pub use shell::{Panel, ShellAction, ShellState};

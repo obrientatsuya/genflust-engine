@@ -1,5 +1,5 @@
-//! Drawing primitives for the Live View HUD dashboard: cards, scaled bitmap
-//! text, semantic colours and deterministic layout helpers.
+//! Drawing primitives for the headless Live View HUD: flat panels, bitmap
+//! text, semantic role marks and deterministic layout helpers.
 use crate::LiveView;
 use crate::dashboard_font::glyph;
 
@@ -15,11 +15,11 @@ pub(crate) fn role_color(view: &LiveView, role: &str) -> u8 {
 
 pub(crate) fn role_glyph(role: &str) -> char {
     match role {
-        "ok" => '✓',
+        "ok" => '+',
         "error" => '!',
-        "change" => '◆',
-        "new" => '+',
-        _ => '·',
+        "change" => '~',
+        "new" => '>',
+        _ => '-',
     }
 }
 
@@ -63,7 +63,7 @@ pub(crate) fn rect(
     }
 }
 
-/// Filled card with a 1px border and softly cut 1px corners.
+/// Flat panel: 1px hairline border, square corners, no gradients.
 #[allow(clippy::too_many_arguments)]
 pub(crate) fn card(
     pixels: &mut [u8],
@@ -75,43 +75,22 @@ pub(crate) fn card(
     ch: usize,
     fill: u8,
     border: u8,
-    outer: u8,
+    _outer: u8,
 ) {
     if cw < 3 || ch < 3 || x >= w || y >= h {
         return;
     }
-    rect(pixels, w, h, x + 1, y, cw.saturating_sub(2), ch, fill);
-    rect(pixels, w, h, x, y + 1, cw, ch.saturating_sub(2), fill);
-    rect(pixels, w, h, x + 1, y, cw.saturating_sub(2), 1, border);
+    rect(pixels, w, h, x, y, cw, ch, border);
     rect(
         pixels,
         w,
         h,
         x + 1,
-        y + ch - 1,
-        cw.saturating_sub(2),
-        1,
-        border,
-    );
-    rect(pixels, w, h, x, y + 1, 1, ch.saturating_sub(2), border);
-    rect(
-        pixels,
-        w,
-        h,
-        x + cw - 1,
         y + 1,
-        1,
+        cw.saturating_sub(2),
         ch.saturating_sub(2),
-        border,
+        fill,
     );
-    for (cx, cy) in [
-        (x, y),
-        (x + cw - 1, y),
-        (x, y + ch - 1),
-        (x + cw - 1, y + ch - 1),
-    ] {
-        put(pixels, w, h, cx, cy, outer);
-    }
 }
 
 #[allow(clippy::too_many_arguments)]
@@ -126,9 +105,9 @@ pub(crate) fn pill(
     fg: u8,
     outer: u8,
 ) -> usize {
-    let pw = text_w(label, 1) + 6;
-    card(pixels, w, h, x, y, pw, 13, bg, bg, outer);
-    text(pixels, w, h, x + 3, y + 3, label, fg);
+    let pw = text_w(label, 1) + 8;
+    card(pixels, w, h, x, y, pw, 13, bg, outer, outer);
+    text(pixels, w, h, x + 4, y + 3, label, fg);
     pw
 }
 
@@ -177,7 +156,7 @@ pub(crate) fn text_scaled(
     count
 }
 
-/// Draw scaled text truncated to fit `max_w` pixels; returns start x.
+/// Draw scaled text truncated to fit `max_w` pixels.
 #[allow(clippy::too_many_arguments)]
 pub(crate) fn fit_text(
     pixels: &mut [u8],

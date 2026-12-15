@@ -1599,6 +1599,7 @@ dependencies = [
  "api",
  "assets",
  "cli",
+ "core",
  "ecs",
  "gfx",
  "juice",
@@ -1613,6 +1614,7 @@ dependencies = [
  "editor-core",
  "gpui",
  "juice",
+ "live",
 ]
 
 [[package]]

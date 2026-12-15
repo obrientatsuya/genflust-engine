@@ -96,4 +96,25 @@ impl Project {
     pub fn disabled_plugins(&self) -> &[(String, String)] {
         &self.plugins.disabled
     }
+
+    /// Named live entities for Live View selection overlays (read-only).
+    pub fn live_boxes(&self) -> Vec<(String, f32, f32, f32, f32)> {
+        let world = self.world.lock().expect("poisoned");
+        let mut out = Vec::new();
+        for id in world.active() {
+            let Ok(Some(name)) = world.name(id) else {
+                continue;
+            };
+            let Ok((x, y)) = world.pos(id) else {
+                continue;
+            };
+            let (w, h) = world
+                .collider(id)
+                .map(|c| (c.w.to_f64() as f32, c.h.to_f64() as f32))
+                .unwrap_or((14.0, 14.0));
+            out.push((name.to_string(), x.to_f64() as f32, y.to_f64() as f32, w, h));
+        }
+        out.sort_by(|a, b| a.0.cmp(&b.0));
+        out
+    }
 }

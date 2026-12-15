@@ -134,11 +134,33 @@ pub fn execute(cli: Cli, root: PathBuf) -> i32 {
 /// Modo janela (feature `desktop`); sem feature o build headless responde
 /// com correção, nunca abre nada em silêncio (R18).
 fn window_mode(cli: Cli, root: &Path) -> Result<i32, EngineError> {
+    if matches!(cli.command, Command::Live) {
+        if cli.out_set {
+            return Err(EngineError::new(
+                "E110",
+                "--window cannot be combined with --out",
+                "use engine live --window or engine live --out out/live.png",
+            ));
+        }
+        #[cfg(feature = "editor")]
+        {
+            crate::live_window::run(root, cli.seed, cli.calm)?;
+            return Ok(0);
+        }
+        #[cfg(not(feature = "editor"))]
+        {
+            return Err(EngineError::new(
+                "E150",
+                "engine built without the editor (feature `editor`)",
+                "run cargo run -p app --features editor -- live --window",
+            ));
+        }
+    }
     if !matches!(cli.command, Command::Run) {
         return Err(EngineError::new(
             "E105",
-            "--window is only valid with run",
-            "use engine run --window (the window runs until closed)",
+            "--window is only valid with run or live",
+            "use engine run --window or engine live --window",
         ));
     }
     if cli.log {

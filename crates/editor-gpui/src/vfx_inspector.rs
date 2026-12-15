@@ -111,7 +111,7 @@ pub(super) fn inspector(view: &VfxView, cx: &mut Context<VfxView>) -> impl IntoE
                     .text_xs()
                     .text_color(rgb(design::TEXT_FAINT))
                     .child(format!(
-                        "sample min {min:.2} max {max:.2} · range {lo}..{hi} (clip at extremes)"
+                        "sample min {min:.2} max {max:.2} | range {lo}..{hi} (clip at extremes)"
                     ))
             }),
     );
@@ -136,7 +136,7 @@ pub(super) fn inspector(view: &VfxView, cx: &mut Context<VfxView>) -> impl IntoE
                 }))
                 .border_1()
                 .border_color(rgb(if selected {
-                    design::CYAN
+                    design::INFO
                 } else {
                     design::BORDER
                 }))

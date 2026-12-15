@@ -1,6 +1,6 @@
-//! VFX editor chrome: studio command bar, Ctrl+K palette and status footer.
+//! VFX editor chrome: flat header, command menu and status footer.
 use editor_core::ConflictPolicy;
-use gpui::{Context, FontWeight, IntoElement, ParentElement, Styled, div, prelude::*, px, rgb};
+use gpui::{Context, FontWeight, IntoElement, ParentElement, Styled, div, prelude::*, rgb};
 
 use super::design;
 use super::vfx_view::VfxView;
@@ -8,15 +8,15 @@ use super::vfx_view::VfxView;
 impl VfxView {
     pub(super) fn header(&self, cx: &mut Context<Self>) -> impl IntoElement {
         let session = &self.session;
-        let revision = session.revision.chars().take(8).collect::<String>();
+        let revision: String = session.revision.chars().take(8).collect();
         div()
             .flex()
             .flex_row()
             .items_center()
             .justify_between()
-            .px_3()
-            .py_2()
-            .bg(design::gradient(115.0, 0x17122F, design::PANEL))
+            .px_4()
+            .py_3()
+            .bg(rgb(design::PANEL))
             .border_b_1()
             .border_color(rgb(design::BORDER))
             .child(
@@ -27,65 +27,33 @@ impl VfxView {
                     .gap_2()
                     .child(
                         div()
-                            .flex()
-                            .items_center()
-                            .justify_center()
-                            .w(px(24.))
-                            .h(px(24.))
-                            .rounded_md()
-                            .bg(design::gradient(135.0, design::PINK, design::ACCENT))
-                            .text_xs()
-                            .font_weight(FontWeight::BOLD)
-                            .text_color(rgb(design::TEXT))
-                            .child("G"),
+                            .font_family(design::font_serif())
+                            .text_lg()
+                            .font_weight(FontWeight::SEMIBOLD)
+                            .child("Genflust"),
                     )
-                    .child(
-                        div()
-                            .flex()
-                            .flex_col()
-                            .child(
-                                div()
-                                    .text_sm()
-                                    .font_weight(FontWeight::BOLD)
-                                    .text_color(rgb(design::TEXT))
-                                    .child("GENFLUST"),
-                            )
-                            .child(
-                                div()
-                                    .text_xs()
-                                    .text_color(rgb(design::TEXT_FAINT))
-                                    .child("VFX STUDIO"),
-                            ),
-                    )
+                    .child(div().text_color(rgb(design::TEXT_FAINT)).child("/"))
                     .child(
                         div()
                             .text_sm()
-                            .text_color(rgb(design::TEXT_FAINT))
-                            .child("/"),
+                            .text_color(rgb(design::TEXT_MUTED))
+                            .child("VFX"),
                     )
+                    .child(div().text_color(rgb(design::TEXT_FAINT)).child("/"))
                     .child(
                         div()
                             .text_sm()
-                            .font_weight(FontWeight::BOLD)
+                            .font_weight(FontWeight::SEMIBOLD)
                             .text_color(rgb(design::TEXT))
                             .child(session.name.clone()),
                     )
-                    .child(design::badge(
-                        format!("VFX schema {}", session.doc.schema),
-                        design::PURPLE,
-                    ))
-                    .child(design::badge(format!("rev {revision}"), design::TEXT_MUTED)),
-            )
-            .child(
-                design::button(
-                    "vfx-commands",
-                    "Commands  Ctrl+K",
-                    design::ButtonKind::Ghost,
-                )
-                .on_click(cx.listener(|this: &mut Self, _, _, cx| {
-                    this.command_open = !this.command_open;
-                    cx.notify();
-                })),
+                    .child(
+                        div()
+                            .text_xs()
+                            .font_family(design::font_mono())
+                            .text_color(rgb(design::TEXT_FAINT))
+                            .child(format!("schema {}  {revision}", session.doc.schema)),
+                    ),
             )
             .child(
                 div()
@@ -93,6 +61,14 @@ impl VfxView {
                     .flex_row()
                     .items_center()
                     .gap_2()
+                    .child(
+                        design::button("vfx-commands", "Commands", design::ButtonKind::Ghost)
+                            .on_click(cx.listener(|this: &mut Self, _, _, cx| {
+                                this.command_open = !this.command_open;
+                                cx.notify();
+                            })),
+                    )
+                    .child(design::keycap("Ctrl K"))
                     .child(
                         design::button("vfx-reload", "Reload", design::ButtonKind::Secondary)
                             .on_click(cx.listener(|this: &mut Self, _, _, cx| {
@@ -109,14 +85,6 @@ impl VfxView {
                                 cx.notify();
                             }),
                         ),
-                    )
-                    .child(
-                        design::button("vfx-save-force", "Force", design::ButtonKind::Ghost)
-                            .on_click(cx.listener(|this: &mut Self, _, _, cx| {
-                                let result = this.session.save_with(ConflictPolicy::Overwrite);
-                                this.attempt(result);
-                                cx.notify();
-                            })),
                     ),
             )
     }
@@ -124,53 +92,77 @@ impl VfxView {
     pub(super) fn command_menu(&self, cx: &mut Context<Self>) -> impl IntoElement {
         div()
             .flex()
-            .flex_row()
-            .items_center()
-            .flex_wrap()
+            .flex_col()
             .gap_2()
-            .px_3()
-            .py_2()
-            .bg(rgb(design::ELEVATED))
+            .px_4()
+            .py_3()
+            .bg(rgb(design::PANEL))
             .border_b_1()
-            .border_color(rgb(design::ACCENT))
-            .child(design::badge("COMMAND PALETTE", design::ACCENT))
+            .border_color(rgb(design::BORDER))
             .child(
-                design::button(
-                    "vfx-cmd-trigger",
-                    "Fire  Space",
-                    design::ButtonKind::Primary,
-                )
-                .on_click(cx.listener(|this: &mut Self, _, _, cx| {
-                    this.trigger_preview();
-                    this.command_open = false;
-                    cx.notify();
-                })),
+                div()
+                    .flex()
+                    .flex_row()
+                    .items_center()
+                    .justify_between()
+                    .child(design::section_header("Commands", Some("Ctrl+K".into())))
+                    .child(
+                        div()
+                            .text_xs()
+                            .font_family(design::font_mono())
+                            .text_color(rgb(design::TEXT_FAINT))
+                            .child("Space fire  . step  Ctrl+S save  Ctrl+Z/Y history"),
+                    ),
             )
             .child(
-                design::button("vfx-cmd-step", "Step  .", design::ButtonKind::Secondary).on_click(
-                    cx.listener(|this: &mut Self, _, _, cx| {
-                        this.step_preview();
-                        cx.notify();
-                    }),
-                ),
-            )
-            .child(
-                design::button("vfx-cmd-undo", "Undo  Ctrl+Z", design::ButtonKind::Ghost).on_click(
-                    cx.listener(|this: &mut Self, _, _, cx| {
-                        this.session.undo();
-                        this.last_error = None;
-                        cx.notify();
-                    }),
-                ),
-            )
-            .child(
-                design::button("vfx-cmd-redo", "Redo  Ctrl+Y", design::ButtonKind::Ghost).on_click(
-                    cx.listener(|this: &mut Self, _, _, cx| {
-                        this.session.redo();
-                        this.last_error = None;
-                        cx.notify();
-                    }),
-                ),
+                div()
+                    .flex()
+                    .flex_row()
+                    .flex_wrap()
+                    .items_center()
+                    .gap_2()
+                    .child(
+                        design::button("vfx-cmd-trigger", "Fire", design::ButtonKind::Primary)
+                            .on_click(cx.listener(|this: &mut Self, _, _, cx| {
+                                this.trigger_preview();
+                                this.command_open = false;
+                                cx.notify();
+                            })),
+                    )
+                    .child(
+                        design::button("vfx-cmd-step", "Step", design::ButtonKind::Secondary)
+                            .on_click(cx.listener(|this: &mut Self, _, _, cx| {
+                                this.step_preview();
+                                cx.notify();
+                            })),
+                    )
+                    .child(
+                        design::button("vfx-cmd-undo", "Undo", design::ButtonKind::Ghost).on_click(
+                            cx.listener(|this: &mut Self, _, _, cx| {
+                                this.session.undo();
+                                this.last_error = None;
+                                cx.notify();
+                            }),
+                        ),
+                    )
+                    .child(
+                        design::button("vfx-cmd-redo", "Redo", design::ButtonKind::Ghost).on_click(
+                            cx.listener(|this: &mut Self, _, _, cx| {
+                                this.session.redo();
+                                this.last_error = None;
+                                cx.notify();
+                            }),
+                        ),
+                    )
+                    .child(
+                        design::button("vfx-cmd-force", "Force save", design::ButtonKind::Ghost)
+                            .on_click(cx.listener(|this: &mut Self, _, _, cx| {
+                                let result = this.session.save_with(ConflictPolicy::Overwrite);
+                                this.attempt(result);
+                                this.command_open = false;
+                                cx.notify();
+                            })),
+                    ),
             )
     }
 
@@ -188,8 +180,8 @@ impl VfxView {
             .flex_row()
             .items_center()
             .justify_between()
-            .px_3()
-            .py_1()
+            .px_4()
+            .py_2()
             .bg(rgb(design::PANEL))
             .border_t_1()
             .border_color(rgb(design::BORDER))
@@ -201,12 +193,13 @@ impl VfxView {
                     .items_center()
                     .gap_2()
                     .child(design::status_dot(color))
-                    .child(div().text_color(rgb(color)).child(msg)),
+                    .child(div().text_color(rgb(design::TEXT_MUTED)).child(msg)),
             )
             .child(
-                div().text_color(rgb(design::TEXT_FAINT)).child(
-                    "Space fire · . step · Ctrl+S save · Ctrl+Z/Y history · Ctrl+K commands",
-                ),
+                div()
+                    .font_family(design::font_mono())
+                    .text_color(rgb(design::TEXT_FAINT))
+                    .child("Space fire  . step  Ctrl+S save  Ctrl+Z/Y history  Ctrl+K commands"),
             )
     }
 }
