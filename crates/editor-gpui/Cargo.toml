@@ -11,4 +11,5 @@ gpui = ["dep:gpui"]
 [dependencies]
 api = { workspace = true }
 editor-core = { workspace = true }
+juice = { workspace = true }
 gpui = { workspace = true, optional = true }

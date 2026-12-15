@@ -48,12 +48,16 @@ impl Project {
             if let Some(juice) = self.juice.clone() {
                 let mut state = juice.lock().expect("poisoned");
                 let mut world = self.world.lock().expect("poisoned");
-                state.step(TICK_DT as f32, &mut world);
-                let hitstop = state.hitstop_active();
+                let step = state.step_mode(TICK_DT as f32, &mut world);
                 drop(world);
                 drop(state);
-                if hitstop {
+                if step.hitstop {
                     self.trace.push("hitstop");
+                    self.clock.advance();
+                    continue;
+                }
+                if step.slowmo_skip {
+                    self.trace.push("slowmo");
                     self.clock.advance();
                     continue;
                 }

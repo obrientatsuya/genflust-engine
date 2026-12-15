@@ -17,15 +17,11 @@ pub(crate) fn run(
             let name = name.unwrap_or("");
             edit_sprite(root, name)
         }
-        "vfx" => Err(EngineError::new(
-            "E150",
-            "editor de VFX ainda não está disponível nesta fase",
-            "use engine edit sprite <nome>; VFX entra na fase 8 (ENGINE_VISION2 §6.2)",
-        )),
+        "vfx" => edit_vfx(root, name.unwrap_or("")),
         other => Err(EngineError::new(
             "E150",
             format!("alvo de editor inválido: {other}"),
-            "use engine edit sprite <nome>",
+            "use engine edit sprite <nome> ou engine edit vfx <nome>",
         )),
     }
 }
@@ -43,5 +39,21 @@ fn edit_sprite(root: &Path, name: &str) -> Result<i32, EngineError> {
         "E150",
         "engine compilado sem o editor (feature `editor`)",
         "rode cargo run -p app --features editor -- edit sprite <nome>",
+    ))
+}
+
+#[cfg(feature = "editor")]
+fn edit_vfx(root: &Path, name: &str) -> Result<i32, EngineError> {
+    editor_gpui::run_vfx_shell(root, name)?;
+    Ok(0)
+}
+
+#[cfg(not(feature = "editor"))]
+fn edit_vfx(root: &Path, name: &str) -> Result<i32, EngineError> {
+    let _ = (root, name);
+    Err(EngineError::new(
+        "E150",
+        "engine compilado sem o editor (feature `editor`)",
+        "rode cargo run -p app --features editor -- edit vfx <nome>",
     ))
 }

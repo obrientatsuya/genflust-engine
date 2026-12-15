@@ -37,7 +37,9 @@ fn edit_without_feature_is_structured_error() {
     assert!(text.contains("fix"), "{text}");
     let vfx = run_engine(&dir, &["edit", "vfx", "explosion"]);
     assert_eq!(vfx.status.code(), Some(1));
-    assert!(out_text(&vfx).contains("fase 8"));
+    let vfx_text = out_text(&vfx);
+    assert!(vfx_text.contains("E150"), "{vfx_text}");
+    assert!(vfx_text.contains("--features editor"), "{vfx_text}");
     std::fs::remove_dir_all(&dir).ok();
 }
 
@@ -53,6 +55,8 @@ fn edit_with_feature_validates_before_opening_window() {
     assert!(text.contains("player"), "{text}");
     let vfx = run_engine(&dir, &["edit", "vfx", "explosion"]);
     assert_eq!(vfx.status.code(), Some(1));
-    assert!(out_text(&vfx).contains("fase 8"));
+    let vfx_text = out_text(&vfx);
+    assert!(vfx_text.contains("E151"), "{vfx_text}");
+    assert!(vfx_text.contains("explosion"), "{vfx_text}");
     std::fs::remove_dir_all(&dir).ok();
 }

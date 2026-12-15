@@ -126,6 +126,17 @@ pub(crate) fn run(cli: Cli, root: &Path, fmt: &dyn Formatter) -> Result<i32, Eng
         Command::Mcp => {
             crate::mcp_cmd::run(root, fmt, cli.action.as_deref(), cli.action_arg.as_deref())
         }
+        Command::Record => crate::record::run(
+            root,
+            cli.seed,
+            cli.frames,
+            cli.frames_set,
+            cli.fps,
+            cli.scale,
+            cli.overlay,
+            cli.select,
+            &cli.out,
+        ),
         Command::Live => crate::live_cmd::run(
             root,
             fmt,
@@ -136,6 +147,8 @@ pub(crate) fn run(cli: Cli, root: &Path, fmt: &dyn Formatter) -> Result<i32, Eng
             cli.select,
             cli.theme.as_deref(),
             cli.calm,
+            cli.sound,
+            cli.out_set.then_some(cli.out.as_path()),
         ),
         Command::New => unreachable!("new é tratado antes de montar o projeto"),
         Command::State => crate::state::run(root, fmt, cli.filter.as_deref(), cli.full, cli.since),

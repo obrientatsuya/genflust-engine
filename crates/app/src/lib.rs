@@ -31,6 +31,7 @@ mod lints;
 mod lints_api;
 mod lints_tokens;
 mod live_cmd;
+mod live_scrub;
 mod log;
 mod map_cmd;
 mod mcp_backend;
@@ -42,12 +43,17 @@ mod newcmd;
 mod observe;
 mod overlay;
 mod playtest;
+mod playtest_repro;
+mod playtest_trace;
 mod plugincmd;
 mod plugins;
 mod profile;
 mod project;
 mod project_io;
 mod project_mount;
+mod record;
+mod record_gif;
+mod record_mp4;
 mod replay;
 mod replay_format;
 mod rewind;
@@ -69,7 +75,10 @@ mod why_view;
 
 pub use check::collect_check;
 pub use commands::execute;
+pub use live_scrub::{MAX_SCRUB_CHECKPOINTS, ScrubReport, Scrubber};
+pub use playtest::{PlaytestResult, Symptom, execute as playtest_execute};
 pub use project::Project;
+pub use record::{RecordFormat, RecordOptions, RecordedClip, run_options};
 pub use session::{
     LocalServer, PROTOCOL_VERSION, Request, Response, Session, SessionError, request,
 };

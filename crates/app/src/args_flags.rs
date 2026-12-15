@@ -8,7 +8,7 @@ use core::DEFAULT_SEED;
 
 pub(crate) fn usage() {
     eprintln!(
-        "engine <run|state|log|replay|filmstrip|ascii|profile|bench|diff|check|screenshot|test|cycle|new|snapshot|api|eval|dev|rewind|playtest|why|plugin|map|status|resume|docs|examples|search|telemetry|mcp|live|assets|art|scaffold|edit> [flags] [args]"
+        "engine <run|state|log|replay|filmstrip|ascii|profile|bench|diff|check|screenshot|test|cycle|new|snapshot|api|eval|dev|rewind|playtest|why|plugin|map|status|resume|docs|examples|search|telemetry|mcp|live|assets|art|scaffold|edit|record> [flags] [args]"
     );
 }
 
@@ -64,6 +64,9 @@ pub(crate) struct Raw {
     pub(crate) theme: Option<String>,
     pub(crate) calm: bool,
     pub(crate) template: Option<String>,
+    pub(crate) fps: u32,
+    pub(crate) scale: u32,
+    pub(crate) sound: bool,
     pub(crate) positionals: Vec<String>,
 }
 
@@ -100,6 +103,9 @@ impl Raw {
             theme: None,
             calm: false,
             template: None,
+            fps: 30,
+            scale: 1,
+            sound: false,
             positionals: Vec::new(),
         }
     }
@@ -125,9 +131,24 @@ pub(crate) fn parse_flag(
         | "diff" | "check" | "screenshot" | "test" | "cycle" | "new" | "snapshot" | "api"
         | "eval" | "dev" | "rewind" | "playtest" | "why" | "plugin" | "map" | "status"
         | "resume" | "docs" | "examples" | "search" | "telemetry" | "mcp" | "live" | "assets"
-        | "art" | "scaffold" | "edit" => *command = Some(arg),
+        | "art" | "scaffold" | "edit" | "record" => *command = Some(arg),
         "--window" => raw.window = true,
         "--calm" => raw.calm = true,
+        "--sound" => raw.sound = true,
+        "--fps" => {
+            let v = next_value(args, "--fps", "1..60")?;
+            raw.fps = match v.parse::<u32>() {
+                Ok(n) if (1..=60).contains(&n) => n,
+                _ => return Err(usage_error(&format!("--fps inválido: {v} (use 1..60)"))),
+            };
+        }
+        "--scale" => {
+            let v = next_value(args, "--scale", "1..8")?;
+            raw.scale = match v.parse::<u32>() {
+                Ok(n) if (1..=8).contains(&n) => n,
+                _ => return Err(usage_error(&format!("--scale inválido: {v} (use 1..8)"))),
+            };
+        }
         "--budget" => {
             let v = next_value(args, "--budget", "um número de tokens")?;
             raw.budget = match v.parse::<usize>() {

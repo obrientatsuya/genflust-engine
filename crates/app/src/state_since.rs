@@ -86,7 +86,7 @@ fn read_baseline(path: &Path) -> Result<Option<BTreeMap<String, Vec<Value>>>, En
         Err(e) => {
             return Err(EngineError::new(
                 "E142",
-                format!("nÃ£o consegui ler baseline de state: {e}"),
+                format!("não consegui ler baseline de state: {e}"),
                 "apague out/state_last.json e rode engine state novamente",
             ));
         }
@@ -94,7 +94,7 @@ fn read_baseline(path: &Path) -> Result<Option<BTreeMap<String, Vec<Value>>>, En
     let raw: BTreeMap<String, Json> = serde_json::from_str(&text).map_err(|e| {
         EngineError::new(
             "E142",
-            format!("baseline de state invÃ¡lida: {e}"),
+            format!("baseline de state inválida: {e}"),
             "apague out/state_last.json e rode engine state novamente",
         )
     })?;
@@ -138,16 +138,16 @@ pub(super) fn save_baseline(
         std::fs::create_dir_all(parent).map_err(|e| {
             EngineError::new(
                 "E142",
-                format!("nÃ£o consegui criar out/: {e}"),
-                "verifique permissÃµes do projeto",
+                format!("não consegui criar out/: {e}"),
+                "verifique permissões do projeto",
             )
         })?;
     }
     std::fs::write(&path, Json::Object(map).to_string()).map_err(|e| {
         EngineError::new(
             "E142",
-            format!("nÃ£o consegui gravar baseline de state: {e}"),
-            "verifique permissÃµes de out/",
+            format!("não consegui gravar baseline de state: {e}"),
+            "verifique permissões de out/",
         )
     })
 }

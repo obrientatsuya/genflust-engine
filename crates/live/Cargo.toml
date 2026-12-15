@@ -9,4 +9,5 @@ api = { workspace = true }
 events = { workspace = true }
 gfx = { workspace = true }
 serde = { workspace = true }
+serde_json = { workspace = true }
 toml = { workspace = true }

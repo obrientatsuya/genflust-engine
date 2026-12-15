@@ -2,35 +2,13 @@
 //! toolbar de navegação, pan com botão do meio, zoom ancorado no cursor e
 //! preview 1x. Pixels do documento nunca são alterados pela navegação.
 
-use editor_core::{CanvasAction, ShellState, preview_1x};
+use editor_core::preview_1x;
 use gpui::{
     App, Bounds, Context, IntoElement, MouseButton, MouseDownEvent, MouseMoveEvent, ParentElement,
     Pixels, Point, ScrollDelta, ScrollWheelEvent, Styled, Window, canvas, div, prelude::*, px, rgb,
 };
 
 use super::{canvas_paint, view::EditorView};
-
-pub(super) fn toolbar(shell: &ShellState, cx: &mut Context<EditorView>) -> impl IntoElement {
-    let buttons = CanvasAction::all().into_iter().map(|action| {
-        let label = action.label();
-        let hint = shell.keymap.key(action).to_string();
-        div()
-            .id(("canvas-action", action as usize))
-            .px_2()
-            .py_1()
-            .rounded_md()
-            .cursor_pointer()
-            .bg(rgb(0x313244))
-            .text_color(rgb(0xcdd6f4))
-            .text_sm()
-            .on_click(cx.listener(move |this: &mut EditorView, _, _, cx| {
-                this.apply_canvas(action);
-                cx.notify();
-            }))
-            .child(format!("{label} [{hint}]"))
-    });
-    div().flex().flex_row().gap_1().children(buttons)
-}
 
 impl EditorView {
     fn canvas_point(&self, position: Point<Pixels>) -> (f64, f64) {
@@ -50,6 +28,10 @@ impl EditorView {
             } else {
                 self.pan_drag = None;
             }
+        } else if event.pressed_button == Some(MouseButton::Left)
+            && let Some((px, py)) = self.shell.canvas.pixel_at(x, y)
+        {
+            self.shell.pointer_move(px as i32, py as i32);
         }
         self.shell.set_canvas_cursor(x, y);
         cx.notify();
@@ -159,6 +141,32 @@ impl EditorView {
                             .on_mouse_move(cx.listener(|this: &mut EditorView, event, _, cx| {
                                 this.canvas_moved(event, cx);
                             }))
+                            .on_mouse_down(
+                                MouseButton::Left,
+                                cx.listener(
+                                    |this: &mut EditorView, event: &MouseDownEvent, _, cx| {
+                                        let (x, y) = this.canvas_point(event.position);
+                                        if let Some((px, py)) = this.shell.canvas.pixel_at(x, y)
+                                            && let Err(err) =
+                                                this.shell.pointer_down(px as i32, py as i32)
+                                        {
+                                            this.shell.last_error =
+                                                Some(format!("{}: {}", err.code, err.msg));
+                                        }
+                                        cx.notify();
+                                    },
+                                ),
+                            )
+                            .on_mouse_up(
+                                MouseButton::Left,
+                                cx.listener(|this: &mut EditorView, _, _, cx| {
+                                    if let Err(err) = this.shell.pointer_up() {
+                                        this.shell.last_error =
+                                            Some(format!("{}: {}", err.code, err.msg));
+                                    }
+                                    cx.notify();
+                                }),
+                            )
                             .on_mouse_down(
                                 MouseButton::Middle,
                                 cx.listener(

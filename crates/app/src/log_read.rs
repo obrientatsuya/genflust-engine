@@ -13,8 +13,8 @@ pub fn read(path: &Path, filter: &LogFilter) -> Result<Vec<Vec<Value>>, EngineEr
     Ok(rows)
 }
 
-/// Delta `log --since last`: lÃª sÃ³ eventos apÃ³s o cursor local (linhas
-/// acrescentadas) e atualiza o cursor. Log rotacionado/reduzido recomeÃ§a do 0.
+/// Delta `log --since last`: lê só eventos após o cursor local (linhas
+/// acrescentadas) e atualiza o cursor. Log rotacionado/reduzido recomeça do 0.
 pub fn read_since(path: &Path, filter: &LogFilter) -> Result<Vec<Vec<Value>>, EngineError> {
     let cursor_path = path.with_extension("cursor");
     let previous: usize = match fs::read_to_string(&cursor_path) {
@@ -44,7 +44,7 @@ fn read_from(
         Err(e) if e.kind() == std::io::ErrorKind::NotFound => {
             return Err(EngineError::new(
                 "E107",
-                format!("log nÃ£o encontrado: {}", path.display()),
+                format!("log não encontrado: {}", path.display()),
                 "rode engine run --log para gerar a trilha",
             ));
         }
@@ -66,7 +66,7 @@ fn read_from(
         let event: serde_json::Value = serde_json::from_str(&line).map_err(|e| {
             EngineError::new(
                 "E107",
-                format!("JSONL invÃ¡lido em {}:{line_no}: {e}", path.display()),
+                format!("JSONL inválido em {}:{line_no}: {e}", path.display()),
                 "apague a linha corrompida ou regenere o log com engine run --log",
             )
             .at(path.display().to_string(), line_no)

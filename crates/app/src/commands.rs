@@ -57,13 +57,24 @@ pub fn execute(cli: Cli, root: PathBuf) -> i32 {
                 | Command::Filmstrip
                 | Command::Ascii
                 | Command::Live
+                | Command::Record
         )
     {
         return report_error(
             &EngineError::new(
                 "E110",
-                "--overlay só é válido com run, screenshot, filmstrip, ascii ou live",
+                "--overlay só é válido com run, screenshot, filmstrip, ascii, live ou record",
                 "use engine screenshot --overlay ou remova --overlay",
+            ),
+            fmt.as_ref(),
+        );
+    }
+    if cli.sound && !matches!(cli.command, Command::Live) {
+        return report_error(
+            &EngineError::new(
+                "E145",
+                "--sound só é válido com live",
+                "use engine live --sound ou remova --sound",
             ),
             fmt.as_ref(),
         );

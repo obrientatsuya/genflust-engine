@@ -1,10 +1,9 @@
 //! Documento de sprite aberto pelo editor (ENG-07-01-S03): PNG + sidecar TOML
 //! pela mesma fonte de verdade do CLI, com diagnóstico de referência inválida.
-
 use std::path::{Path, PathBuf};
 
 use api::EngineError;
-use assets::{AssetMeta, load_png, load_sidecar};
+use assets::{AssetMeta, load_png, load_sidecar, normalise_meta};
 use cli::EngineConfig;
 use gfx::Palette;
 
@@ -18,7 +17,7 @@ pub struct SpriteDocument {
     pub pixels: Vec<u8>,
     pub meta: AssetMeta,
     pub palette: Palette,
-    /// Hash estável do PNG + sidecar para futuro conflito de edição externa.
+    /// Hash estável do PNG + sidecar para conflito de edição externa.
     pub revision: String,
 }
 
@@ -40,7 +39,7 @@ pub fn open_sprite(root: &Path, name: &str) -> Result<SpriteDocument, EngineErro
         let (msg, fix) = if let Some((file, line)) = referenced {
             (
                 format!("referência inválida: sprite '{name}' citado em {file}:{line} sem asset"),
-                format!("crie assets/{name}.png (engine art todo {name}) ou remova a referência"),
+                format!("crie assets/{name}.png (engine art todo {name}) ou remova referência"),
             )
         } else {
             (
@@ -53,20 +52,35 @@ pub fn open_sprite(root: &Path, name: &str) -> Result<SpriteDocument, EngineErro
     let sidecar_path = png_path.with_extension("toml");
     let sprite = load_png(&png_path, &palette)?;
     let mut meta = load_sidecar(&png_path)?.unwrap_or_default();
-    if meta.frames == 0 {
-        meta.frames = 1;
-    }
-    if meta.fps == 0 {
-        meta.fps = 8;
+    normalise_meta(&mut meta);
+    let mut width = sprite.width;
+    let mut height = sprite.height;
+    let mut pixels = sprite.pixels;
+    if let (Some(fw), Some(fh)) = (meta.frame_width, meta.frame_height) {
+        let frames = meta.frames.max(1);
+        if width != fw.saturating_mul(frames) || height != fh {
+            return Err(EngineError::new(
+                "E148",
+                format!(
+                    "PNG {}x{} não bate com frame_width={fw} frame_height={fh} frames={frames}",
+                    width, height
+                ),
+                "regrave o asset pelo editor ou remova frame_width/frame_height do sidecar",
+            )
+            .at(sidecar_path.display().to_string(), 0));
+        }
+        pixels = pixels[..(fw as usize * fh as usize)].to_vec();
+        width = fw;
+        height = fh;
     }
     let revision = revision_of(&png_path, &sidecar_path)?;
     Ok(SpriteDocument {
         name: name.to_string(),
         png_path,
         sidecar_path,
-        width: sprite.width,
-        height: sprite.height,
-        pixels: sprite.pixels,
+        width,
+        height,
+        pixels,
         meta,
         palette,
         revision,
@@ -115,6 +129,11 @@ fn invalid_name(name: &str) -> EngineError {
     )
 }
 
+pub(crate) fn project_palette(root: &Path) -> Result<Palette, EngineError> {
+    let config = EngineConfig::load(root)?;
+    load_palette(root, &config)
+}
+
 fn load_palette(root: &Path, config: &EngineConfig) -> Result<Palette, EngineError> {
     let Some(rel) = &config.palette else {
         return Ok(Palette::default());
@@ -134,7 +153,7 @@ fn load_palette(root: &Path, config: &EngineConfig) -> Result<Palette, EngineErr
     Palette::load(&root.join(path))
 }
 
-fn revision_of(png: &Path, sidecar: &Path) -> Result<String, EngineError> {
+pub(crate) fn revision_of(png: &Path, sidecar: &Path) -> Result<String, EngineError> {
     let mut data = std::fs::read(png).map_err(|e| {
         EngineError::new(
             "E151",
@@ -145,15 +164,10 @@ fn revision_of(png: &Path, sidecar: &Path) -> Result<String, EngineError> {
     if sidecar.is_file() {
         data.extend(std::fs::read(sidecar).unwrap_or_default());
     }
-    let mut hash = 0xcbf2_9ce4_8422_2325u64;
-    for byte in data {
-        hash ^= u64::from(byte);
-        hash = hash.wrapping_mul(0x0000_0100_0000_01b3);
-    }
-    Ok(format!("{hash:016x}"))
+    Ok(format!("{:016x}", assets::fnv1a(&data)))
 }
 
-/// Procura citações do sprite (`gfx.spr("nome")` em Luau ou `asset = "nome"`
+/// Procura citações do sprite (`gfx.spr("nome")` em Luau ou `asset "nome"`
 /// em cenas). Devolve arquivo relativo e linha se houver referência.
 pub fn references_sprite(root: &Path, name: &str) -> Result<Option<(String, usize)>, EngineError> {
     for (file, line, referenced) in scan_references(root) {
@@ -228,7 +242,7 @@ fn scan_references(root: &Path) -> Vec<(String, usize, String)> {
     refs
 }
 
-fn first_string(text: &str) -> Option<String> {
+pub(crate) fn first_string(text: &str) -> Option<String> {
     let text = text.trim_start();
     let quote = text.chars().next()?;
     if quote != '"' && quote != '\'' {
@@ -244,7 +258,7 @@ fn first_string(text: &str) -> Option<String> {
     }
 }
 
-fn collect_luau(dir: &Path, out: &mut Vec<PathBuf>) {
+pub(crate) fn collect_luau(dir: &Path, out: &mut Vec<PathBuf>) {
     let Ok(entries) = std::fs::read_dir(dir) else {
         return;
     };

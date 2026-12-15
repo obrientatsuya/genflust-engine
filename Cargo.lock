@@ -110,6 +110,7 @@ dependencies = [
  "cli",
  "core",
  "ecs",
+ "editor-core",
  "editor-gpui",
  "events",
  "fmt-json",
@@ -1598,7 +1599,10 @@ dependencies = [
  "api",
  "assets",
  "cli",
+ "ecs",
  "gfx",
+ "juice",
+ "toml 0.9.12+spec-1.1.0",
 ]
 
 [[package]]
@@ -1608,6 +1612,7 @@ dependencies = [
  "api",
  "editor-core",
  "gpui",
+ "juice",
 ]
 
 [[package]]
@@ -3142,6 +3147,7 @@ dependencies = [
  "api",
  "ecs",
  "serde",
+ "toml 0.9.12+spec-1.1.0",
 ]
 
 [[package]]
@@ -3274,6 +3280,7 @@ dependencies = [
  "events",
  "gfx",
  "serde",
+ "serde_json",
  "toml 0.9.12+spec-1.1.0",
 ]
 

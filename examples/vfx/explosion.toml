@@ -1,0 +1,54 @@
+# Efeito de referência do editor de VFX (ENGINE_VISION2 §6.2).
+# Formato: PNG+TOML continua sendo pixel; VFX é parâmetro em TOML e o mesmo
+# arquivo é usado por `juice.fx("explosion", x, y)`, pelo preview do editor e
+# pelo `engine check`. Cores são SEMPRE índices da paleta do projeto (0..31).
+schema = 1
+name = "explosion"
+seed = 0
+
+[curves.size]
+keys = [
+  { t = 0.0, value = 2.5 },
+  { t = 0.6, value = 1.5 },
+  { t = 1.0, value = 0.5 },
+]
+
+[curves.alpha]
+keys = [
+  { t = 0.0, value = 1.0 },
+  { t = 1.0, value = 0.0 },
+]
+
+[curves.speed]
+keys = [
+  { t = 0.0, value = 1.0 },
+  { t = 1.0, value = 0.25 },
+]
+
+[gradient]
+colors = [11, 10, 8]
+policy = "step"
+
+[[emitter]]
+shape = "radial"
+burst = true
+continuous = false
+count = 18
+rate = 0.0
+duration = 1.0
+loop_emission = false
+lifetime = [0.25, 0.4]
+speed = [18.0, 42.0]
+gravity = 90.0
+direction = 0.0
+spread = 360.0
+rotation = [0.0, 0.0]
+spin = [0.0, 0.0]
+radius = 0.0
+delay = 0.0
+
+[screen]
+kind = "shake"
+amplitude = 3.0
+duration = 0.22
+delay = 0.0

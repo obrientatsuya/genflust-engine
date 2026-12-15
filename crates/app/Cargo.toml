@@ -39,3 +39,4 @@ toml = { workspace = true }
 
 [dev-dependencies]
 png = { workspace = true }
+editor-core = { workspace = true }

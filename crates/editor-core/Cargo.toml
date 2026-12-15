@@ -9,3 +9,8 @@ api = { workspace = true }
 assets = { workspace = true }
 cli = { workspace = true }
 gfx = { workspace = true }
+juice = { workspace = true }
+toml = { workspace = true }
+
+[dev-dependencies]
+ecs = { workspace = true }

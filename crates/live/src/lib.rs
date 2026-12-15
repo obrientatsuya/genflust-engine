@@ -1,15 +1,33 @@
-//! Agent Live View MVP (ENGINE_VISION2 §7.2): assina apenas o barramento de
-//! observação (`events`), transforma eventos em feedback com cor semântica
-//! fixa e efeitos curtos (≤400ms) desenhados só na moldura — nunca cobre a
-//! área do jogo (R9). Plugável/desligável; em `--calm` reduz movimento.
-
+//! Agent Live View (ENGINE_VISION2 §7.2 / ENG-08): assina apenas o barramento
+//! de observação, transforma eventos em feedback semântico (cor + ícone),
+//! mantém métricas/combos reais, timeline limitada, painéis/efeitos plugáveis
+//! e som opcional; efeitos são curtos (≤400ms) e só desenham na moldura.
+mod builtin_plugins;
+mod dashboard_font;
+mod metrics;
+mod plugins;
+pub mod render;
+mod render_draw;
+mod sound;
+pub mod spec;
+mod summary;
 mod theme;
+pub mod timelapse;
+mod timeline;
 
-pub use theme::{PALETTE_SIZE, Role, Theme};
+pub use builtin_plugins::{ActivityPanel, DataFx, DataPanel, SemanticFx, TaskPanel};
+pub use metrics::LiveMetrics;
+pub use plugins::LiveRegistry;
+pub use sound::{LiveSound, MAX_VOICES, SoundCue};
+pub use spec::{Category, Spec, icon_for_role, spec};
+pub use theme::{FONTS, PALETTE_SIZE, Role, Theme};
+pub use timeline::{
+    MAX_TIMELINE, SelectedEvent, Timeline, TimelineEvent, TimelinePage, TimelineRow,
+};
 
 use std::collections::VecDeque;
 
-use api::Value;
+use api::{FxSignal, ObservationEvent, PanelContext};
 use events::Event;
 use gfx::Framebuffer;
 
@@ -26,6 +44,8 @@ pub struct FeedItem {
     pub role: &'static str,
     pub color: u8,
     pub label: String,
+    pub icon: &'static str,
+    pub category: &'static str,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -36,82 +56,58 @@ pub struct Effect {
     pub remaining_ms: u32,
     pub duration_ms: u32,
     pub shake: bool,
-}
-
-/// Mapeamento único evento→feedback (mesma linguagem visual para todos).
-struct Spec {
-    role: Role,
-    duration_ms: u32,
-    motion: bool,
-}
-
-fn spec(kind: &str) -> Option<Spec> {
-    let s = |role, duration_ms, motion| {
-        Some(Spec {
-            role,
-            duration_ms,
-            motion,
-        })
-    };
-    match kind {
-        "file_changed" => s(Role::Change, 300, true),
-        "reload" => s(Role::New, 380, true),
-        "check_ok" => s(Role::Ok, 400, true),
-        "check_fail" => s(Role::Error, 400, true),
-        "test_pass" => s(Role::Ok, 400, true),
-        "test_fail" => s(Role::Error, 400, true),
-        "error" => s(Role::Error, 400, true),
-        "missing_asset" | "sprite_missing" => s(Role::Change, 350, true),
-        "entity_spawned" => s(Role::New, 300, true),
-        "state_changed" => s(Role::Change, 220, false),
-        "task_done" => s(Role::Ok, 400, true),
-        "scene_changed" => s(Role::New, 320, true),
-        _ => None,
-    }
-}
-
-fn label_for(event: &Event) -> String {
-    let detail = payload_field(&event.payload);
-    match detail {
-        Some(detail) => format!("{}: {detail}", event.kind),
-        None => event.kind.clone(),
-    }
-}
-
-fn payload_field(payload: &Value) -> Option<String> {
-    let Value::Map(items) = payload else {
-        return None;
-    };
-    for key in [
-        "msg", "name", "file", "path", "mode", "error", "detail", "reason", "expected",
-    ] {
-        if let Some((_, value)) = items.iter().find(|(k, _)| k == key) {
-            return match value {
-                Value::Str(s) if !s.is_empty() => Some(s.clone()),
-                Value::Int(i) => Some(i.to_string()),
-                Value::Bool(b) => Some(b.to_string()),
-                _ => None,
-            };
-        }
-    }
-    None
+    pub icon: &'static str,
 }
 
 pub struct LiveView {
-    theme: Theme,
-    calm: bool,
-    feed: VecDeque<FeedItem>,
-    effects: Vec<Effect>,
+    pub(crate) theme: Theme,
+    pub(crate) calm: bool,
+    pub(crate) feed: VecDeque<FeedItem>,
+    pub(crate) effects: Vec<Effect>,
+    pub metrics: LiveMetrics,
+    pub timeline: Timeline,
+    pub sound: LiveSound,
+    pub registry: LiveRegistry,
+    pub theme_warnings: Vec<String>,
+    pub context: PanelContext,
+    pub(crate) processed: u64,
 }
 
 impl LiveView {
     pub fn new(theme: Theme, calm: bool) -> Self {
+        Self::with_registry(theme, calm, LiveRegistry::builtin(), Vec::new())
+    }
+
+    pub fn with_registry(
+        theme: Theme,
+        calm: bool,
+        registry: LiveRegistry,
+        theme_warnings: Vec<String>,
+    ) -> Self {
         Self {
             theme,
             calm,
             feed: VecDeque::with_capacity(MAX_FEED),
             effects: Vec::with_capacity(MAX_EFFECTS),
+            metrics: LiveMetrics::default(),
+            timeline: Timeline::default(),
+            sound: LiveSound::new(false),
+            registry,
+            theme_warnings,
+            context: PanelContext {
+                theme: String::new(),
+                calm,
+                tick: 0,
+                task: String::new(),
+                revision: String::new(),
+            },
+            processed: 0,
         }
+    }
+
+    pub fn with_sound(mut self, enabled: bool) -> Self {
+        self.sound.set_enabled(enabled);
+        self
     }
 
     pub fn theme(&self) -> &Theme {
@@ -130,41 +126,120 @@ impl LiveView {
         &self.effects
     }
 
-    /// Consome um evento do barramento; eventos sem feedback retornam false.
+    pub fn processed_events(&self) -> u64 {
+        self.processed
+    }
+
+    pub fn set_theme(&mut self, theme: Theme, warnings: Vec<String>) {
+        self.theme = theme;
+        self.theme_warnings = warnings;
+    }
+
+    pub fn set_context(&mut self, task: &str, revision: &str, tick: u64) {
+        self.context.theme = self.theme.name.clone();
+        self.context.calm = self.calm;
+        self.context.task = task.to_string();
+        self.context.revision = revision.to_string();
+        self.context.tick = tick;
+    }
+
+    /// Consome um evento do barramento; todo evento entra na timeline e nos
+    /// contadores, e categorias conhecidas geram feedback visual.
     pub fn on_event(&mut self, event: &Event) -> bool {
-        let Some(spec) = spec(&event.kind) else {
+        let observed = ObservationEvent {
+            kind: event.kind.clone(),
+            tick: event.tick,
+            origin: event.origin.clone(),
+            sequence: event.sequence,
+            payload: event.payload.clone(),
+        };
+        self.on_observation(&observed)
+    }
+
+    pub fn on_observation(&mut self, event: &ObservationEvent) -> bool {
+        if !crate::spec::is_known(&event.kind) {
             return false;
-        };
+        }
+        self.processed += 1;
+        self.context.tick = self.context.tick.max(event.tick);
+        self.metrics.on_event(event);
+        self.timeline
+            .push(TimelineEvent::from_event(event, &self.theme));
+        self.registry.on_event(event);
+
+        let spec = spec(&event.kind);
         let color = self.theme.color(spec.role);
-        let duration_ms = if self.calm {
-            spec.duration_ms.min(CALM_EFFECT_MS)
-        } else {
-            spec.duration_ms.min(MAX_EFFECT_MS)
-        };
+        let duration_ms = self.effect_duration(spec.duration_ms, spec.motion);
         let item = FeedItem {
             sequence: event.sequence,
             tick: event.tick,
             kind: event.kind.clone(),
             role: spec.role.as_str(),
             color,
-            label: label_for(event),
+            label: crate::spec::label_for(event),
+            icon: spec.icon,
+            category: spec.category.label(),
         };
         if self.feed.len() == MAX_FEED {
             self.feed.pop_front();
         }
         self.feed.push_back(item);
-        if self.effects.len() == MAX_EFFECTS {
-            self.effects.remove(0);
-        }
-        self.effects.push(Effect {
+        self.push_effect(Effect {
             kind: event.kind.clone(),
             role: spec.role.as_str(),
             color,
             remaining_ms: duration_ms,
             duration_ms,
             shake: spec.motion && spec.role == Role::Error && !self.calm,
+            icon: spec.icon,
         });
+        let signals = self.registry.fx_signals(event);
+        for signal in signals {
+            self.push_signal(&signal);
+        }
+        if self.sound.enabled {
+            self.sound.on_role(spec.role);
+        }
         true
+    }
+
+    fn effect_duration(&self, base: u32, motion: bool) -> u32 {
+        let intensity = self.theme.intensity;
+        let cap = if self.calm || intensity == 0 || !motion {
+            CALM_EFFECT_MS
+        } else {
+            MAX_EFFECT_MS
+        };
+        let scaled = if intensity <= 1 {
+            base.min(CALM_EFFECT_MS)
+        } else {
+            base
+        };
+        scaled.min(cap).max(1)
+    }
+
+    fn push_signal(&mut self, signal: &FxSignal) {
+        let role = parse_role_label(signal.role);
+        let color = role
+            .map(|r| self.theme.color(r))
+            .unwrap_or(signal.color.min(31));
+        let duration = self.effect_duration(signal.duration_ms, signal.motion);
+        self.push_effect(Effect {
+            kind: format!("plugin:{}", signal.role),
+            role: signal.role,
+            color,
+            remaining_ms: duration,
+            duration_ms: duration,
+            shake: signal.shake && !self.calm,
+            icon: signal.icon,
+        });
+    }
+
+    fn push_effect(&mut self, effect: Effect) {
+        if self.effects.len() == MAX_EFFECTS {
+            self.effects.remove(0);
+        }
+        self.effects.push(effect);
     }
 
     /// Avança o relógio do feed (ms); efeitos expiram (curtos, ≤400ms).
@@ -173,6 +248,8 @@ impl LiveView {
             effect.remaining_ms = effect.remaining_ms.saturating_sub(dt_ms);
         }
         self.effects.retain(|effect| effect.remaining_ms > 0);
+        self.registry.tick(dt_ms);
+        self.sound.tick_ms(dt_ms);
     }
 
     /// Cor da moldura: efeito mais recente ativo (nunca cobre o jogo).
@@ -202,59 +279,15 @@ impl LiveView {
             }
         }
     }
+}
 
-    /// Resumo estruturado para `engine live` (via Formatter, R12).
-    pub fn summary_value(&self) -> Value {
-        let feed = Value::table(
-            vec![
-                "seq".into(),
-                "tick".into(),
-                "kind".into(),
-                "role".into(),
-                "color".into(),
-                "label".into(),
-            ],
-            self.feed
-                .iter()
-                .map(|item| {
-                    vec![
-                        Value::i(item.sequence as i64),
-                        Value::i(item.tick as i64),
-                        Value::s(&item.kind),
-                        Value::s(item.role),
-                        Value::i(item.color as i64),
-                        Value::s(&item.label),
-                    ]
-                })
-                .collect(),
-        );
-        let effects = Value::table(
-            vec![
-                "kind".into(),
-                "role".into(),
-                "color".into(),
-                "remaining_ms".into(),
-                "shake".into(),
-            ],
-            self.effects
-                .iter()
-                .map(|effect| {
-                    vec![
-                        Value::s(&effect.kind),
-                        Value::s(effect.role),
-                        Value::i(effect.color as i64),
-                        Value::i(effect.remaining_ms as i64),
-                        Value::Bool(effect.shake),
-                    ]
-                })
-                .collect(),
-        );
-        Value::map(vec![
-            ("theme".into(), Value::s(&self.theme.name)),
-            ("calm".into(), Value::Bool(self.calm)),
-            ("feed".into(), feed),
-            ("effects".into(), effects),
-        ])
+fn parse_role_label(role: &str) -> Option<Role> {
+    match role {
+        "ok" => Some(Role::Ok),
+        "error" => Some(Role::Error),
+        "change" => Some(Role::Change),
+        "new" => Some(Role::New),
+        _ => None,
     }
 }
 

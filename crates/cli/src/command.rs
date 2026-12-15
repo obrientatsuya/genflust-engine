@@ -61,6 +61,10 @@ pub struct Cli {
     pub template: Option<String>,
     /// Posicionais extras (`engine art todo <nome> <tamanho> <frames> <desc>`).
     pub extra: Vec<String>,
+    /// `engine record --fps N --scale N` e `engine live --sound`.
+    pub fps: u32,
+    pub scale: u32,
+    pub sound: bool,
     pub command: Command,
 }
 
@@ -101,4 +105,5 @@ pub enum Command {
     Art,
     Scaffold,
     Edit,
+    Record,
 }

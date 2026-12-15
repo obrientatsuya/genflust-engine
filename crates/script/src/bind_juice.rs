@@ -68,11 +68,21 @@ pub(crate) fn table(lua: &Lua, shared: &Shared) -> Result<Table> {
         lua.create_function(move |_, (name, x, y): (String, f32, f32)| {
             s.guard_draw("juice.fx")?;
             let state = require(&s, "juice.fx")?;
-            state
-                .lock()
-                .expect("poisoned")
-                .fx(&name, x, y)
-                .map_err(|e| s.fail(e))
+            let sounds = {
+                let mut juice = state.lock().expect("poisoned");
+                juice.fx(&name, x, y).map_err(|e| s.fail(e))?;
+                juice.take_sounds()
+            };
+            if !sounds.is_empty()
+                && let Some(mixer) = s.audio.clone()
+            {
+                let mut mixer = mixer.lock().expect("poisoned");
+                for (sound, volume) in sounds {
+                    use api::AudioSink;
+                    mixer.play(&sound, volume).map_err(|e| s.fail(e))?;
+                }
+            }
+            Ok(())
         })?,
     )?;
     Ok(juice)

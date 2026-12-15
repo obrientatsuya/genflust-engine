@@ -1,0 +1,10 @@
+frames = 1
+fps = 8
+
+[tileset]
+tile_width = 8
+tile_height = 8
+margin_x = 0
+margin_y = 0
+spacing = 0
+first_index = 0

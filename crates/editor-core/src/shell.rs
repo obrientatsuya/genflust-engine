@@ -1,14 +1,15 @@
 //! Shell do editor (ENG-07-01-S02): estado puro dos painéis Workspace, Asset
-//! e Commands. A UI GPUI só lê este estado e despacha `ShellAction`; a CLI
-//! continua sendo a fonte de verdade e o editor não executa simulação.
-
+//! e Commands. A UI GPUI lê este estado e despacha ações; a CLI continua
+//! sendo a fonte de verdade e o editor não executa simulação.
 use std::path::Path;
 
 use api::EngineError;
 
+use crate::SpriteDocument;
 use crate::canvas::{CanvasAction, CanvasState};
-use crate::document::{SpriteDocument, diagnose_references, open_sprite, validate_project};
+use crate::document::{diagnose_references, validate_project};
 use crate::keymap::CanvasKeymap;
+use crate::session::{EditSession, Tool};
 use crate::workspace::Workspace;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -48,6 +49,7 @@ pub struct ShellState {
     pub root: std::path::PathBuf,
     pub workspace: Workspace,
     pub document: SpriteDocument,
+    pub session: EditSession,
     pub canvas: CanvasState,
     pub keymap: CanvasKeymap,
     pub panel: Panel,
@@ -59,7 +61,8 @@ pub struct ShellState {
 impl ShellState {
     /// Abre o shell já no asset pedido (com diagnóstico de referência inválida).
     pub fn open(root: &Path, sprite: &str) -> Result<Self, EngineError> {
-        let document = open_sprite(root, sprite)?;
+        let session = EditSession::open(root, sprite)?;
+        let document = session.doc.clone();
         let workspace = Workspace::scan(root)?;
         let diagnostics = diagnose_references(root)?;
         let canvas = CanvasState::with_viewport(document.width, document.height, 640, 480);
@@ -68,6 +71,7 @@ impl ShellState {
             root: root.to_path_buf(),
             workspace,
             document,
+            session,
             canvas,
             keymap,
             panel: Panel::Asset,
@@ -84,11 +88,19 @@ impl ShellState {
         )
     }
 
+    pub fn sync_from_session(&mut self) {
+        self.document = self.session.doc.clone();
+        self.canvas.sprite_w = self.document.width.max(1);
+        self.canvas.sprite_h = self.document.height.max(1);
+    }
+
     pub fn open_asset(&mut self, name: &str) -> Result<(), EngineError> {
-        let document = open_sprite(&self.root, name)?;
+        let session = EditSession::open(&self.root, name)?;
+        let document = session.doc.clone();
         let workspace = Workspace::scan(&self.root)?;
         let diagnostics = diagnose_references(&self.root)?;
         self.canvas = CanvasState::with_viewport(document.width, document.height, 640, 480);
+        self.session = session;
         self.document = document;
         self.workspace = workspace;
         self.diagnostics = diagnostics;
@@ -157,15 +169,94 @@ impl ShellState {
 
     pub fn refresh(&mut self) -> Result<(), EngineError> {
         let name = self.document.name.clone();
-        let document = open_sprite(&self.root, &name)?;
-        let workspace = Workspace::scan(&self.root)?;
-        let diagnostics = diagnose_references(&self.root)?;
-        self.canvas = CanvasState::with_viewport(document.width, document.height, 640, 480);
-        self.document = document;
-        self.workspace = workspace;
-        self.diagnostics = diagnostics;
+        self.open_asset(&name)?;
         self.status = "workspace atualizado".into();
+        Ok(())
+    }
+
+    // ---- Ações de edição (ENG-07-03..11) usadas pela UI e pelos testes ----
+
+    pub fn set_tool(&mut self, tool: Tool) {
+        self.session.set_tool(tool);
+        self.sync_from_session();
+        self.status = format!("ferramenta: {}", tool.label());
+        self.last_error = None;
+    }
+
+    pub fn set_color(&mut self, index: u8) {
+        match self.session.set_color(index) {
+            Ok(()) => {
+                self.status = format!("cor {index}");
+                self.last_error = None;
+            }
+            Err(e) => self.last_error = Some(format!("{}: {}", e.code, e.msg)),
+        }
+    }
+
+    pub fn pointer_down(&mut self, x: i32, y: i32) -> Result<(), EngineError> {
+        self.session.pointer_down(x, y)?;
+        self.sync_from_session();
+        self.status = format!("{} @ {x},{y}", self.session.tool.label());
         self.last_error = None;
         Ok(())
+    }
+
+    pub fn pointer_move(&mut self, x: i32, y: i32) {
+        let _ = self.session.pointer_move(x, y);
+        self.sync_from_session();
+    }
+
+    pub fn pointer_up(&mut self) -> Result<(), EngineError> {
+        match self.session.pointer_up() {
+            Ok(()) => {
+                self.sync_from_session();
+                self.status = "ok".into();
+                self.last_error = None;
+                Ok(())
+            }
+            Err(e) => {
+                self.sync_from_session();
+                self.last_error = Some(format!("{}: {}", e.code, e.msg));
+                Err(e)
+            }
+        }
+    }
+
+    pub fn cancel_gesture(&mut self) {
+        if self.session.cancel_gesture() {
+            self.sync_from_session();
+            self.status = "gesto cancelado".into();
+        }
+        self.last_error = None;
+    }
+
+    pub fn undo(&mut self) {
+        if let Some(label) = self.session.undo() {
+            self.sync_from_session();
+            self.status = format!("desfeito: {label}");
+        }
+    }
+
+    pub fn redo(&mut self) {
+        if let Some(label) = self.session.redo() {
+            self.sync_from_session();
+            self.status = format!("refeito: {label}");
+        }
+    }
+
+    pub fn save(&mut self) -> Result<(), EngineError> {
+        match self.session.save() {
+            Ok(()) => {
+                self.sync_from_session();
+                self.status = format!("salvo: {}", self.document.name);
+                self.last_error = None;
+                Ok(())
+            }
+            Err(e) => {
+                self.sync_from_session();
+                self.last_error = Some(format!("{}: {}", e.code, e.msg));
+                Err(e)
+            }
+        }
     }
 }

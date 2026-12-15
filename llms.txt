@@ -32,6 +32,8 @@ gfx.clear(c)                      limpa a tela com cor 0..31
 gfx.rect(x,y,w,h,c)               retângulo preenchido
 gfx.rectb(x,y,w,h,c)              contorno
 gfx.spr(nome,x,y,[flipx],[flipy]) sprite por nome; ausente = placeholder + rótulo
+gfx.tilemap(nome,x,y)             desenha maps/<nome>.toml assado sobre o tileset
+gfx.anim(nome,anim,tick,x,y)      desenha frame da animação no tick
 gfx.text(s,x,y,c)                 texto (fonte 5x7 embutida)
 gfx.cam(x,y)                      desloca a câmera
 

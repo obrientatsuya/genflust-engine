@@ -79,6 +79,76 @@ pub fn write_indexed_png(
     Ok(())
 }
 
+/// Codifica pixels indexados em PNG 8-bit RGBA: índice `TRANSPARENT` vira
+/// alpha 0; os demais usam a LUT da paleta (mesma conversão de `write_png`).
+pub fn encode_indexed_rgba_png(
+    width: usize,
+    height: usize,
+    pixels: &[u8],
+    palette: &Palette,
+) -> Result<Vec<u8>, EngineError> {
+    if width == 0 || height == 0 || pixels.len() != width * height {
+        return Err(EngineError::new(
+            "E103",
+            format!(
+                "sprite inválido: {}x{} com {} pixels",
+                width,
+                height,
+                pixels.len()
+            ),
+            "garanta width*height == pixels.len()",
+        ));
+    }
+    let mut rgba = Vec::with_capacity(pixels.len() * 4);
+    for &p in pixels {
+        if p == api::TRANSPARENT {
+            rgba.extend_from_slice(&[0, 0, 0, 0]);
+        } else {
+            let c = palette.rgba(p);
+            rgba.extend_from_slice(&[c.r, c.g, c.b, 255]);
+        }
+    }
+    let mut out = Vec::new();
+    {
+        let mut enc = png::Encoder::new(&mut out, width as u32, height as u32);
+        enc.set_color(png::ColorType::Rgba);
+        enc.set_depth(png::BitDepth::Eight);
+        let mut writer = enc.write_header().map_err(|e| {
+            EngineError::new(
+                "E103",
+                format!("erro de PNG: {e}"),
+                "erro interno de encoder",
+            )
+        })?;
+        writer.write_image_data(&rgba).map_err(|e| {
+            EngineError::new(
+                "E103",
+                format!("erro de PNG: {e}"),
+                "erro interno de encoder",
+            )
+        })?;
+    }
+    Ok(out)
+}
+
+/// Escreve pixels indexados como PNG RGBA (transparência preservada).
+pub fn write_indexed_rgba_png(
+    width: usize,
+    height: usize,
+    pixels: &[u8],
+    palette: &Palette,
+    path: &Path,
+) -> Result<(), EngineError> {
+    let bytes = encode_indexed_rgba_png(width, height, pixels, palette)?;
+    std::fs::write(path, bytes).map_err(|e| {
+        EngineError::new(
+            "E103",
+            format!("não consegui criar {}: {e}", path.display()),
+            "verifique permissões de escrita do diretório",
+        )
+    })
+}
+
 /// Lê um PNG de entrada como RGB8 (RGBA/alfa perde o canal alfa).
 pub fn read_rgb(path: &Path) -> Result<(usize, usize, Vec<u8>), EngineError> {
     let file = File::open(path).map_err(|e| {

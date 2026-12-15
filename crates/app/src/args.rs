@@ -85,6 +85,9 @@ pub fn parse(mut iter: impl Iterator<Item = String>) -> Result<cli::Cli, ExitCod
     if cmd == "filmstrip" && !raw.out_set {
         raw.out = PathBuf::from("out/filmstrip.png");
     }
+    if cmd == "record" && !raw.out_set {
+        raw.out = PathBuf::from("out/record.gif");
+    }
     if cmd == "replay" && raw.replay.is_none() {
         return Err(usage_error("replay exige o arquivo inputs.toon"));
     }
@@ -171,6 +174,7 @@ pub fn parse(mut iter: impl Iterator<Item = String>) -> Result<cli::Cli, ExitCod
         "art" => cli::Command::Art,
         "scaffold" => cli::Command::Scaffold,
         "edit" => cli::Command::Edit,
+        "record" => cli::Command::Record,
         "screenshot" => cli::Command::Screenshot,
         other => return Err(usage_error(&format!("comando desconhecido: {other}"))),
     };
@@ -216,6 +220,9 @@ pub fn parse(mut iter: impl Iterator<Item = String>) -> Result<cli::Cli, ExitCod
         action_arg,
         template: raw.template,
         extra,
+        fps: raw.fps,
+        scale: raw.scale,
+        sound: raw.sound,
         command: parsed,
     })
 }

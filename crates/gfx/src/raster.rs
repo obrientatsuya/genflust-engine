@@ -96,6 +96,9 @@ impl Raster {
                 let sx = if flipx { s.width as i32 - 1 - px } else { px };
                 let sy = if flipy { s.height as i32 - 1 - py } else { py };
                 let color = s.pixels[(sy * s.width as i32 + sx) as usize];
+                if color == api::TRANSPARENT {
+                    continue;
+                }
                 fb.set(x + px, y + py, color);
             }
         }

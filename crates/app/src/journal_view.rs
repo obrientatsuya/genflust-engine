@@ -6,7 +6,7 @@ use api::EngineError;
 
 use super::{SessionEvent, current_task, files, read};
 
-/// Resumo `engine status`: uma linha estÃƒÂ¡vel.
+/// Resumo `engine status`: uma linha estável.
 pub fn status_line(root: &Path) -> Result<String, EngineError> {
     let events = read(root)?;
     let cycles = events.iter().filter(|e| e.kind == "cycle").count();
@@ -33,7 +33,7 @@ pub fn status_line(root: &Path) -> Result<String, EngineError> {
     ))
 }
 
-/// Valor estruturado de `engine resume` (tarefa, ÃƒÂºltimos ciclos, falhas, arquivos).
+/// Valor estruturado de `engine resume` (tarefa, últimos ciclos, falhas, arquivos).
 pub fn resume_value(root: &Path) -> Result<api::Value, EngineError> {
     use api::Value;
     let events = read(root)?;
@@ -82,9 +82,9 @@ pub fn resume_value(root: &Path) -> Result<api::Value, EngineError> {
     let next = if !failure_rows.is_empty() {
         "corrija os erros e rode engine cycle"
     } else if !changed.is_empty() {
-        "rode engine cycle para validar as alteraÃƒÂ§ÃƒÂµes"
+        "rode engine cycle para validar as alterações"
     } else {
-        "defina a prÃƒÂ³xima mudanÃƒÂ§a e rode engine cycle"
+        "defina a próxima mudança e rode engine cycle"
     };
     Ok(Value::map(vec![
         (

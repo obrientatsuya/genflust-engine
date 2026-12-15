@@ -24,7 +24,7 @@ impl McpHost {
             other => {
                 return Err(EngineError::new(
                     "E144",
-                    format!("modo de docs invÃ¡lido: {other}"),
+                    format!("modo de docs inválido: {other}"),
                     "use mode = docs|examples|search|api",
                 ));
             }
@@ -92,7 +92,7 @@ impl McpHost {
             }
             other => Err(EngineError::new(
                 "E144",
-                format!("aÃ§Ã£o de snapshot invÃ¡lida: {other}"),
+                format!("ação de snapshot inválida: {other}"),
                 "use action = save|restore",
             )),
         }
@@ -155,7 +155,7 @@ impl McpHost {
         let source = std::fs::read_to_string(&entry).map_err(|e| {
             EngineError::new(
                 "E144",
-                format!("nÃ£o consegui ler tool {}: {e}", entry.display()),
+                format!("não consegui ler tool {}: {e}", entry.display()),
                 "verifique [[tool]] entry no plugin.toml",
             )
         })?;

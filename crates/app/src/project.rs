@@ -111,6 +111,7 @@ impl Project {
 
         let world = mount_scene(root, &config)?;
         let registry = load_assets(root, &palette)?;
+        crate::project_mount::apply_asset_sockets(&world, &registry)?;
 
         let rng = Arc::new(Mutex::new(Rng::new(seed)));
         let commands: Arc<Mutex<Vec<Command>>> = Arc::new(Mutex::new(Vec::new()));
@@ -118,16 +119,21 @@ impl Project {
         let input = Arc::new(Mutex::new(InputState::with_bindings(config.input.clone())));
         let in_draw = Arc::new(std::sync::atomic::AtomicBool::new(false));
         let bus = Arc::new(Mutex::new(GameBus::new(4096)));
-        let juice = config
-            .features
-            .iter()
-            .any(|f| f == "juice")
-            .then(|| Arc::new(Mutex::new(Juice::new())));
-        let audio = config
-            .features
-            .iter()
-            .any(|f| f == "audio")
-            .then(|| Arc::new(Mutex::new(Mixer::new())));
+        let has_audio = config.features.iter().any(|f| f == "audio");
+        let has_juice = config.features.iter().any(|f| f == "juice");
+        let audio = has_audio.then(|| Arc::new(Mutex::new(Mixer::new())));
+        let juice = if has_juice {
+            let (effects, errors) = juice::load_vfx_dir(root);
+            if let Some(err) = errors.into_iter().next() {
+                return Err(err);
+            }
+            let mut state = Juice::new();
+            state.set_effects(effects);
+            state.set_audio_available(has_audio);
+            Some(Arc::new(Mutex::new(state)))
+        } else {
+            None
+        };
 
         let host = Rc::new(ScriptHost::new(
             &root.join("main.luau"),

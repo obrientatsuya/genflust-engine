@@ -80,6 +80,28 @@ pub const GFX: &[FunctionSchema] = &[
     ),
     f(
         "gfx",
+        "tilemap",
+        &[("name", T, true), ("x", I, true), ("y", I, true)],
+        "()",
+        "desenha maps/<name>.toml assado sobre o tileset",
+        "0.7",
+    ),
+    f(
+        "gfx",
+        "anim",
+        &[
+            ("name", T, true),
+            ("animation", T, true),
+            ("tick", I, true),
+            ("x", I, true),
+            ("y", I, true),
+        ],
+        "()",
+        "desenha frame da animação no tick (avaliador compartilhado)",
+        "0.7",
+    ),
+    f(
+        "gfx",
         "text",
         &[
             ("s", T, true),
