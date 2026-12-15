@@ -13,6 +13,12 @@ members = [
   "crates/window",
   "crates/events",
   "crates/physics",
+  "crates/live",
+  "crates/mcp",
+  "crates/juice",
+  "crates/audio",
+  "crates/editor-core",
+  "crates/editor-gpui",
   "crates/contract-suite",
   "crates/script",
   "crates/fmt-toon",
@@ -41,6 +47,13 @@ input = { path = "crates/input" }
 window = { path = "crates/window" }
 events = { path = "crates/events" }
 physics = { path = "crates/physics" }
+live = { path = "crates/live" }
+mcp = { path = "crates/mcp" }
+juice = { path = "crates/juice" }
+audio = { path = "crates/audio" }
+editor-core = { path = "crates/editor-core" }
+editor-gpui = { path = "crates/editor-gpui" }
+gpui = "=0.2.2"
 contract-suite = { path = "crates/contract-suite" }
 script = { path = "crates/script" }
 fmt-toon = { path = "crates/fmt-toon" }

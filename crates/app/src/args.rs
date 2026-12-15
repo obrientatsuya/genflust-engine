@@ -1,5 +1,4 @@
 //! Parse final de comandos/posicionais para cli::Cli.
-
 use std::path::PathBuf;
 use std::process::ExitCode;
 
@@ -23,6 +22,9 @@ pub fn parse(mut iter: impl Iterator<Item = String>) -> Result<cli::Cli, ExitCod
     let mut eval_code = None;
     let mut plugin_action = None;
     let mut plugin_name = None;
+    let mut action = None;
+    let mut action_arg = None;
+    let mut extra = Vec::new();
     match cmd.as_str() {
         "new" => name = raw.positionals.first().cloned(),
         "snapshot" => {
@@ -31,7 +33,7 @@ pub fn parse(mut iter: impl Iterator<Item = String>) -> Result<cli::Cli, ExitCod
         }
         "replay" => raw.replay = raw.positionals.first().map(PathBuf::from),
         "diff" => raw.diff = raw.positionals.iter().map(PathBuf::from).collect(),
-        "why" => query = raw.positionals.join(" "),
+        "why" | "docs" | "examples" | "search" => query = raw.positionals.join(" "),
         "eval" => {
             eval_code = if raw.positionals.is_empty() {
                 None
@@ -54,6 +56,27 @@ pub fn parse(mut iter: impl Iterator<Item = String>) -> Result<cli::Cli, ExitCod
             plugin_action = raw.positionals.first().cloned();
             plugin_name = raw.positionals.get(1).cloned();
         }
+        "telemetry" => {
+            action = raw.positionals.first().cloned();
+            action_arg = raw.positionals.get(1).cloned();
+        }
+        "mcp" => {
+            action = raw.positionals.first().cloned();
+            action_arg = raw.positionals.get(1).cloned();
+        }
+        "scaffold" => {
+            action = raw.positionals.first().cloned();
+            action_arg = raw.positionals.get(1).cloned();
+        }
+        "art" => {
+            action = raw.positionals.first().cloned();
+            action_arg = raw.positionals.get(1).cloned();
+            extra = raw.positionals.iter().skip(2).cloned().collect();
+        }
+        "edit" => {
+            action = raw.positionals.first().cloned();
+            action_arg = raw.positionals.get(1).cloned();
+        }
         _ => {}
     }
     if raw.record && !raw.out_set {
@@ -61,6 +84,9 @@ pub fn parse(mut iter: impl Iterator<Item = String>) -> Result<cli::Cli, ExitCod
     }
     if cmd == "filmstrip" && !raw.out_set {
         raw.out = PathBuf::from("out/filmstrip.png");
+    }
+    if cmd == "record" && !raw.out_set {
+        raw.out = PathBuf::from("out/record.gif");
     }
     if cmd == "replay" && raw.replay.is_none() {
         return Err(usage_error("replay exige o arquivo inputs.toon"));
@@ -86,8 +112,29 @@ pub fn parse(mut iter: impl Iterator<Item = String>) -> Result<cli::Cli, ExitCod
             "why exige uma pergunta: engine why invisible player",
         ));
     }
+    if cmd == "search" && query.is_empty() {
+        return Err(usage_error(
+            "search exige um termo: engine search \"screen shake\"",
+        ));
+    }
     if cmd == "plugin" && plugin_action.is_none() {
         return Err(usage_error("plugin exige add|rm|list|info"));
+    }
+    if cmd == "telemetry" && action.is_none() {
+        return Err(usage_error("telemetry exige on|off|export"));
+    }
+    if cmd == "scaffold" && (action.is_none() || action_arg.is_none()) {
+        return Err(usage_error(
+            "scaffold exige system|entity|controller|scene e um nome",
+        ));
+    }
+    if cmd == "edit" && (action.is_none() || action_arg.is_none()) {
+        return Err(usage_error(
+            "edit exige sprite|vfx e um nome: engine edit sprite player",
+        ));
+    }
+    if cmd == "art" && action.as_deref() != Some("todo") {
+        return Err(usage_error("art exige a ação todo: engine art todo [nome]"));
     }
     if raw.select.is_some() && !raw.overlay {
         return Err(usage_error("--select exige --overlay"));
@@ -114,7 +161,22 @@ pub fn parse(mut iter: impl Iterator<Item = String>) -> Result<cli::Cli, ExitCod
         "playtest" => cli::Command::Playtest,
         "why" => cli::Command::Why,
         "plugin" => cli::Command::Plugin,
-        _ => cli::Command::Screenshot,
+        "map" => cli::Command::Map,
+        "status" => cli::Command::Status,
+        "resume" => cli::Command::Resume,
+        "docs" => cli::Command::Docs,
+        "examples" => cli::Command::Examples,
+        "search" => cli::Command::Search,
+        "telemetry" => cli::Command::Telemetry,
+        "mcp" => cli::Command::Mcp,
+        "live" => cli::Command::Live,
+        "assets" => cli::Command::Assets,
+        "art" => cli::Command::Art,
+        "scaffold" => cli::Command::Scaffold,
+        "edit" => cli::Command::Edit,
+        "record" => cli::Command::Record,
+        "screenshot" => cli::Command::Screenshot,
+        other => return Err(usage_error(&format!("comando desconhecido: {other}"))),
     };
     Ok(cli::Cli {
         format: raw.format,
@@ -148,6 +210,19 @@ pub fn parse(mut iter: impl Iterator<Item = String>) -> Result<cli::Cli, ExitCod
         plugin_name,
         timeout_ms: raw.timeout_ms,
         emit: raw.emit,
+        budget: raw.budget,
+        budget_set: raw.budget_set,
+        since: raw.since,
+        page: raw.page,
+        theme: raw.theme,
+        calm: raw.calm,
+        action,
+        action_arg,
+        template: raw.template,
+        extra,
+        fps: raw.fps,
+        scale: raw.scale,
+        sound: raw.sound,
         command: parsed,
     })
 }

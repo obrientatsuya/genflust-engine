@@ -2,7 +2,7 @@
 
 Rust core + Luau, pixel art 2D, CLI-first, agent-first. Regras para quem contribui (humano ou agente) no repositório **da engine**. Fonte de verdade: [ENGINE_VISION2.md](ENGINE_VISION2.md) (`§N` = seção); em conflito, o doc vence. Projetos de jogo têm outro `AGENTS.md` (<1k tokens, gerado por `engine new`).
 
-**Status:** fase 1 e 2 implementadas e verificadas (`main`); fase 3 concluída (Bomberman, controladores, msg/evt, cenas, física, `test`/`cycle`/`new`); fase 4 em planejamento. Itens *(proposta)* não são contrato: validar no jogo de referência antes de congelar. Não inventar API, flag, comando ou formato fora do doc; na dúvida, registrar a pergunta na task em vez de decidir sozinho.
+**Status:** fases 1-8 concluídas (fase 8: editor de VFX + Live View completo, `docs/fase8.md`, auditoria de interfaces em `docs/design-interfaces.md`; próxima: fase 9). Itens *(proposta)* não são contrato: validar no jogo de referência antes de congelar. Não inventar API, flag, comando ou formato fora do doc; na dúvida, registrar a pergunta na task em vez de decidir sozinho.
 
 **Handoff:** leia [docs/estado.md](docs/estado.md) antes de começar e atualize no fim da sessão; protocolo em [docs/agentes.md](docs/agentes.md).
 
@@ -161,7 +161,7 @@ Wrapper fino do core do CLI; tools orientadas a workflow, **≤8**: `cycle`, `ob
 ## 8. Arte, editores e Live View (§4.8, 6, 7)
 
 - **Arte:** contrato por nome (`gfx.spr("player_idle")`). Nome inexistente → placeholder (caixa colorida + rótulo) e registro em `ART_TODO.md` (`engine art todo`: nome, tamanho, frames, descrição). Metadados em `.toml` ao lado do `.png` (animações, durações, pivôs, hitboxes): agente ajusta timing/hitbox, nunca pixels. `engine assets` lista o que existe. Sprite ASCII só p/ placeholder/teste.
-- **Editores** (feature `editor`, binário separado; jogo <5MB): só PNG + TOML, mesmo crate `assets`, hot reload no jogo rodando. Pixel art: lista de ferramentas fechada (§6.1); fora da v1: pincéis complexos, filtros, PSD. VFX é parâmetro (`.toml`), não pixel: `juice.fx("explosion",x,y)`. Editor não é necessário para criar/rodar/testar/buildar. UI: `egui` recomendado no MVP *(decisão em aberto)*.
+- **Editores** (feature `editor`, binário separado; jogo <5MB): só PNG + TOML, mesmo crate `assets`, hot reload no jogo rodando. Pixel art: lista de ferramentas fechada (§6.1); fora da v1: pincéis complexos, filtros, PSD. VFX é parâmetro (`.toml`), não pixel: `juice.fx("explosion",x,y)`. Editor não é necessário para criar/rodar/testar/buildar. UI: **GPUI** (framework do Zed) no binário/feature `editor` (ADR 0008); runtime do jogo sem GPUI.
 - **Live View** (plugin `Panel`+`Fx`, desligável, custo ~0 desligado): só assina o barramento `events` (`file_changed`, `reload`, `check_ok/fail`, `entity_spawned`, `state_changed`, `test_pass/fail`, `task_done`...). Todo efeito carrega informação; cores fixas (verde ok, vermelho erro, amarelo mudança, azul novo); ≤400ms; nunca cobre a área do jogo (efeito global só na moldura); som opcional chiptune; `--calm` e temas acessíveis (`.toml`); mesma linguagem visual para todos os eventos.
 
 ---

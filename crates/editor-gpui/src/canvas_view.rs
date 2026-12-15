@@ -1,0 +1,214 @@
+//! Canvas GPUI (ENG-07-02): superfície com zoom real (1..64) e recorte,
+//! toolbar de navegação, pan com botão do meio, zoom ancorado no cursor e
+//! preview 1x. Pixels do documento nunca são alterados pela navegação.
+
+use editor_core::preview_1x;
+use gpui::{
+    App, Bounds, Context, IntoElement, MouseButton, MouseDownEvent, MouseMoveEvent, ParentElement,
+    Pixels, Point, ScrollDelta, ScrollWheelEvent, Styled, Window, canvas, div, prelude::*, px, rgb,
+};
+
+use super::{canvas_paint, view::EditorView};
+
+impl EditorView {
+    fn canvas_point(&self, position: Point<Pixels>) -> (f64, f64) {
+        let (origin_x, origin_y) = self.canvas_origin.get();
+        (
+            f64::from(f32::from(position.x) - origin_x),
+            f64::from(f32::from(position.y) - origin_y),
+        )
+    }
+
+    fn canvas_moved(&mut self, event: &MouseMoveEvent, cx: &mut Context<Self>) {
+        let (x, y) = self.canvas_point(event.position);
+        if let Some((last_x, last_y)) = self.pan_drag {
+            if event.pressed_button == Some(MouseButton::Middle) {
+                self.shell.pan_canvas(x - last_x, y - last_y);
+                self.pan_drag = Some((x, y));
+            } else {
+                self.pan_drag = None;
+            }
+        } else if event.pressed_button == Some(MouseButton::Left)
+            && let Some((px, py)) = self.shell.canvas.pixel_at(x, y)
+        {
+            self.shell.pointer_move(px as i32, py as i32);
+        }
+        self.shell.set_canvas_cursor(x, y);
+        cx.notify();
+    }
+
+    fn canvas_scrolled(&mut self, event: &ScrollWheelEvent, cx: &mut Context<Self>) {
+        let delta = match event.delta {
+            ScrollDelta::Pixels(p) => f32::from(p.y),
+            ScrollDelta::Lines(p) => p.y,
+        };
+        if delta == 0.0 {
+            return;
+        }
+        let (x, y) = self.canvas_point(event.position);
+        let zoom = self.shell.canvas.zoom;
+        let next = if delta > 0.0 {
+            zoom.saturating_mul(2)
+        } else {
+            zoom.div_ceil(2).max(1)
+        };
+        self.shell.zoom_canvas_at(next, x, y);
+        cx.notify();
+    }
+
+    pub(super) fn canvas_area(&self, cx: &mut Context<Self>) -> impl IntoElement {
+        let doc = &self.shell.document;
+        let canvas_state = &self.shell.canvas;
+        let viewport_w = canvas_state.viewport_w;
+        let viewport_h = canvas_state.viewport_h;
+        let width = doc.width;
+        let height = doc.height;
+        let pixels = doc.pixels.clone();
+        let palette = doc.palette.clone();
+        let mut colors = [0u32; 32];
+        for (index, slot) in colors.iter_mut().enumerate() {
+            let c = palette.rgba(index as u8);
+            *slot = (u32::from(c.r) << 16) | (u32::from(c.g) << 8) | u32::from(c.b);
+        }
+        let zoom = canvas_state.zoom;
+        let pan_x = canvas_state.pan_x;
+        let pan_y = canvas_state.pan_y;
+        let grid = canvas_state.grid;
+        let visible = canvas_state.visible_bounds();
+        let origin_cell = self.canvas_origin.clone();
+
+        let surface = canvas(
+            move |bounds: Bounds<Pixels>, _window: &mut Window, _cx: &mut App| {
+                origin_cell.set((f32::from(bounds.origin.x), f32::from(bounds.origin.y)));
+            },
+            move |_bounds, (), window: &mut Window, _cx: &mut App| {
+                let frame = canvas_paint::Frame {
+                    width,
+                    height,
+                    pixels: &pixels,
+                    colors: &colors,
+                    zoom,
+                    pan_x,
+                    pan_y,
+                    grid,
+                    visible,
+                    viewport_w,
+                    viewport_h,
+                };
+                canvas_paint::paint(window, &frame);
+            },
+        )
+        .w(px(viewport_w as f32))
+        .h(px(viewport_h as f32));
+
+        let preview = preview_1x(doc);
+        let preview_rows = (0..preview.height).map(move |y| {
+            let row_pixels = preview.pixels.clone();
+            let row = (0..preview.width).map(move |x| {
+                let index = row_pixels
+                    .get((y * preview.width + x) as usize)
+                    .copied()
+                    .unwrap_or(0) as usize;
+                let color = colors.get(index).copied().unwrap_or(0x11111b);
+                div().w(px(1.)).h(px(1.)).bg(rgb(color))
+            });
+            div().flex().flex_row().children(row)
+        });
+
+        div()
+            .flex()
+            .flex_col()
+            .gap_2()
+            .child(
+                div()
+                    .text_xs()
+                    .text_color(rgb(0xa6e3a1))
+                    .child(self.shell.canvas.status_label()),
+            )
+            .child(
+                div()
+                    .flex()
+                    .flex_row()
+                    .gap_4()
+                    .items_start()
+                    .child(
+                        div()
+                            .id("canvas-viewport")
+                            .overflow_hidden()
+                            .border_1()
+                            .border_color(rgb(0x313244))
+                            .rounded_md()
+                            .on_mouse_move(cx.listener(|this: &mut EditorView, event, _, cx| {
+                                this.canvas_moved(event, cx);
+                            }))
+                            .on_mouse_down(
+                                MouseButton::Left,
+                                cx.listener(
+                                    |this: &mut EditorView, event: &MouseDownEvent, _, cx| {
+                                        let (x, y) = this.canvas_point(event.position);
+                                        if let Some((px, py)) = this.shell.canvas.pixel_at(x, y)
+                                            && let Err(err) =
+                                                this.shell.pointer_down(px as i32, py as i32)
+                                        {
+                                            this.shell.last_error =
+                                                Some(format!("{}: {}", err.code, err.msg));
+                                        }
+                                        cx.notify();
+                                    },
+                                ),
+                            )
+                            .on_mouse_up(
+                                MouseButton::Left,
+                                cx.listener(|this: &mut EditorView, _, _, cx| {
+                                    if let Err(err) = this.shell.pointer_up() {
+                                        this.shell.last_error =
+                                            Some(format!("{}: {}", err.code, err.msg));
+                                    }
+                                    cx.notify();
+                                }),
+                            )
+                            .on_mouse_down(
+                                MouseButton::Middle,
+                                cx.listener(
+                                    |this: &mut EditorView, event: &MouseDownEvent, _, _| {
+                                        this.pan_drag = Some(this.canvas_point(event.position));
+                                    },
+                                ),
+                            )
+                            .on_mouse_up(
+                                MouseButton::Middle,
+                                cx.listener(|this: &mut EditorView, _, _, cx| {
+                                    this.pan_drag = None;
+                                    cx.notify();
+                                }),
+                            )
+                            .on_scroll_wheel(cx.listener(|this: &mut EditorView, event, _, cx| {
+                                this.canvas_scrolled(event, cx);
+                            }))
+                            .child(surface),
+                    )
+                    .child(
+                        div()
+                            .flex()
+                            .flex_col()
+                            .gap_1()
+                            .child(
+                                div()
+                                    .text_xs()
+                                    .text_color(rgb(0x9399b2))
+                                    .child("Preview 1x (jogo)"),
+                            )
+                            .child(
+                                div()
+                                    .overflow_hidden()
+                                    .border_1()
+                                    .border_color(rgb(0x313244))
+                                    .p_1()
+                                    .flex()
+                                    .flex_col()
+                                    .children(preview_rows),
+                            ),
+                    ),
+            )
+    }
+}

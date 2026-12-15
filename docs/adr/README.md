@@ -11,6 +11,7 @@ Fonte de verdade: [ENGINE_VISION2.md](../../ENGINE_VISION2.md) (`§N` = seção)
 | [0005](0005-matematica-ponto-fixo.md) | Matematica deterministica: ponto fixo Q16.16 | Aceito (nucleo implementado/medido; migracao de componentes na fase 3) |
 | [0006](0006-ponte-rust-luau.md) | Ponte Rust-Luau: FFI por chamada vs buffers | Aceito (FFI na fase 1/2; buffers na fase 6) |
 | [0007](0007-bomberman-fase-3.md) | Jogo de referencia da fase 3: Bomberman | Aceito (substitui o ADR 0003) |
+| [0008](0008-editor-gpui.md) | UI do editor de pixel art/VFX: GPUI | Aceito (decisão do dono em 2026-12-14) |
 
 ## Matriz de escopo
 
@@ -28,5 +29,5 @@ Fonte de verdade: [ENGINE_VISION2.md](../../ENGINE_VISION2.md) (`§N` = seção)
 | Ponte Rust-Luau por buffers SoA | [ADR 0006](0006-ponte-rust-luau.md) | **FFI na fase 1/2; buffers contratados para a fase 6** |
 | Matematica: ponto fixo Q16.16 (nucleo implementado/medido; migracao de componentes na fase 3) | [ADR 0005](0005-matematica-ponto-fixo.md) | **Aceito** |
 | `luau-jit`/`@native` por função quente | [§3.6-B](../../ENGINE_VISION2.md#36-performance-extremamente-veloz) | **Hipótese → ADR 0004** |
-| UI do editor: egui vs dogfooding em Luau | [§6.4](../../ENGINE_VISION2.md#64-implementação) *(decisão em aberto)* | **Hipótese → ADR 0004** |
+| UI do editor: GPUI (Zed) | [ADR 0008](0008-editor-gpui.md) | **Aceito** (egui/dogfooding descartados) |
 | Múltiplos controladores; empilhamento de cenas; ossos; plugins nativos dinâmicos; networking; GPU raster; editor de cenas; tilemaps/diálogos no editor | [Fora do MVP — AGENTS §10](../../AGENTS.md#10-escopo-e-fases-9-11-13) | **Adiado** |

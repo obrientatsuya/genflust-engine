@@ -6,6 +6,8 @@ use std::path::Path;
 use std::time::Instant;
 
 use crate::Project;
+use crate::playtest_repro::{save_repro, save_repro_exact};
+use crate::playtest_trace::BotTrace;
 use api::{EngineError, Formatter, Value};
 use cli::EngineConfig;
 use core::Rng;
@@ -20,6 +22,7 @@ pub struct PlaytestResult {
     pub hash: u64,
     pub symptoms: Vec<Symptom>,
     pub repro: Option<String>,
+    pub trace: BotTrace,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -37,6 +40,12 @@ pub fn run(
     timeout_ms: Option<u64>,
 ) -> Result<i32, EngineError> {
     let result = execute(root, seed, frames, timeout_ms)?;
+    let trace_path = root.join("out/playtest.trace.toon");
+    if let Some(parent) = trace_path.parent() {
+        let _ = std::fs::create_dir_all(parent);
+    }
+    let toon = cli::formatter("toon");
+    let _ = std::fs::write(&trace_path, toon.format("trace", &result.trace.value()));
     if result.symptoms.is_empty() {
         let table = Value::table(
             vec![
@@ -106,6 +115,8 @@ pub fn execute(
     let mut repro: Option<String> = None;
     let mut entities = 0usize;
     let mut frame = 0u64;
+    let mut trace = BotTrace::default();
+    let mut last_bot: Option<(f32, f32)> = None;
     while frame < frames {
         if started.elapsed().as_millis() as u64 > budget_ms {
             symptoms.push(Symptom {
@@ -161,6 +172,11 @@ pub fn execute(
         }
         let world = project.world.lock().expect("poisoned");
         entities = world.active().len();
+        if let Some(pos) = trace.sample(&world, project.clock.frame) {
+            last_bot = Some(pos);
+        } else if let Some((x, y)) = last_bot.take() {
+            trace.record_death(project.clock.frame, x, y);
+        }
         let nan = world.active().into_iter().any(|e| {
             world
                 .props(e)
@@ -232,6 +248,7 @@ pub fn execute(
         hash: project.frame_hash,
         symptoms,
         repro,
+        trace,
     })
 }
 
@@ -248,53 +265,4 @@ fn policy_keys(config: &EngineConfig) -> Vec<String> {
         }
     }
     keys.into_iter().collect()
-}
-
-fn save_repro(
-    root: &Path,
-    seed: u64,
-    events: &[InputEvent],
-    frames: u64,
-    hash: u64,
-) -> Result<Option<String>, EngineError> {
-    let events: Vec<InputEvent> = events
-        .iter()
-        .filter(|e| e.frame < frames)
-        .cloned()
-        .collect();
-    save_repro_exact(root, seed, &events, frames, hash)
-}
-
-fn save_repro_exact(
-    root: &Path,
-    seed: u64,
-    events: &[InputEvent],
-    frames: u64,
-    hash: u64,
-) -> Result<Option<String>, EngineError> {
-    let frames = frames.max(1);
-    let events: Vec<InputEvent> = events
-        .iter()
-        .filter(|e| e.frame < frames)
-        .cloned()
-        .collect();
-    let text = crate::replay_format::encode(seed, frames, hash, &events)?;
-    let path = root.join("out").join("playtest.toon");
-    if let Some(parent) = path.parent() {
-        std::fs::create_dir_all(parent).map_err(|e| {
-            EngineError::new(
-                "E108",
-                format!("não consegui criar out/: {e}"),
-                "verifique permissões do projeto",
-            )
-        })?;
-    }
-    std::fs::write(&path, text).map_err(|e| {
-        EngineError::new(
-            "E108",
-            format!("não consegui gravar {}: {e}", path.display()),
-            "verifique permissões de out/",
-        )
-    })?;
-    Ok(Some("out/playtest.toon".to_string()))
 }

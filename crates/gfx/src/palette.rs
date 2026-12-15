@@ -57,6 +57,7 @@ pub const PALETTE_PICO8: [Rgba; 32] = [
 ];
 
 /// Paleta do projeto: 32 cores fixas, sobrescrevíveis por arquivo de texto.
+#[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Palette {
     pub colors: [Rgba; 32],
 }

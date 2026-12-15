@@ -44,6 +44,27 @@ pub struct Cli {
     pub timeout_ms: Option<u64>,
     /// `engine api --emit api|d.luau|editor|docs`.
     pub emit: Option<String>,
+    /// Orçamento de saída em tokens (padrão 500; `--full` desliga).
+    pub budget: usize,
+    pub budget_set: bool,
+    /// Delta `--since last` (state/log).
+    pub since: bool,
+    /// Página 1-based de saída truncada.
+    pub page: usize,
+    /// `engine live --theme <tema>` e `--calm`.
+    pub theme: Option<String>,
+    pub calm: bool,
+    /// `engine telemetry on|off|export` / `engine mcp install <agente>`.
+    pub action: Option<String>,
+    pub action_arg: Option<String>,
+    /// `engine new --template platformer|topdown|shmup|puzzle`.
+    pub template: Option<String>,
+    /// Posicionais extras (`engine art todo <nome> <tamanho> <frames> <desc>`).
+    pub extra: Vec<String>,
+    /// `engine record --fps N --scale N` e `engine live --sound`.
+    pub fps: u32,
+    pub scale: u32,
+    pub sound: bool,
     pub command: Command,
 }
 
@@ -71,4 +92,18 @@ pub enum Command {
     Playtest,
     Why,
     Plugin,
+    Map,
+    Status,
+    Resume,
+    Docs,
+    Examples,
+    Search,
+    Telemetry,
+    Mcp,
+    Live,
+    Assets,
+    Art,
+    Scaffold,
+    Edit,
+    Record,
 }

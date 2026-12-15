@@ -1,0 +1,77 @@
+schema = 1
+tileset = "tiles"
+width = 4
+height = 2
+# c?lula 0 = vazia; tile k >= 1 usa o ?ndice k-1 do recorte do tileset
+tiles = [1, 2, 3, 4, 1, 1, 4, 4]
+
+# Autotile b?sico: vizinhan?a exata N/E/S/W -> variante (m?scara de 4 bits).
+# Aus?ncia de regra usa `base` e gera aviso no editor/save.
+[[autotile]]
+name = "grass"
+base = 1
+
+[[autotile.rules]]
+neighbors = []
+tile = 1
+
+[[autotile.rules]]
+neighbors = ["north"]
+tile = 2
+
+[[autotile.rules]]
+neighbors = ["east"]
+tile = 2
+
+[[autotile.rules]]
+neighbors = ["north", "east"]
+tile = 3
+
+[[autotile.rules]]
+neighbors = ["south"]
+tile = 2
+
+[[autotile.rules]]
+neighbors = ["north", "south"]
+tile = 3
+
+[[autotile.rules]]
+neighbors = ["east", "south"]
+tile = 3
+
+[[autotile.rules]]
+neighbors = ["north", "east", "south"]
+tile = 4
+
+[[autotile.rules]]
+neighbors = ["west"]
+tile = 2
+
+[[autotile.rules]]
+neighbors = ["north", "west"]
+tile = 3
+
+[[autotile.rules]]
+neighbors = ["east", "west"]
+tile = 3
+
+[[autotile.rules]]
+neighbors = ["north", "east", "west"]
+tile = 4
+
+[[autotile.rules]]
+neighbors = ["south", "west"]
+tile = 3
+
+[[autotile.rules]]
+neighbors = ["north", "south", "west"]
+tile = 4
+
+[[autotile.rules]]
+neighbors = ["east", "south", "west"]
+tile = 4
+
+[[autotile.rules]]
+neighbors = ["north", "east", "south", "west"]
+tile = 4
+

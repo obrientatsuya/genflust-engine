@@ -37,6 +37,8 @@ pub(crate) fn run(
             bus: host.bus.clone(),
             pending_scene: host.pending_scene.clone(),
             current,
+            juice: host.juice.clone(),
+            audio: host.audio.clone(),
         },
     )
     .map_err(|e| plugin_err(plugin_name, "E090", format!("bindings do plugin: {e}")))?;

@@ -122,15 +122,19 @@ pub fn audio_causes(root: &Path) -> Vec<Cause> {
     let requested = config
         .as_ref()
         .is_some_and(|c| c.features.iter().any(|f| f == "audio"));
-    causes.push(Cause::new(
-        if requested {
-            "capacidade audio declarada mas indisponível neste build"
-        } else {
-            "capacidade audio ausente no MVP"
-        },
-        "AudioSink existe só como fake de contrato; não há binding snd.play no runtime atual",
-        "rode em build com feature audio (fase 6) ou remova \"audio\" de features no engine.toml",
-    ));
+    causes.push(if requested {
+        Cause::new(
+            "capacidade audio ativa com Mixer em memória",
+            "snd.play está disponível; o backend de dispositivo ainda é opcional",
+            "se não ouvir, confira volume/canal e o backend de áudio da distribuição",
+        )
+    } else {
+        Cause::new(
+            "capacidade audio ausente no projeto",
+            "AudioSink existe e o binding snd.play só instala com a capacidade",
+            "adicione features = [\"audio\"] no engine.toml ou remova chamadas snd.play",
+        )
+    });
     let declared = extract_names(root);
     let sound_refs = scan_sound_calls(root);
     for name in &sound_refs {
@@ -150,9 +154,9 @@ pub fn audio_causes(root: &Path) -> Vec<Cause> {
         ));
     }
     causes.push(Cause::new(
-        "causas clássicas a conferir quando o áudio existir: volume 0 e canal cheio",
-        "mixer ainda não implementado no MVP",
-        "confira volume/canal com engine why no-sound após habilitar áudio",
+        "causas clássicas: volume 0, mixer mutado/canal cheio e asset de som ausente",
+        "snd.play valida nome/volume entre 0.0 e 1.0",
+        "confira volume/canal e registre o asset de áudio usado em snd.play",
     ));
     causes
 }

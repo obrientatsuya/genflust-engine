@@ -209,11 +209,11 @@ fn set_vel_without_transform_is_error() {
 #[test]
 fn unavailable_capability_is_structured_error() {
     let dir = scratch("feature");
-    write_project(&dir, "name = \"feature\"\nfeatures = [\"audio\"]\n", "");
+    write_project(&dir, "name = \"feature\"\nfeatures = [\"editor\"]\n", "");
     let err = build_err(&dir);
     assert_eq!(err.code, "E025");
     assert!(
-        err.fix.contains("audio"),
+        err.fix.contains("editor"),
         "fix sugere a correção: {}",
         err.fix
     );

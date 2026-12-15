@@ -1,5 +1,5 @@
 --!strict
--- Coordenador do nÃ­vel: explosÃµes em cruz, abertura da saÃ­da, vitÃ³ria/morte.
+-- Coordenador do nível: explosões em cruz, abertura da saída, vitória/morte.
 local TILE = 14
 local OX = 69
 local OY = 24

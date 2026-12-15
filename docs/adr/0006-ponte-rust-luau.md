@@ -70,3 +70,11 @@ revela.
   este protótipo sintético.
 - `docs/medicoes.md` registra os números; `crates/script/tests/bridge.rs` mantém
   a prova de suporte a buffers nos dois SOs.
+
+## Revisão fase 6 (2026-12-14)
+
+- `ecs::PositionBuffer` implementa o layout SoA contíguo (`raw:u64,x:f32,y:f32`)
+  e reutiliza a alocação entre frames; é usado por tooling/testes.
+- `ent.pos`/`ent.set_vel` continuam FFI por chamada: não há perfil do jogo de
+  referência que justifique mover o caminho quente para buffer (R19). A decisão
+  pode ser revista quando `engine profile` apontar o custo.

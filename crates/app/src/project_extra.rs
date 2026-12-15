@@ -26,6 +26,11 @@ impl Project {
         let (code_hash, assets_hash) = crate::fingerprint::project_hashes(self.root_path());
         self.code_hash = code_hash;
         self.assets_hash = assets_hash;
+        self.events.publish(
+            "reload",
+            "engine",
+            Value::map(vec![("ok".into(), Value::Bool(true))]),
+        );
         Ok(())
     }
 
@@ -64,6 +69,22 @@ impl Project {
     pub fn state_hash(&self) -> Result<u64, EngineError> {
         let snapshot = self.snapshot()?;
         Ok(crate::fingerprint::fnv1a(snapshot.to_toml().as_bytes()))
+    }
+
+    /// Sons reproduzidos pelo Mixer (vazio sem `features = ["audio"]`).
+    pub fn played_sounds(&self) -> Vec<(String, f32)> {
+        self.audio
+            .as_ref()
+            .map(|audio| {
+                audio
+                    .lock()
+                    .expect("poisoned")
+                    .played()
+                    .iter()
+                    .map(|played| (played.name.clone(), played.volume))
+                    .collect()
+            })
+            .unwrap_or_default()
     }
 
     /// Plugins Luau carregados com sucesso nesta sessão.

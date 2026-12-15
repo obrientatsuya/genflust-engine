@@ -18,6 +18,8 @@ use crate::{
 pub fn run(root: &Path, fmt: &dyn Formatter) -> Result<i32, EngineError> {
     let mut events = EventBus::default();
     let (errors, missing) = collect_check(root, &mut events, DEFAULT_SEED)?;
+    let _ = crate::journal::record_check(root, &errors);
+    crate::telemetry::record_error(root, &errors);
     if !errors.is_empty() {
         let rows = errors
             .iter()
@@ -54,6 +56,7 @@ pub fn collect_check(
     let mut missing: Vec<String> = Vec::new();
 
     errors.extend(asset_errors(root));
+    errors.extend(vfx_errors(root));
 
     let config = EngineConfig::load(root).ok();
     if let Some(config) = &config
@@ -137,6 +140,77 @@ fn dedup_check_errors(errors: &mut Vec<EngineError>) {
 
 /// Todos os erros de arquivo em `assets/` (não para no primeiro) — R18: o
 /// diagnóstico nunca esconde problemas além do primeiro (T1).
+/// VFX: TOML inválido, dependências (audio/texture) e `juice.fx` para efeito
+/// inexistente (E160/E161) — mesma validação do editor/runtime.
+fn vfx_errors(root: &Path) -> Vec<EngineError> {
+    let config = EngineConfig::load(root).ok();
+    let features: Vec<String> = config
+        .as_ref()
+        .map(|c| c.features.clone())
+        .unwrap_or_default();
+    let (docs, mut errors) = juice::load_vfx_dir(root);
+    let assets_dir = root.join("assets");
+    for doc in docs.values() {
+        errors.extend(juice::dependency_errors(doc, &features, |name| {
+            assets_dir.join(format!("{name}.png")).is_file()
+        }));
+    }
+    if !docs.is_empty() && !features.iter().any(|f| f == "juice") {
+        errors.push(EngineError::new(
+            "E161",
+            "vfx/*.toml declarado sem a capacidade juice",
+            "adicione features = [\"juice\"] no engine.toml ou remova vfx/",
+        ));
+    }
+    if !features.iter().any(|f| f == "juice") {
+        return errors;
+    }
+    let mut files = vec![root.join("main.luau")];
+    let mut controllers = Vec::new();
+    collect_luau_files(&root.join("controllers"), &mut controllers);
+    files.extend(controllers);
+    files.sort();
+    for file in files {
+        let Ok(text) = std::fs::read_to_string(&file) else {
+            continue;
+        };
+        let rel = file
+            .strip_prefix(root)
+            .unwrap_or(&file)
+            .to_string_lossy()
+            .replace('\\', "/");
+        for (line, name) in juice::fx_references(&text) {
+            let builtin = matches!(name.as_str(), "explosion" | "hit" | "dust");
+            if !builtin && !docs.contains_key(&name) {
+                errors.push(
+                    EngineError::new(
+                        "E161",
+                        format!("juice.fx referencia efeito inexistente: {name}"),
+                        format!("crie vfx/{name}.toml ou use explosion|hit|dust"),
+                    )
+                    .at(rel.clone(), line),
+                );
+            }
+        }
+    }
+    errors
+}
+
+fn collect_luau_files(dir: &Path, out: &mut Vec<std::path::PathBuf>) {
+    let Ok(entries) = std::fs::read_dir(dir) else {
+        return;
+    };
+    let mut paths: Vec<std::path::PathBuf> = entries.flatten().map(|e| e.path()).collect();
+    paths.sort();
+    for path in paths {
+        if path.is_dir() {
+            collect_luau_files(&path, out);
+        } else if path.extension().and_then(|e| e.to_str()) == Some("luau") {
+            out.push(path);
+        }
+    }
+}
+
 fn asset_errors(root: &Path) -> Vec<EngineError> {
     let assets_dir = root.join("assets");
     if !assets_dir.is_dir() {
@@ -149,8 +223,14 @@ fn asset_errors(root: &Path) -> Vec<EngineError> {
         .and_then(|p| gfx::Palette::load(&p).ok())
         .unwrap_or_default();
     let mut registry = assets::Registry::new();
+    let mut errors = assets::orphan_sidecars(&assets_dir);
     match registry.load_dir(&assets_dir, &palette) {
-        Ok(file_errors) => file_errors,
-        Err(e) => vec![e],
+        Ok(file_errors) => errors.extend(file_errors),
+        Err(e) => errors.push(e),
     }
+    let maps_dir = root.join("maps");
+    if maps_dir.is_dir() {
+        errors.extend(registry.load_maps(&maps_dir, &palette));
+    }
+    errors
 }

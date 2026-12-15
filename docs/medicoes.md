@@ -157,3 +157,12 @@ chamada na fase 1/2 e revisitar buffers na fase 6 com o jogo de referencia.
 invalida visoes antigas. O estado das entidades continua em Rust/SoA; comandos
 voltam por buffer separado com versao/epoch.
 
+
+## Fase 6: juice/áudio, buffer e perf-budget
+
+- **Data/máquina/build:** 2026-12-14; Windows 11; debug (`target/debug/engine.exe`).
+- **Método:** `cargo xtask perf-budget --machine dev-windows` roda `engine bench --frames 300` em `examples/hello` e compara com `perf/baselines.toml`.
+- **Resultado local:** ≈4050 fps; baseline declarado 1000; piso de 95% (950) atendido. Números locais não são baseline de CI; o workflow continua manual/self-hosted.
+- **GC:** `ScriptHost::gc_step` faz passo incremental de 4 KiB por frame; a meta de pausa p99 do Luau não foi medida nesta rodada.
+- **Buffer:** `ecs::PositionBuffer` é reutilizado entre frames (teste `bridge::tests::buffer_reuses_capacity_and_mirrors_world`); `ent.pos` continua por chamada até o perfil do jogo justificar o buffer no hot path (ADR 0006/R19).
+- **Juice/áudio:** determinismo verificado por hash de 3 frames e `played_sounds`; o backend de áudio de dispositivo segue opcional.

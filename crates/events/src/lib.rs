@@ -104,6 +104,10 @@ impl EventBus {
         !self.subscribers.is_empty()
     }
 
+    pub fn subscriber_count(&self) -> usize {
+        self.subscribers.len()
+    }
+
     /// Carimba e publica; devolve a sequência do evento.
     pub fn publish(&mut self, kind: &str, origin: &str, payload: Value) -> u64 {
         let sequence = self.next_sequence;

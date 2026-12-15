@@ -20,12 +20,20 @@ use crate::project::project_path;
 /// Capacidades opcionais compiladas neste binário (features Cargo).
 #[cfg(feature = "desktop")]
 pub(crate) fn available_features() -> Vec<&'static str> {
-    vec!["window"]
+    vec![
+        "window",
+        "mcp",
+        "live",
+        "juice",
+        "audio",
+        "tilemap",
+        "animation",
+    ]
 }
 
 #[cfg(not(feature = "desktop"))]
 pub(crate) fn available_features() -> Vec<&'static str> {
-    Vec::new()
+    vec!["mcp", "live", "juice", "audio", "tilemap", "animation"]
 }
 
 /// Carrega a cena (se houver) ANTES do primeiro tick; sem cena = implícita.
@@ -53,7 +61,53 @@ pub(crate) fn load_assets(root: &Path, palette: &Palette) -> Result<Registry, En
             return Err(e);
         }
     }
+    let maps_dir = root.join("maps");
+    if maps_dir.is_dir()
+        && let Some(e) = registry.load_maps(&maps_dir, palette).into_iter().next()
+    {
+        return Err(e);
+    }
     Ok(registry)
+}
+
+/// Aplica sockets do sidecar dos assets às entidades da cena (ENG-07-09-S04):
+/// `ent.attach` e consultas de socket passam a usar os metadados validados.
+pub(crate) fn apply_asset_sockets(
+    world: &Arc<Mutex<World>>,
+    registry: &Registry,
+) -> Result<(), EngineError> {
+    let mut world = world.lock().expect("poisoned");
+    let ids = world.active();
+    for id in ids {
+        let Ok(sprite) = world.sprite(id) else {
+            continue;
+        };
+        let asset = sprite.asset.clone();
+        let Some(meta) = registry.meta(&asset) else {
+            continue;
+        };
+        for socket in &meta.sockets {
+            if world.socket(id, &socket.name).is_some() {
+                continue;
+            }
+            let fx = core::Fixed::from_f64(f64::from(socket.x)).map_err(|_| {
+                EngineError::new(
+                    "E153",
+                    format!("socket '{}' do asset '{asset}' fora de Q16.16", socket.name),
+                    "ajuste as coordenadas no editor/asset e rode engine check",
+                )
+            })?;
+            let fy = core::Fixed::from_f64(f64::from(socket.y)).map_err(|_| {
+                EngineError::new(
+                    "E153",
+                    format!("socket '{}' do asset '{asset}' fora de Q16.16", socket.name),
+                    "ajuste as coordenadas no editor/asset e rode engine check",
+                )
+            })?;
+            world.add_socket(id, &socket.name, fx, fy);
+        }
+    }
+    Ok(())
 }
 
 /// Liga input, entrega, update, systems e draw ao tick (o core não conhece

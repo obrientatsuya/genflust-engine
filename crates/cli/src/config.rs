@@ -37,6 +37,18 @@ pub struct EngineConfig {
     /// Checkpoint Git automático em engine/auto após cycle ok (opt-out).
     #[serde(default)]
     pub auto: AutoConfig,
+    /// Tarefa atual exibida por `engine status`/`resume` (opcional).
+    #[serde(default)]
+    pub task: Option<String>,
+    /// Telemetria local opt-in (`engine telemetry on|off|export`).
+    #[serde(default)]
+    pub telemetry: TelemetryConfig,
+}
+
+#[derive(Debug, Default, Deserialize)]
+pub struct TelemetryConfig {
+    #[serde(default)]
+    pub enabled: bool,
 }
 
 #[derive(Debug, Deserialize)]

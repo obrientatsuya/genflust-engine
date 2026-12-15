@@ -8,7 +8,7 @@ use core::DEFAULT_SEED;
 
 pub(crate) fn usage() {
     eprintln!(
-        "engine <run|state|log|replay|filmstrip|ascii|profile|bench|diff|check|screenshot|test|cycle|new|snapshot|api|eval|dev|rewind|playtest|why|plugin> [flags] [args]"
+        "engine <run|state|log|replay|filmstrip|ascii|profile|bench|diff|check|screenshot|test|cycle|new|snapshot|api|eval|dev|rewind|playtest|why|plugin|map|status|resume|docs|examples|search|telemetry|mcp|live|assets|art|scaffold|edit|record> [flags] [args]"
     );
 }
 
@@ -57,6 +57,16 @@ pub(crate) struct Raw {
     pub(crate) expect: Vec<String>,
     pub(crate) timeout_ms: Option<u64>,
     pub(crate) emit: Option<String>,
+    pub(crate) budget: usize,
+    pub(crate) budget_set: bool,
+    pub(crate) since: bool,
+    pub(crate) page: usize,
+    pub(crate) theme: Option<String>,
+    pub(crate) calm: bool,
+    pub(crate) template: Option<String>,
+    pub(crate) fps: u32,
+    pub(crate) scale: u32,
+    pub(crate) sound: bool,
     pub(crate) positionals: Vec<String>,
 }
 
@@ -86,6 +96,16 @@ impl Raw {
             expect: Vec::new(),
             timeout_ms: None,
             emit: None,
+            budget: 500,
+            budget_set: false,
+            since: false,
+            page: 1,
+            theme: None,
+            calm: false,
+            template: None,
+            fps: 30,
+            scale: 1,
+            sound: false,
             positionals: Vec::new(),
         }
     }
@@ -109,8 +129,50 @@ pub(crate) fn parse_flag(
     match arg.as_str() {
         "run" | "state" | "log" | "replay" | "filmstrip" | "ascii" | "profile" | "bench"
         | "diff" | "check" | "screenshot" | "test" | "cycle" | "new" | "snapshot" | "api"
-        | "eval" | "dev" | "rewind" | "playtest" | "why" | "plugin" => *command = Some(arg),
+        | "eval" | "dev" | "rewind" | "playtest" | "why" | "plugin" | "map" | "status"
+        | "resume" | "docs" | "examples" | "search" | "telemetry" | "mcp" | "live" | "assets"
+        | "art" | "scaffold" | "edit" | "record" => *command = Some(arg),
         "--window" => raw.window = true,
+        "--calm" => raw.calm = true,
+        "--sound" => raw.sound = true,
+        "--fps" => {
+            let v = next_value(args, "--fps", "1..60")?;
+            raw.fps = match v.parse::<u32>() {
+                Ok(n) if (1..=60).contains(&n) => n,
+                _ => return Err(usage_error(&format!("--fps inválido: {v} (use 1..60)"))),
+            };
+        }
+        "--scale" => {
+            let v = next_value(args, "--scale", "1..8")?;
+            raw.scale = match v.parse::<u32>() {
+                Ok(n) if (1..=8).contains(&n) => n,
+                _ => return Err(usage_error(&format!("--scale inválido: {v} (use 1..8)"))),
+            };
+        }
+        "--budget" => {
+            let v = next_value(args, "--budget", "um número de tokens")?;
+            raw.budget = match v.parse::<usize>() {
+                Ok(n) if n > 0 => n,
+                _ => return Err(usage_error(&format!("--budget inválido: {v}"))),
+            };
+            raw.budget_set = true;
+        }
+        "--since" => {
+            let v = next_value(args, "--since", "last")?;
+            if v != "last" {
+                return Err(usage_error(&format!("--since inválido: {v} (use last)")));
+            }
+            raw.since = true;
+        }
+        "--page" => {
+            let v = next_value(args, "--page", "um número de página")?;
+            raw.page = match v.parse::<usize>() {
+                Ok(n) if n > 0 => n,
+                _ => return Err(usage_error(&format!("--page inválido: {v}"))),
+            };
+        }
+        "--theme" => raw.theme = Some(next_value(args, "--theme", "um tema")?),
+        "--template" => raw.template = Some(next_value(args, "--template", "um template")?),
         "--log" => raw.log = true,
         "--record" => raw.record = true,
         "--overlay" => raw.overlay = true,

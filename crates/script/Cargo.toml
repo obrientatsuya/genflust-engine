@@ -12,4 +12,6 @@ gfx = { workspace = true }
 assets = { workspace = true }
 input = { workspace = true }
 physics = { workspace = true }
+juice = { workspace = true }
+audio = { workspace = true }
 mlua = { workspace = true }
