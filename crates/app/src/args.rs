@@ -136,6 +136,16 @@ pub fn parse(mut iter: impl Iterator<Item = String>) -> Result<cli::Cli, ExitCod
             "art requires action todo: engine art todo [name]",
         ));
     }
+    if (raw.size.is_some() || raw.import.is_some()) && cmd != "edit" {
+        return Err(usage_error(
+            "--size/--import are only valid with engine edit sprite <name>",
+        ));
+    }
+    if raw.resolution.is_some() && cmd != "new" {
+        return Err(usage_error(
+            "--resolution is only valid with engine new <name>",
+        ));
+    }
     if raw.select.is_some() && !raw.overlay {
         return Err(usage_error("--select requires --overlay"));
     }
@@ -223,6 +233,9 @@ pub fn parse(mut iter: impl Iterator<Item = String>) -> Result<cli::Cli, ExitCod
         fps: raw.fps,
         scale: raw.scale,
         sound: raw.sound,
+        size: raw.size,
+        import: raw.import,
+        resolution: raw.resolution,
         command: parsed,
     })
 }

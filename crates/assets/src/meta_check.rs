@@ -130,7 +130,7 @@ pub fn validate_meta(meta: &AssetMeta, width: u32, height: u32) -> Result<(), En
     }
     unique_names(meta.ramps.iter().map(|r| r.name.as_str()), "ramp")?;
     for ramp in &meta.ramps {
-        if ramp.name.is_empty() || ramp.colors.is_empty() || ramp.colors.iter().any(|&c| c >= 32) {
+        if ramp.name.is_empty() || ramp.colors.is_empty() || ramp.colors.contains(&255) {
             return Err(meta_err(&format!("ramp inválida: {}", ramp.name)));
         }
     }

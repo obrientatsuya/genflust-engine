@@ -225,3 +225,21 @@ Using `examples/bomberman` (copied to a scratch dir for edits):
   scene TOML is only re-read on scene actions or every ~240 ms.
 - Dev builds use `[profile.dev] opt-level = 1` and `gpui opt-level = 2` so `cargo build -p app --features editor`
   is smooth without a release build; release profile remains unchanged.
+
+## 7. Sprite workbench upgrade (2026-12-15)
+- Palette: indexed palette now expands from the 32-color PICO-8 default up to 255
+  colors (index 255 stays transparency); imports auto-add unseen opaque colors,
+  the Palette inspector edits hex/adds colors, and Save writes `palette.txt`
+  (adding `palette = "palette.txt"` to `engine.toml` when absent).
+- Resolution: `engine.toml` accepts `resolution = [w, h]` (default 320x180, E026
+  validation); framebuffer, screenshot/record, Live View stage and desktop window
+  use it. `engine new --resolution WxH` writes it.
+- New/Import panel: Name + width/height/frame steppers create blank sprites;
+  PSD (8-bit merged composite raw/RLE) or PNG files are imported by path or
+  drag-and-drop onto the window, optionally split horizontally into frames.
+  Headless CLI mirrors it: `engine edit sprite <name> --size WxH [--frames N]`
+  and `--import <file.psd|.png> [--frames N]` (editor build).
+- Animation clarity: Frames section has clickable thumbnails, add/duplicate/delete,
+  per-frame hold ticks, onion skin overlay drawn on canvas, runtime-timed
+  Play preview, and named animations with fps/loop controls. Guide and workflow
+  hint explain Draw -> Frames -> Play -> Save.

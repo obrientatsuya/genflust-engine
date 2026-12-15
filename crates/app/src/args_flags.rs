@@ -67,6 +67,9 @@ pub(crate) struct Raw {
     pub(crate) fps: u32,
     pub(crate) scale: u32,
     pub(crate) sound: bool,
+    pub(crate) size: Option<String>,
+    pub(crate) import: Option<PathBuf>,
+    pub(crate) resolution: Option<String>,
     pub(crate) positionals: Vec<String>,
 }
 
@@ -106,6 +109,9 @@ impl Raw {
             fps: 30,
             scale: 1,
             sound: false,
+            size: None,
+            import: None,
+            resolution: None,
             positionals: Vec::new(),
         }
     }
@@ -252,6 +258,17 @@ pub(crate) fn parse_flag(
                 v.parse()
                     .map_err(|_| usage_error(&format!("invalid --frame: {v}")))?,
             );
+        }
+        "--size" => raw.size = Some(next_value(args, "--size", "WxH")?),
+        "--import" => {
+            raw.import = Some(PathBuf::from(next_value(
+                args,
+                "--import",
+                "a .psd or .png file",
+            )?));
+        }
+        "--resolution" => {
+            raw.resolution = Some(next_value(args, "--resolution", "WxH")?);
         }
         "--out" => {
             raw.out = PathBuf::from(next_value(args, "--out", "a value")?);

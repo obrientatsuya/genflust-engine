@@ -18,7 +18,7 @@ pub struct LiveFrame {
     pub width: u32,
     pub height: u32,
     pub pixels: Vec<u8>,
-    pub colors: [u32; 32],
+    pub colors: Vec<u32>,
     pub overlays: Vec<LiveOverlay>,
 }
 
@@ -29,7 +29,7 @@ impl Default for LiveFrame {
             width: 320,
             height: 180,
             pixels: vec![0; 320 * 180],
-            colors: [0; 32],
+            colors: vec![0; 32],
             overlays: Vec::new(),
         }
     }

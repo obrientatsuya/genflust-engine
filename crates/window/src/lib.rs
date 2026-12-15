@@ -17,6 +17,8 @@ mod keys;
 
 #[cfg(feature = "desktop")]
 pub mod desktop;
+#[cfg(feature = "desktop")]
+mod desktop_size;
 
 /// Erro de backend de janela (E105), com correção.
 #[cfg(feature = "desktop")]
@@ -34,6 +36,10 @@ pub trait FrameSource {
     fn tick(&mut self) -> Result<(), EngineError>;
     fn present(&self, window_w: u32, window_h: u32) -> Result<Vec<u32>, EngineError>;
     fn input(&self) -> std::sync::Arc<std::sync::Mutex<InputState>>;
+    /// Framebuffer dimensions; default keeps the historical 320x180 contract.
+    fn frame_size(&self) -> (u32, u32) {
+        (api::WIDTH as u32, api::HEIGHT as u32)
+    }
     /// Encerramento opcional (ex.: finalizar captura de replay).
     fn finish(&mut self) -> Result<(), EngineError> {
         Ok(())

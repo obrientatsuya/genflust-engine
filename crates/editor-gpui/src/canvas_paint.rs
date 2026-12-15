@@ -10,7 +10,7 @@ pub(super) struct Frame<'a> {
     pub width: u32,
     pub height: u32,
     pub pixels: &'a [u8],
-    pub colors: &'a [u32; 32],
+    pub colors: &'a [u32],
     pub zoom: u32,
     pub pan_x: f64,
     pub pan_y: f64,
@@ -18,14 +18,16 @@ pub(super) struct Frame<'a> {
     pub visible: Option<(u32, u32, u32, u32)>,
     pub viewport_w: u32,
     pub viewport_h: u32,
+    /// Onion-skin neighbors: (offset, composite pixels).
+    pub onion: &'a [(i32, Vec<u8>)],
 }
 
 #[derive(Clone, Copy)]
-struct Rect {
-    x: f64,
-    y: f64,
-    w: f64,
-    h: f64,
+pub(super) struct Rect {
+    pub(super) x: f64,
+    pub(super) y: f64,
+    pub(super) w: f64,
+    pub(super) h: f64,
 }
 
 pub(super) fn paint(window: &mut Window, bounds: Bounds<gpui::Pixels>, frame: &Frame<'_>) {
@@ -69,6 +71,35 @@ pub(super) fn paint(window: &mut Window, bounds: Bounds<gpui::Pixels>, frame: &F
             };
             paint_rect(window, origin, vp, rect, color);
             x = end;
+        }
+    }
+    if !frame.onion.is_empty() {
+        for (offset, pixels) in frame.onion {
+            let tint = if *offset < 0 { 0x8C8882 } else { 0x5E7F95 };
+            for y in y0..y1 {
+                let mut x = x0;
+                while x < x1 {
+                    let idx = pixel(pixels, frame.width, x, y);
+                    let base_idx = pixel(frame.pixels, frame.width, x, y);
+                    let mut end = x + 1;
+                    while end < x1
+                        && pixel(pixels, frame.width, end, y) == idx
+                        && pixel(frame.pixels, frame.width, end, y) == base_idx
+                    {
+                        end += 1;
+                    }
+                    if idx != api::TRANSPARENT as usize && base_idx == api::TRANSPARENT as usize {
+                        let rect = Rect {
+                            x: frame.pan_x + f64::from(x) * z,
+                            y: frame.pan_y + f64::from(y) * z,
+                            w: f64::from(end - x) * z,
+                            h: z,
+                        };
+                        paint_rect(window, origin, vp, rect, tint);
+                    }
+                    x = end;
+                }
+            }
         }
     }
     if frame.grid && frame.zoom >= 4 {
@@ -126,61 +157,11 @@ pub(super) fn paint(window: &mut Window, bounds: Bounds<gpui::Pixels>, frame: &F
     }
 }
 
-/// Paint a 1x indexed preview with one quad per horizontal colour run.
-pub(super) fn paint_preview(
-    window: &mut Window,
-    bounds: Bounds<gpui::Pixels>,
-    width: u32,
-    height: u32,
-    pixels: &[u8],
-    colors: &[u32; 32],
-    background: u32,
-) {
-    let origin = (
-        f64::from(f32::from(bounds.origin.x)),
-        f64::from(f32::from(bounds.origin.y)),
-    );
-    let vw = f64::from(width.max(1));
-    let vh = f64::from(height.max(1));
-    let vp = (vw, vh);
-    paint_rect(
-        window,
-        origin,
-        vp,
-        Rect {
-            x: 0.0,
-            y: 0.0,
-            w: vw,
-            h: vh,
-        },
-        background,
-    );
-    for y in 0..height {
-        let mut x = 0;
-        while x < width {
-            let index = pixel(pixels, width, x, y);
-            let mut end = x + 1;
-            while end < width && pixel(pixels, width, end, y) == index {
-                end += 1;
-            }
-            let color = colors.get(index).copied().unwrap_or(background);
-            let rect = Rect {
-                x: f64::from(x),
-                y: f64::from(y),
-                w: f64::from(end - x),
-                h: 1.0,
-            };
-            paint_rect(window, origin, vp, rect, color);
-            x = end;
-        }
-    }
-}
-
-fn pixel(pixels: &[u8], width: u32, x: u32, y: u32) -> usize {
+pub(super) fn pixel(pixels: &[u8], width: u32, x: u32, y: u32) -> usize {
     pixels.get((y * width + x) as usize).copied().unwrap_or(0) as usize
 }
 
-fn paint_rect(
+pub(super) fn paint_rect(
     window: &mut Window,
     origin: (f64, f64),
     viewport: (f64, f64),

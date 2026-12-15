@@ -1,5 +1,5 @@
-//! Paleta, ramps e remapeamento (ENG-07-08): mudar cor de entrada é distinto
-//! de remapear índices de pixels; toda mudança registra escopo e é reversível.
+//! Palette edits, ramps and remapping. Changing a color definition is
+//! distinct from remapping pixel indices; every change is undoable.
 use api::EngineError;
 use assets::Ramp;
 use gfx::{Palette, Rgba};
@@ -21,12 +21,12 @@ fn pal_err(msg: impl Into<String>, fix: &str) -> EngineError {
 }
 
 impl EditSession {
-    /// Muda a definição de uma entrada de cor; índices de pixels não mudam.
+    /// Change one palette entry; pixel indices are preserved.
     pub fn edit_color(&mut self, index: usize, color: Rgba) -> Result<ChangeScope, EngineError> {
-        if index >= 32 {
+        if index >= self.doc.palette.len() {
             return Err(pal_err(
                 format!("invalid palette index: {index}"),
-                "use 0..31; no entry exists outside the palette",
+                "use an index inside the current palette",
             ));
         }
         let changed = self.doc.palette.colors[index] != color;
@@ -47,10 +47,35 @@ impl EditSession {
         Ok(scope)
     }
 
-    /// Troca a paleta inteira (definições de cor): conserva todos os índices.
+    /// Append a new color slot (up to 255 total) and return its index.
+    pub fn add_color(&mut self, color: Rgba) -> Result<u8, EngineError> {
+        if let Some(existing) = self.doc.palette.exact_index(color) {
+            return Ok(existing);
+        }
+        let mut palette = self.doc.palette.clone();
+        let index = palette.add_color(color)?;
+        self.edit("add palette colour", move |s| {
+            s.doc.palette = palette;
+            Ok(())
+        })?;
+        self.palette_dirty = true;
+        let scope = ChangeScope {
+            kind: "palette_add",
+            colors_changed: 1,
+            pixels_changed: 0,
+            frames_affected: 0,
+            layers_affected: 0,
+            dropped: Vec::new(),
+        };
+        self.last_scope = Some(scope);
+        Ok(index)
+    }
+
+    /// Replace the whole palette definitions (keeps every pixel index).
     pub fn swap_palette(&mut self, palette: Palette) -> Result<ChangeScope, EngineError> {
-        let changed = (0..32)
-            .filter(|&i| self.doc.palette.colors[i] != palette.colors[i])
+        let len = self.doc.palette.len().max(palette.len());
+        let changed = (0..len)
+            .filter(|&i| self.doc.palette.colors.get(i) != palette.colors.get(i))
             .count();
         if changed == 0 {
             return Ok(ChangeScope {
@@ -61,6 +86,19 @@ impl EditSession {
                 layers_affected: 0,
                 dropped: Vec::new(),
             });
+        }
+        if self.doc.palette.len() > palette.len()
+            && self
+                .frames
+                .iter()
+                .flatten()
+                .flatten()
+                .any(|&p| p != api::TRANSPARENT && p as usize >= palette.len())
+        {
+            return Err(pal_err(
+                "swap palette would drop indices still used by pixels",
+                "remap pixels first or keep at least the used palette entries",
+            ));
         }
         self.edit("swap palette", move |s| {
             s.doc.palette = palette;
@@ -92,7 +130,7 @@ impl EditSession {
                 "choose another name or edit the existing ramp",
             ));
         }
-        validate_ramp_colors(&colors)?;
+        validate_ramp_colors(&colors, self.doc.palette.len())?;
         let owned = name.to_string();
         self.edit("add ramp", move |s| {
             s.doc.meta.ramps.push(Ramp {
@@ -104,7 +142,7 @@ impl EditSession {
     }
 
     pub fn set_ramp_colors(&mut self, name: &str, colors: Vec<u8>) -> Result<(), EngineError> {
-        validate_ramp_colors(&colors)?;
+        validate_ramp_colors(&colors, self.doc.palette.len())?;
         let index = self
             .doc
             .meta
@@ -133,17 +171,17 @@ impl EditSession {
     }
 }
 
-fn validate_ramp_colors(colors: &[u8]) -> Result<(), EngineError> {
-    if colors.is_empty() || colors.iter().any(|&c| c >= 32) {
+fn validate_ramp_colors(colors: &[u8], palette_len: usize) -> Result<(), EngineError> {
+    if colors.is_empty() || colors.iter().any(|&c| c as usize >= palette_len) {
         return Err(pal_err(
-            "ramp needs colours 0..31 and cannot be empty",
-            "use existing palette indices (0..31)",
+            "ramp needs colours inside the current palette and cannot be empty",
+            "use existing palette indices",
         ));
     }
     Ok(())
 }
 
-/// Serializa a paleta no mesmo formato textual aceito por `Palette::load`.
+/// Serialize the palette in the same text format accepted by `Palette::load`.
 pub fn render_palette(palette: &Palette) -> String {
     let mut out = String::new();
     for (index, color) in palette.colors.iter().enumerate() {

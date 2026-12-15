@@ -10,7 +10,9 @@ use serde::Deserialize;
 #[derive(Debug, Default, Deserialize)]
 pub struct EngineConfig {
     pub name: String,
-    /// Paleta de 32 cores em texto (`i hex` por linha). Opcional.
+    /// Internal render resolution `[width, height]` (default 320x180).
+    pub resolution: Option<[u32; 2]>,
+    /// Paleta em texto (`i hex` por linha, 32..255 cores). Opcional.
     pub palette: Option<String>,
     /// Cena TOML (`schema = 1`). Sem cena = cena implícita (só main.luau).
     pub scene: Option<String>,
@@ -213,8 +215,32 @@ impl EngineConfig {
             ));
         }
         validate_input(&cfg.input)?;
+        validate_resolution(cfg.resolution)?;
         Ok(cfg)
     }
+
+    /// Project framebuffer size (default 320x180).
+    pub fn resolution(&self) -> (u32, u32) {
+        validate_resolution(self.resolution).unwrap_or((api::WIDTH as u32, api::HEIGHT as u32))
+    }
+}
+
+/// Validates `resolution = [width, height]` (8..=4096, max 4M pixels).
+pub fn validate_resolution(resolution: Option<[u32; 2]>) -> Result<(u32, u32), EngineError> {
+    let [width, height] = resolution.unwrap_or([api::WIDTH as u32, api::HEIGHT as u32]);
+    let pixels = u64::from(width) * u64::from(height);
+    if !(8..=4096).contains(&width)
+        || !(8..=4096).contains(&height)
+        || !(1..=4_000_000).contains(&pixels)
+    {
+        return Err(EngineError::new(
+            "E026",
+            format!("invalid resolution {width}x{height} (use 8..4096 and <= 4M pixels)"),
+            "set resolution = [width, height] in engine.toml, e.g. resolution = [480, 270]",
+        )
+        .at("engine.toml", 0));
+    }
+    Ok((width, height))
 }
 
 /// Ações de input: nome `lower_snake_case` e ao menos uma tecla não vazia.

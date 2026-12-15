@@ -1603,6 +1603,7 @@ dependencies = [
  "ecs",
  "gfx",
  "juice",
+ "png 0.18.1",
  "toml 0.9.12+spec-1.1.0",
 ]
 

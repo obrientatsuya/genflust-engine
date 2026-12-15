@@ -69,7 +69,14 @@ impl Project {
             if let Some(overlay) = self.overlay {
                 let world = self.world.lock().expect("poisoned");
                 let mut commands = self.commands.lock().expect("poisoned");
-                crate::overlay::append(&mut commands, &world, self.clock.frame, overlay);
+                crate::overlay::append(
+                    &mut commands,
+                    &world,
+                    self.clock.frame,
+                    self.framebuffer.width as i32,
+                    self.framebuffer.height as i32,
+                    overlay,
+                );
             }
             if let Some(juice) = self.juice.as_ref() {
                 let mut commands = self.commands.lock().expect("poisoned");

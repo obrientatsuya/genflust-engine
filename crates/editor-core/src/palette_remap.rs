@@ -1,5 +1,5 @@
-//! Remapeamento de índices da paleta (ENG-07-08-S03/S04): distinto de
-//! mudar a definição de uma cor; redução exige política explícita.
+//! Palette index remapping: distinct from color edits; reduction needs an
+//! explicit policy for used indices without a mapping (E158).
 use api::{EngineError, TRANSPARENT};
 
 use crate::palette_ops::ChangeScope;
@@ -7,9 +7,9 @@ use crate::session::EditSession;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum RemapPolicy {
-    /// Falha (E158) se algum índice usado ficar sem correspondência.
+    /// Fail (E158) when a used index has no mapping.
     Fail,
-    /// Política explícita: índices sem correspondência viram transparência.
+    /// Explicit policy: unmapped indices become transparency.
     DropMissingToTransparent,
 }
 
@@ -18,12 +18,13 @@ fn pal_err(msg: impl Into<String>, fix: &str) -> EngineError {
 }
 
 impl EditSession {
-    /// Remapeia um índice de pixel para outro (não altera definições de cor).
+    /// Remap one pixel index to another (does not change definitions).
     pub fn remap_color(&mut self, from: u8, to: u8) -> Result<ChangeScope, EngineError> {
-        if from >= 32 || (to >= 32 && to != TRANSPARENT) {
+        let len = self.doc.palette.len();
+        if from as usize >= len || (to as usize >= len && to != TRANSPARENT) {
             return Err(pal_err(
                 format!("invalid remap: {from} -> {to}"),
-                "use indices 0..31 (or transparent as destination)",
+                "use indices inside the current palette (or transparent as destination)",
             ));
         }
         let mut pixels_changed = 0usize;
@@ -63,8 +64,7 @@ impl EditSession {
         Ok(scope)
     }
 
-    /// Usa `map[old]` para remapear todos os índices; índices usados sem
-    /// correspondência são diagnosticados (não há perda silenciosa).
+    /// Remap using `map[old]`; used indices without mapping are diagnosed.
     pub fn remap_indices(&mut self, map: [Option<u8>; 32]) -> Result<ChangeScope, EngineError> {
         self.remap_indices_with_policy(map, RemapPolicy::Fail)
     }
@@ -74,29 +74,31 @@ impl EditSession {
         map: [Option<u8>; 32],
         policy: RemapPolicy,
     ) -> Result<ChangeScope, EngineError> {
+        let palette_len = self.doc.palette.len();
         for (old, slot) in map.iter().enumerate() {
             if let Some(&new) = slot.as_ref()
-                && new >= 32
+                && (new as usize) >= palette_len
             {
                 return Err(pal_err(
                     format!("remap table points index {old} to {new} outside palette"),
-                    "destinos devem ser 0..31",
+                    "destinations must be valid palette indices",
                 ));
             }
         }
-        let mut used = [0usize; 32];
+        let mut used = vec![0usize; palette_len];
         for frame in &self.frames {
             for layer in frame {
                 for &p in layer {
-                    if p < 32 {
+                    if p != TRANSPARENT && (p as usize) < palette_len {
                         used[p as usize] += 1;
                     }
                 }
             }
         }
-        let missing: Vec<(u8, usize)> = (0..32u8)
-            .filter(|&i| used[i as usize] > 0 && map[i as usize].is_none())
-            .map(|i| (i, used[i as usize]))
+        let mapped = |old: usize| -> Option<u8> { if old < 32 { map[old] } else { None } };
+        let missing: Vec<(u8, usize)> = (0..palette_len)
+            .filter(|&i| used[i] > 0 && mapped(i).is_none())
+            .map(|i| (i as u8, used[i]))
             .collect();
         if !missing.is_empty() && policy == RemapPolicy::Fail {
             let list = missing
@@ -116,10 +118,10 @@ impl EditSession {
         for (fi, frame) in self.frames.iter().enumerate() {
             for (li, layer) in frame.iter().enumerate() {
                 for &p in layer {
-                    if p >= 32 {
+                    if p == TRANSPARENT || (p as usize) >= palette_len {
                         continue;
                     }
-                    if map[p as usize] != Some(p) {
+                    if mapped(p as usize) != Some(p) {
                         pixels_changed += 1;
                         frames_set.insert(fi);
                         layers_set.insert(li);
@@ -133,13 +135,15 @@ impl EditSession {
             Vec::new()
         };
         self.edit("remap palette", move |s| {
+            let len = s.doc.palette.len();
             for frame in &mut s.frames {
                 for layer in frame {
                     for p in layer.iter_mut() {
-                        if *p >= 32 {
+                        if *p == TRANSPARENT || (*p as usize) >= len {
                             continue;
                         }
-                        *p = match map[*p as usize] {
+                        let old = *p as usize;
+                        *p = match if old < 32 { map[old] } else { None } {
                             Some(new) => new,
                             None => TRANSPARENT,
                         };

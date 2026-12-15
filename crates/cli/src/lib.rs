@@ -6,7 +6,7 @@ mod config;
 pub mod tables;
 
 pub use command::{Cli, Command};
-pub use config::EngineConfig;
+pub use config::{EngineConfig, validate_resolution};
 
 use api::{EngineError, Formatter, Value};
 

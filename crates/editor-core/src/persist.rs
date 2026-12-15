@@ -33,6 +33,7 @@ impl EditSession {
         self.validate_metadata()?;
         validate_frames(self)?;
         let palette_path = self.palette_destination()?;
+        let auto_palette = self.palette_dirty;
         check_conflict(self, policy)?;
 
         let frames = self.frames.len();
@@ -82,8 +83,8 @@ impl EditSession {
             sidecar.as_bytes(),
             false,
         )?;
-        if let Some(path) = palette_path {
-            write_atomic(&path, render_palette(&self.doc.palette).as_bytes())?;
+        if auto_palette {
+            write_atomic(&palette_path, render_palette(&self.doc.palette).as_bytes())?;
         }
         self.doc.meta = meta;
         self.doc.revision = revision_of(&self.doc.png_path, &self.doc.sidecar_path)?;
@@ -100,31 +101,51 @@ impl EditSession {
         Ok(())
     }
 
-    fn palette_destination(&self) -> Result<Option<PathBuf>, EngineError> {
+    fn palette_destination(&self) -> Result<PathBuf, EngineError> {
         if !self.palette_dirty {
-            return Ok(None);
+            return Ok(PathBuf::new());
         }
         let config = EngineConfig::load(&self.root)?;
-        let Some(rel) = config.palette else {
-            return Err(EngineError::new(
-                "E159",
-                "palette changed without a configured palette file",
-                "set palette = \"palette.txt\" in engine.toml before saving the palette",
-            ));
-        };
-        let path = Path::new(&rel);
-        if path.is_absolute()
-            || path
-                .components()
-                .any(|c| matches!(c, std::path::Component::ParentDir))
-        {
-            return Err(EngineError::new(
-                "E023",
-                format!("palette outside project: {rel}"),
-                "use a relative path inside the project in engine.toml palette",
-            ));
+        if let Some(rel) = config.palette {
+            let path = Path::new(&rel);
+            if path.is_absolute()
+                || path
+                    .components()
+                    .any(|c| matches!(c, std::path::Component::ParentDir))
+            {
+                return Err(EngineError::new(
+                    "E023",
+                    format!("palette outside project: {rel}"),
+                    "use a relative path inside project in engine.toml palette",
+                ));
+            }
+            return Ok(self.root.join(path));
         }
-        Ok(Some(self.root.join(path)))
+        // No palette file configured yet: enable palette.txt automatically so
+        // the editor remains usable without hand-editing engine.toml.
+        let engine_path = self.root.join("engine.toml");
+        let text = std::fs::read_to_string(&engine_path).map_err(|e| {
+            EngineError::new(
+                "E101",
+                format!("could not read engine.toml: {e}"),
+                "run from a project root with engine.toml",
+            )
+        })?;
+        if !text
+            .lines()
+            .any(|line| line.trim_start().starts_with("palette"))
+        {
+            let mut lines: Vec<&str> = text.lines().collect();
+            let insert_at = lines
+                .iter()
+                .position(|line| line.trim_start().starts_with('['))
+                .unwrap_or(lines.len());
+            lines.insert(insert_at, "palette = \"palette.txt\"");
+            let mut next = lines.join("\n");
+            next.push('\n');
+            write_atomic(&engine_path, next.as_bytes())?;
+        }
+        Ok(self.root.join("palette.txt"))
     }
 }
 
@@ -190,11 +211,15 @@ fn validate_frames(session: &EditSession) -> Result<(), EngineError> {
                     "reopen the document before saving",
                 ));
             }
-            if layer.iter().any(|&p| p >= 32 && p != api::TRANSPARENT) {
+            let palette_len = session.doc.palette.len();
+            if layer
+                .iter()
+                .any(|&p| p != api::TRANSPARENT && p as usize >= palette_len)
+            {
                 return Err(EngineError::new(
                     "E153",
                     format!("invalid pixel index in frame {fi}, layer {li}"),
-                    "pixels must be indices 0..31 or transparent",
+                    "pixels must be valid palette indices or transparent",
                 ));
             }
         }

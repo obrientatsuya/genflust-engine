@@ -52,7 +52,7 @@ pub struct Clipboard {
 
 impl Clipboard {
     pub fn palette_hash(palette: &gfx::Palette) -> u64 {
-        let mut bytes = Vec::with_capacity(32 * 3);
+        let mut bytes = Vec::with_capacity(palette.colors.len() * 3);
         for color in &palette.colors {
             bytes.extend_from_slice(&[color.r, color.g, color.b]);
         }

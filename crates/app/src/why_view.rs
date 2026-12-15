@@ -25,11 +25,12 @@ pub(crate) fn invisible(project: &Project, token: &str) -> Result<Vec<Cause>, ap
         let (x, y) = world.pos(entity).expect("checked");
         let x = x.to_f64();
         let y = y.to_f64();
-        if x < 0.0 || y < 0.0 || x >= 320.0 || y >= 180.0 {
+        let (width, height) = project.resolution();
+        if x < 0.0 || y < 0.0 || x >= width as f64 || y >= height as f64 {
             causes.push(Cause::new(
-                "posição fora da tela 320x180",
+                format!("posição fora da tela {width}x{height}"),
                 format!("pos = ({x:.1}, {y:.1})"),
-                "ajuste transform/câmera para dentro de 0..320 × 0..180",
+                format!("ajuste transform/câmera para dentro de 0..{width} × 0..{height}"),
             ));
         }
     }

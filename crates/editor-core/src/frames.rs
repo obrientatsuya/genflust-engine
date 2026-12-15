@@ -161,6 +161,11 @@ impl EditSession {
         })
     }
 
+    /// Effective hold duration for a frame (explicit ticks or fps fallback).
+    pub fn frame_duration(&self, frame: usize) -> u32 {
+        assets::frame_ticks(&self.doc.meta, self.doc.meta.fps.max(1), frame as u32)
+    }
+
     pub fn set_frame_duration(&mut self, frame: usize, ticks: u32) -> Result<(), EngineError> {
         if frame >= self.frames.len() {
             return Err(idx_err(

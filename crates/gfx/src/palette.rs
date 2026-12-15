@@ -1,11 +1,12 @@
-//! Paleta fixa de 32 cores (ENGINE_VISION2 §2.2). Padrão: PICO-8; um arquivo
-//! de texto pode sobrescrever (`i hex` por linha, índice 0..31).
-
+//! Palette indexed by `u8` (default 32 colors, expandable to 255). Index 255
+//! is reserved for editor transparency, so palette indices are 0..=254.
 use std::path::Path;
 
 use api::EngineError;
 
-/// Cor RGBA final (a conversão índice → RGBA acontece só na saída, §3.6-D).
+/// Maximum palette entries (index 255 is the transparent sentinel).
+pub const MAX_PALETTE_COLORS: usize = 255;
+
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct Rgba {
     pub r: u8,
@@ -20,7 +21,7 @@ impl Rgba {
     }
 }
 
-/// Paleta padrão PICO-8 (32 cores).
+/// Default PICO-8 palette (32 colors).
 pub const PALETTE_PICO8: [Rgba; 32] = [
     Rgba::rgb(0x00, 0x00, 0x00),
     Rgba::rgb(0x1D, 0x2B, 0x53),
@@ -56,33 +57,32 @@ pub const PALETTE_PICO8: [Rgba; 32] = [
     Rgba::rgb(0xFF, 0x9D, 0x81),
 ];
 
-/// Paleta do projeto: 32 cores fixas, sobrescrevíveis por arquivo de texto.
+/// Project palette: starts with the 32 PICO-8 colors; a text file `i hex`
+/// may override entries and append indices up to 254.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Palette {
-    pub colors: [Rgba; 32],
+    pub colors: Vec<Rgba>,
 }
 
 impl Default for Palette {
     fn default() -> Self {
         Self {
-            colors: PALETTE_PICO8,
+            colors: PALETTE_PICO8.to_vec(),
         }
     }
 }
 
 impl Palette {
-    /// Carrega `i hex` (i = 0..31, hex = `rrggbb`) de um arquivo de texto.
-    /// Linhas em branco e comentários `#` são ignorados; cores faltantes
-    /// mantêm a paleta padrão.
+    /// Load `i rrggbb` lines; missing slots keep their PICO-8 default.
     pub fn load(path: &Path) -> Result<Self, EngineError> {
         let text = std::fs::read_to_string(path).map_err(|e| {
             EngineError::new(
                 "E101",
-                format!("não consegui ler a paleta {}: {e}", path.display()),
-                "verifique o caminho em engine.toml (palette = ...)",
+                format!("could not read palette {}: {e}", path.display()),
+                "check engine.toml palette = ... path",
             )
         })?;
-        let mut colors = PALETTE_PICO8;
+        let mut colors = PALETTE_PICO8.to_vec();
         for (n, line) in text.lines().enumerate() {
             let line = line.trim();
             if line.is_empty() || line.starts_with('#') {
@@ -91,43 +91,89 @@ impl Palette {
             let (idx, hex) = line.split_once(char::is_whitespace).ok_or_else(|| {
                 EngineError::new(
                     "E102",
-                    format!("paleta linha {}: esperado `i hex`", n + 1),
-                    "ex.: `7 fff1e8` (índice 0..31, cor rrggbb)",
+                    format!("palette line {}: expected `i hex`", n + 1),
+                    "e.g. `7 fff1e8` (index 0..254, color rrggbb)",
                 )
             })?;
             let idx: usize = idx.trim().parse().map_err(|_| {
                 EngineError::new(
                     "E102",
-                    format!("paleta linha {}: índice inválido `{idx}`", n + 1),
-                    "índice deve ser 0..31",
+                    format!("palette line {}: invalid index `{idx}`", n + 1),
+                    "index must be 0..254 (255 is transparency)",
                 )
             })?;
-            if idx >= 32 {
+            if idx >= MAX_PALETTE_COLORS {
                 return Err(EngineError::new(
                     "E102",
-                    format!("paleta linha {}: índice {idx} fora de 0..31", n + 1),
-                    "índice deve ser 0..31",
+                    format!(
+                        "palette line {}: index {idx} outside 0..{}",
+                        n + 1,
+                        MAX_PALETTE_COLORS - 1
+                    ),
+                    "index must be 0..254 (255 is transparency)",
                 ));
             }
             let hex = hex.trim();
             if hex.len() != 6 || !hex.bytes().all(|b| b.is_ascii_hexdigit()) {
                 return Err(EngineError::new(
                     "E102",
-                    format!("paleta linha {}: cor `{hex}` inválida", n + 1),
-                    "formato rrggbb, ex.: `ff004d`",
+                    format!("palette line {}: invalid color `{hex}`", n + 1),
+                    "format rrggbb, e.g. `ff004d`",
                 ));
             }
             let v = |i: usize| u8::from_str_radix(&hex[i..i + 2], 16).unwrap_or(0);
+            if idx >= colors.len() {
+                colors.resize_with(idx + 1, || PALETTE_PICO8[idx % PALETTE_PICO8.len()]);
+            }
             colors[idx] = Rgba::rgb(v(0), v(2), v(4));
         }
         Ok(Self { colors })
     }
 
-    pub fn rgba(&self, index: u8) -> Rgba {
-        self.colors[index.min(31) as usize]
+    pub fn len(&self) -> usize {
+        self.colors.len()
     }
 
-    /// Índice de paleta mais próximo de uma cor RGBA (para carregar PNGs).
+    pub fn is_empty(&self) -> bool {
+        self.colors.is_empty()
+    }
+
+    pub fn rgba(&self, index: u8) -> Rgba {
+        self.colors
+            .get(index as usize)
+            .or_else(|| self.colors.last())
+            .copied()
+            .unwrap_or(Rgba::rgb(0, 0, 0))
+    }
+
+    /// Exact palette index for a color, if present.
+    pub fn exact_index(&self, c: Rgba) -> Option<u8> {
+        self.colors
+            .iter()
+            .position(|p| p.r == c.r && p.g == c.g && p.b == c.b)
+            .map(|i| i as u8)
+    }
+
+    /// Append a new color slot (or return the existing slot with that RGB).
+    pub fn add_color(&mut self, color: Rgba) -> Result<u8, EngineError> {
+        if let Some(index) = self.exact_index(color) {
+            return Ok(index);
+        }
+        if self.colors.len() >= MAX_PALETTE_COLORS {
+            return Err(EngineError::new(
+                "E102",
+                format!(
+                    "palette full: {} colors (max {MAX_PALETTE_COLORS})",
+                    self.colors.len()
+                ),
+                "reuse an existing color or reduce palette entries to 255",
+            ));
+        }
+        self.colors.push(color);
+        Ok((self.colors.len() - 1) as u8)
+    }
+
+    /// Nearest palette index for a source image color (Euclidean RGB).
     pub fn nearest(&self, c: Rgba) -> u8 {
         let mut best = 0u8;
         let mut best_d = i64::MAX;
@@ -142,5 +188,54 @@ impl Palette {
             }
         }
         best
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn tmp(name: &str) -> std::path::PathBuf {
+        std::env::temp_dir().join(format!(
+            "genflust-palette-{}-{name}-{}",
+            std::process::id(),
+            std::time::SystemTime::now()
+                .duration_since(std::time::UNIX_EPOCH)
+                .unwrap()
+                .as_nanos()
+        ))
+    }
+
+    #[test]
+    fn loads_more_than_32_colors_and_rejects_255() {
+        let dir = tmp("more");
+        std::fs::create_dir_all(&dir).unwrap();
+        let path = dir.join("p.txt");
+        let mut text = String::new();
+        for i in 0..40 {
+            text.push_str(&format!("{i} {:02x}{:02x}{:02x}\n", i, i + 1, i + 2));
+        }
+        std::fs::write(&path, &text).unwrap();
+        let palette = Palette::load(&path).unwrap();
+        assert_eq!(palette.len(), 40);
+        assert_eq!(palette.colors[35], Rgba::rgb(35, 36, 37));
+        assert_eq!(palette.rgba(39).b, 41);
+        assert_eq!(palette.nearest(Rgba::rgb(35, 36, 37)), 35);
+        std::fs::write(&path, "255 000000\n").unwrap();
+        assert_eq!(Palette::load(&path).unwrap_err().code, "E102");
+        std::fs::remove_dir_all(&dir).ok();
+    }
+
+    #[test]
+    fn add_color_extends_and_deduplicates() {
+        let mut palette = Palette::default();
+        let idx = palette.add_color(Rgba::rgb(1, 2, 3)).unwrap();
+        assert_eq!(idx, 32);
+        assert_eq!(palette.len(), 33);
+        assert_eq!(palette.add_color(Rgba::rgb(1, 2, 3)).unwrap(), idx);
+        while palette.len() < MAX_PALETTE_COLORS {
+            palette.colors.push(Rgba::rgb(9, 9, 9));
+        }
+        assert!(palette.add_color(Rgba::rgb(7, 7, 7)).is_err());
     }
 }

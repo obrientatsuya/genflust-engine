@@ -1,76 +1,22 @@
 //! Operações de estado da sessão (ferramenta, seleção ativa, camadas).
 use std::path::Path;
 
-use crate::document::{SpriteDocument, project_palette, validate_project, validate_sprite_name};
-use crate::history::History;
-use crate::pixels::Symmetry;
+use crate::document::SpriteDocument;
 use crate::selection::Selection;
-use crate::session::{EditSession, OnionSkin, Tool};
+use crate::session::{EditSession, Tool};
 use api::{EngineError, TRANSPARENT};
-use assets::{AssetMeta, Layer, valid_name};
+use assets::{Layer, valid_name};
 use gfx::Palette;
 
 impl EditSession {
-    /// Cria um sprite em branco em memória; o PNG só existe após `save`,
-    /// substituindo o placeholder do runtime pelo mesmo nome (ENG-07-11-S04).
+    /// Create a blank sprite (1 frame); the PNG is created by `save`.
     pub fn create_blank(
         root: &Path,
         name: &str,
         width: u32,
         height: u32,
     ) -> Result<Self, EngineError> {
-        validate_project(root)?;
-        validate_sprite_name(name)?;
-        if width == 0 || height == 0 || width > 4096 || height > 4096 {
-            return Err(EngineError::new(
-                "E153",
-                format!("invalid sprite size: {width}x{height}"),
-                "use dimensions between 1 and 4096",
-            ));
-        }
-        let palette = project_palette(root)?;
-        let len = (width as usize) * (height as usize);
-        let png_path = root.join("assets").join(format!("{name}.png"));
-        let sidecar_path = png_path.with_extension("toml");
-        let doc = SpriteDocument {
-            name: name.to_string(),
-            png_path,
-            sidecar_path,
-            width,
-            height,
-            pixels: vec![TRANSPARENT; len],
-            meta: AssetMeta {
-                frames: 1,
-                fps: 8,
-                ..AssetMeta::default()
-            },
-            palette,
-            revision: String::new(),
-        };
-        let layer = Layer {
-            name: "base".into(),
-            visible: true,
-        };
-        Ok(Self {
-            root: root.to_path_buf(),
-            doc,
-            layers: vec![layer],
-            frames: vec![vec![vec![TRANSPARENT; len]]],
-            active_frame: 0,
-            active_layer: 0,
-            selection: None,
-            tool: Tool::Pencil,
-            color: 1,
-            symmetry: Symmetry::default(),
-            history: History::new(),
-            clipboard: None,
-            onion: OnionSkin::default(),
-            move_fill: TRANSPARENT,
-            warnings: Vec::new(),
-            palette_dirty: false,
-            last_scope: None,
-            pending: None,
-        })
+        Self::create_blank_frames(root, name, width, height, 1)
     }
 
     pub fn set_tool(&mut self, tool: Tool) {
@@ -79,11 +25,14 @@ impl EditSession {
     }
 
     pub fn set_color(&mut self, index: u8) -> Result<(), EngineError> {
-        if index >= 32 {
+        if index as usize >= self.doc.palette.len() {
             return Err(EngineError::new(
                 "E153",
-                format!("colour {index} outside project palette (0..31)"),
-                "use an existing index in 0..31 or edit the palette explicitly",
+                format!(
+                    "colour {index} outside project palette (0..{})",
+                    self.doc.palette.len().saturating_sub(1)
+                ),
+                "use an existing palette index or add a color explicitly",
             ));
         }
         self.color = index;

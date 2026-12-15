@@ -65,6 +65,11 @@ pub struct Cli {
     pub fps: u32,
     pub scale: u32,
     pub sound: bool,
+    /// engine edit sprite <name> --size WxH / --import file.psd.
+    pub size: Option<String>,
+    pub import: Option<PathBuf>,
+    /// engine new <name> --resolution WxH.
+    pub resolution: Option<String>,
     pub command: Command,
 }
 

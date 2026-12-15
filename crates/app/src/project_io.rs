@@ -1,6 +1,9 @@
 //! Adaptadores de saida do `Project` (janela) separados do loop.
 
+use std::sync::{Arc, Mutex};
+
 use api::EngineError;
+use input::InputState;
 
 use crate::Project;
 
@@ -21,5 +24,27 @@ impl Project {
             window_h,
             viewport,
         )
+    }
+}
+
+impl window::FrameSource for Project {
+    fn tick(&mut self) -> Result<(), EngineError> {
+        self.run_frames(1)
+    }
+
+    fn frame_size(&self) -> (u32, u32) {
+        self.resolution()
+    }
+
+    fn present(&self, window_w: u32, window_h: u32) -> Result<Vec<u32>, EngineError> {
+        self.window_buffer(window_w, window_h)
+    }
+
+    fn input(&self) -> Arc<Mutex<InputState>> {
+        self.input.clone()
+    }
+
+    fn finish(&mut self) -> Result<(), EngineError> {
+        self.finish_recording()
     }
 }

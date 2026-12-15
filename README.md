@@ -11,7 +11,7 @@
 | Pilar | Decisão |
 |---|---|
 | Eficiência | Renderer por software em framebuffer low-res, command buffer, FFI em batch, binário <5MB |
-| Minimalismo | API de ~60 funções, resolução e paleta fixas, projeto = pasta pequena |
+| Minimalismo | API de ~60 funções, projeto = pasta pequena; resolução e paleta com padrões 320x180 / 32 cores configuráveis |
 | Clareza visual | Pixel-perfect, paleta limitada, debug overlay, filmstrip |
 | CLI | Toda funcionalidade é um comando. GUI e MCP são wrappers |
 | Luau + Rust | Rust executa, Luau decide. Luau pelo typecheck estático e sandbox |
@@ -83,8 +83,8 @@ A seção 13 registra a análise da integração: ideias aproveitadas, alternati
 - Cargo: `lto="fat"`, `codegen-units=1`, `opt-level=3`, `panic="abort"`, `strip=true`.
 
 ### 2.2 Minimalismo
-- Resolução interna fixa (padrão 320×180), escala inteira.
-- Paleta fixa (padrão 32 cores, trocável por arquivo de texto).
+- Resolução interna configurável em `engine.toml` (`resolution = [w, h]`, padrão 320x180), escala inteira.
+- Paleta indexada configurável (`palette = ...`, padrão 32 cores PICO-8, até 255 cores).
 - API pública pequena (~60 funções básicas). Cenas, relações e comunicação entram nesse orçamento; kits e capacidades opcionais documentam apenas sua API ativa. Adicionar função exige remover ou justificar.
 - Projeto mínimo = `main.luau`, `assets/`, `engine.toml`, `AGENTS.md`. `scenes/`, `entities/` e `controllers/` aparecem conforme a necessidade; uma cena implícita permite começar em um único script.
 - Editores embutidos, enxutos e opcionais (feature `editor`), todos falando PNG + texto simples.

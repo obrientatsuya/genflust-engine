@@ -97,6 +97,14 @@ impl Project {
         &self.plugins.disabled
     }
 
+    /// Internal project resolution (framebuffer width, height).
+    pub fn resolution(&self) -> (u32, u32) {
+        (
+            self.framebuffer.width as u32,
+            self.framebuffer.height as u32,
+        )
+    }
+
     /// Named live entities for Live View selection overlays (read-only).
     pub fn live_boxes(&self) -> Vec<(String, f32, f32, f32, f32)> {
         let world = self.world.lock().expect("poisoned");

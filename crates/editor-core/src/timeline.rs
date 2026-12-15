@@ -152,6 +152,25 @@ impl EditSession {
         })
     }
 
+    pub fn remove_animation(&mut self, name: &str) -> Result<(), EngineError> {
+        let index = self
+            .doc
+            .meta
+            .animations
+            .iter()
+            .position(|a| a.name == name)
+            .ok_or_else(|| {
+                tl_err(
+                    format!("animation not found: {name}"),
+                    "use an existing animation",
+                )
+            })?;
+        self.edit("remove animation", move |s| {
+            s.doc.meta.animations.remove(index);
+            Ok(())
+        })
+    }
+
     pub fn set_onion(&mut self, onion: OnionSkin) {
         self.onion = onion;
     }

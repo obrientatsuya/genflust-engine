@@ -83,7 +83,7 @@ pub(super) fn workspace_panel(
         panel = panel.child(div().flex().flex_col().gap_1().children(list));
     }
     panel = panel.child(design::divider());
-    panel = panel.child(super::edit_view::layers_and_frames(shell, cx));
+    panel = panel.child(super::edit_view::layers_panel(shell, cx));
     panel = panel.child(design::divider());
     let files = shell.workspace.files.iter().take(10).map(|file| {
         div()

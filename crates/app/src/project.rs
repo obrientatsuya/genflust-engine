@@ -108,6 +108,7 @@ impl Project {
             Some(p) => Palette::load(&project_path(root, p)?)?,
             None => Palette::default(),
         };
+        let (res_w, res_h) = config.resolution();
 
         let world = mount_scene(root, &config)?;
         let registry = load_assets(root, &palette)?;
@@ -163,7 +164,7 @@ impl Project {
             host,
             clock: Clock::new(),
             tick,
-            framebuffer: Framebuffer::new(),
+            framebuffer: Framebuffer::with_size(res_w as usize, res_h as usize),
             raster: Raster::new(),
             commands,
             root: root.to_path_buf(),
@@ -265,24 +266,6 @@ impl Project {
             })?;
         }
         gfx::write_png(&self.framebuffer, &self.palette, out)
-    }
-}
-
-impl window::FrameSource for Project {
-    fn tick(&mut self) -> Result<(), EngineError> {
-        self.run_frames(1)
-    }
-
-    fn present(&self, window_w: u32, window_h: u32) -> Result<Vec<u32>, EngineError> {
-        self.window_buffer(window_w, window_h)
-    }
-
-    fn input(&self) -> Arc<Mutex<InputState>> {
-        self.input.clone()
-    }
-
-    fn finish(&mut self) -> Result<(), EngineError> {
-        self.finish_recording()
     }
 }
 

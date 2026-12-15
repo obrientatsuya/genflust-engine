@@ -62,6 +62,29 @@ impl EditorView {
                     .items_center()
                     .gap_2()
                     .child(
+                        design::button("open-setup", "New / Import", design::ButtonKind::Secondary)
+                            .on_click(cx.listener(|this: &mut Self, _, _, cx| {
+                                this.setup_open = !this.setup_open;
+                                if this.setup_open {
+                                    this.guide_open = false;
+                                }
+                                this.text_focus = None;
+                                cx.notify();
+                            })),
+                    )
+                    .child(
+                        design::button("open-guide", "Guide", design::ButtonKind::Ghost).on_click(
+                            cx.listener(|this: &mut Self, _, _, cx| {
+                                this.guide_open = !this.guide_open;
+                                if this.guide_open {
+                                    this.setup_open = false;
+                                }
+                                this.text_focus = None;
+                                cx.notify();
+                            }),
+                        ),
+                    )
+                    .child(
                         design::button("open-commands", "Commands", design::ButtonKind::Ghost)
                             .on_click(cx.listener(|this: &mut Self, _, _, cx| {
                                 this.command_open = !this.command_open;
@@ -210,7 +233,7 @@ impl EditorView {
                 div()
                     .font_family(design::font_mono())
                     .text_color(rgb(design::TEXT_FAINT))
-                    .child("Ctrl+S save  Ctrl+Z undo  Ctrl+K commands  Esc cancel"),
+                    .child("Drop PSD/PNG to import  ·  Ctrl+S save  Ctrl+Z undo  Ctrl+K commands"),
             )
     }
 }

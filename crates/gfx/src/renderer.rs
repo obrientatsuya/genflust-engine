@@ -17,8 +17,12 @@ pub struct SoftwareRenderer {
 
 impl SoftwareRenderer {
     pub fn new(palette: Palette) -> Self {
+        Self::with_size(palette, api::WIDTH, api::HEIGHT)
+    }
+
+    pub fn with_size(palette: Palette, width: usize, height: usize) -> Self {
         Self {
-            framebuffer: Framebuffer::new(),
+            framebuffer: Framebuffer::with_size(width, height),
             raster: Raster::new(),
             palette,
         }

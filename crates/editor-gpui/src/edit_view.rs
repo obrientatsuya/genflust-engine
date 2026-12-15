@@ -1,10 +1,12 @@
-//! Editing controls: flat tool chips, palette swatches, layers and frames.
+//! Editing toolbar: flat tool chips and current color (palette lives in the
+//! right inspector so 255 colors stay usable).
 use editor_core::{ShellState, Tool};
 use gpui::{Context, IntoElement, ParentElement, Styled, div, prelude::*, px, rgb};
 
-pub(super) use super::edit_frames::layers_and_frames;
+pub(super) use super::edit_frames::layers_panel;
 
 use super::design;
+use super::sprite_widgets::session_colors;
 use super::view::EditorView;
 
 pub(super) fn edit_toolbar(shell: &ShellState, cx: &mut Context<EditorView>) -> impl IntoElement {
@@ -41,32 +43,15 @@ pub(super) fn edit_toolbar(shell: &ShellState, cx: &mut Context<EditorView>) -> 
             }))
             .text_xs()
             .on_click(cx.listener(move |this: &mut EditorView, _, _, cx| {
+                this.text_focus = None;
                 this.shell.set_tool(tool);
                 cx.notify();
             }))
             .child(tool.label())
     });
-    let colors = (0..32usize).map(|index| {
-        let c = shell.session.doc.palette.colors[index];
-        let selected = shell.session.color as usize == index;
-        let color = (u32::from(c.r) << 16) | (u32::from(c.g) << 8) | u32::from(c.b);
-        div()
-            .id(("color-swatch", index))
-            .w(px(16.))
-            .h(px(16.))
-            .cursor_pointer()
-            .bg(rgb(color))
-            .border_1()
-            .border_color(rgb(if selected {
-                design::TEXT
-            } else {
-                design::BORDER
-            }))
-            .on_click(cx.listener(move |this: &mut EditorView, _, _, cx| {
-                this.shell.set_color(index as u8);
-                cx.notify();
-            }))
-    });
+    let colors = session_colors(&shell.session);
+    let selected = (shell.session.color as usize).min(colors.len().saturating_sub(1));
+    let current = colors.get(selected).copied().unwrap_or(0);
     div()
         .flex()
         .flex_col()
@@ -88,19 +73,29 @@ pub(super) fn edit_toolbar(shell: &ShellState, cx: &mut Context<EditorView>) -> 
                 .gap_2()
                 .child(
                     div()
-                        .text_xs()
-                        .font_family(design::font_mono())
-                        .text_color(rgb(design::TEXT_FAINT))
-                        .child(format!("Color {:02}", shell.session.color)),
+                        .w(px(16.))
+                        .h(px(16.))
+                        .rounded(px(3.))
+                        .border_1()
+                        .border_color(rgb(design::BORDER_STRONG))
+                        .bg(rgb(current)),
                 )
                 .child(
                     div()
-                        .flex()
-                        .flex_row()
-                        .flex_wrap()
-                        .items_center()
-                        .gap_1()
-                        .children(colors),
+                        .text_xs()
+                        .font_family(design::font_mono())
+                        .text_color(rgb(design::TEXT_MUTED))
+                        .child(format!("Current color {:02}", selected)),
+                )
+                .child(
+                    div()
+                        .text_xs()
+                        .font_family(design::font_mono())
+                        .text_color(rgb(design::TEXT_FAINT))
+                        .child(format!(
+                            "{} colors in palette (edit in Palette)",
+                            colors.len()
+                        )),
                 ),
         )
 }

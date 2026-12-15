@@ -4,6 +4,8 @@
 //! `design.rs`.
 
 #[cfg(feature = "gpui")]
+mod canvas_fit;
+#[cfg(feature = "gpui")]
 mod canvas_paint;
 #[cfg(feature = "gpui")]
 mod canvas_view;
@@ -40,7 +42,23 @@ mod live_timeline;
 #[cfg(feature = "gpui")]
 mod live_view;
 #[cfg(feature = "gpui")]
+mod sprite_animations;
+#[cfg(feature = "gpui")]
 mod sprite_chrome;
+#[cfg(feature = "gpui")]
+mod sprite_frames;
+#[cfg(feature = "gpui")]
+mod sprite_input;
+#[cfg(feature = "gpui")]
+mod sprite_palette;
+#[cfg(feature = "gpui")]
+mod sprite_preview;
+#[cfg(feature = "gpui")]
+mod sprite_setup;
+#[cfg(feature = "gpui")]
+mod sprite_setup_controls;
+#[cfg(feature = "gpui")]
+mod sprite_widgets;
 #[cfg(feature = "gpui")]
 mod vfx_chrome;
 #[cfg(feature = "gpui")]
@@ -81,6 +99,32 @@ use editor_core::{ShellState, VfxSession};
 /// Valida e abre o shell de sprite já no asset pedido.
 pub fn open_state(root: &Path, sprite: &str) -> Result<ShellState, EngineError> {
     ShellState::open(root, sprite)
+}
+
+/// Headless sprite creation (`engine edit sprite <name> --size WxH`).
+pub fn create_sprite(
+    root: &Path,
+    name: &str,
+    width: u32,
+    height: u32,
+    frames: u32,
+) -> Result<(), EngineError> {
+    let mut session =
+        editor_core::EditSession::create_blank_frames(root, name, width, height, frames)?;
+    session.save()
+}
+
+/// Headless PSD/PNG import (`engine edit sprite <name> --import file [--frames N]`).
+pub fn import_sprite(
+    root: &Path,
+    name: &str,
+    source: &Path,
+    frames: u32,
+) -> Result<editor_core::ImportSummary, EngineError> {
+    let (mut session, summary) =
+        editor_core::EditSession::create_imported_frames(root, name, source, frames)?;
+    session.save()?;
+    Ok(summary)
 }
 
 /// Valida e abre o shell de VFX no efeito existente (diagnóstico antes da UI).

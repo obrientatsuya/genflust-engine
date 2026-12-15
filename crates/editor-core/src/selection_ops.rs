@@ -121,7 +121,7 @@ impl EditSession {
         for y in sel.y..sel.y + sel.h {
             for x in sel.x..sel.x + sel.w {
                 let value = pixels_active[y as usize * w as usize + x as usize];
-                if value >= 32 && value != TRANSPARENT {
+                if value != TRANSPARENT && value as usize >= self.doc.palette.len() {
                     return Err(EngineError::new(
                         "E153",
                         format!("invalid palette index in copy: {value}"),

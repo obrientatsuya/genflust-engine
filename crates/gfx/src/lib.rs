@@ -14,7 +14,7 @@ pub use export::{
 };
 pub use font::draw_text;
 pub use framebuffer::Framebuffer;
-pub use palette::{PALETTE_PICO8, Palette, Rgba};
+pub use palette::{MAX_PALETTE_COLORS, PALETTE_PICO8, Palette, Rgba};
 pub use raster::Raster;
 pub use renderer::SoftwareRenderer;
 

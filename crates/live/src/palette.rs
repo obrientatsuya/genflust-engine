@@ -40,6 +40,6 @@ pub const LIVE_PALETTE: [Rgba; 32] = [
 
 pub fn live_palette() -> Palette {
     Palette {
-        colors: LIVE_PALETTE,
+        colors: LIVE_PALETTE.to_vec(),
     }
 }

@@ -1,4 +1,4 @@
-//! Framebuffer indexado: 320×180 × u8 (ENGINE_VISION2 §3.6-D).
+//! Indexed framebuffer (`u8` per pixel). Default project resolution is 320x180.
 
 use api::{HEIGHT, WIDTH};
 
@@ -16,10 +16,16 @@ impl Default for Framebuffer {
 
 impl Framebuffer {
     pub fn new() -> Self {
+        Self::with_size(WIDTH, HEIGHT)
+    }
+
+    pub fn with_size(width: usize, height: usize) -> Self {
+        let width = width.max(1);
+        let height = height.max(1);
         Self {
-            width: WIDTH,
-            height: HEIGHT,
-            pixels: vec![0; WIDTH * HEIGHT],
+            width,
+            height,
+            pixels: vec![0; width * height],
         }
     }
 

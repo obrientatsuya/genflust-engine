@@ -55,7 +55,44 @@ Teste: `engine test --expect "player.pos.x>0 @frame 10"`.
 "#;
 
 /// Cria `root/<name>` com os arquivos do projeto mínimo.
-pub fn run(root: &Path, name: &str, template: Option<&str>) -> Result<i32, EngineError> {
+pub fn run(
+    root: &Path,
+    name: &str,
+    template: Option<&str>,
+    resolution: Option<&str>,
+) -> Result<i32, EngineError> {
+    let resolution = match resolution {
+        Some(text) => {
+            let lower = text.to_ascii_lowercase();
+            let (w, h) = lower
+                .split_once('x')
+                .or_else(|| lower.split_once(','))
+                .ok_or_else(|| {
+                    EngineError::usage(
+                        "E121",
+                        format!("invalid resolution: {text}"),
+                        "use WxH, e.g. 480x270",
+                    )
+                })?;
+            let w = w.trim().parse::<u32>().map_err(|_| {
+                EngineError::usage(
+                    "E121",
+                    format!("invalid resolution: {text}"),
+                    "use WxH, e.g. 480x270",
+                )
+            })?;
+            let h = h.trim().parse::<u32>().map_err(|_| {
+                EngineError::usage(
+                    "E121",
+                    format!("invalid resolution: {text}"),
+                    "use WxH, e.g. 480x270",
+                )
+            })?;
+            cli::validate_resolution(Some([w, h]))?;
+            Some((w, h))
+        }
+        None => None,
+    };
     if name.is_empty()
         || name.contains(['/', '\\', '.', ' '])
         || !name
@@ -90,6 +127,19 @@ pub fn run(root: &Path, name: &str, template: Option<&str>) -> Result<i32, Engin
             std::fs::create_dir_all(parent).map_err(io_error("criar pasta do template"))?;
         }
         write(&dir, path, body)?;
+    }
+    if let Some((w, h)) = resolution {
+        let path = dir.join("engine.toml");
+        let text = std::fs::read_to_string(&path).map_err(io_error("ler engine.toml"))?;
+        let mut lines: Vec<String> = text.lines().map(str::to_string).collect();
+        let at = lines
+            .iter()
+            .position(|line| line.trim_start().starts_with('['))
+            .unwrap_or(lines.len());
+        lines.insert(at, format!("resolution = [{w}, {h}]"));
+        let mut next = lines.join("\n");
+        next.push('\n');
+        std::fs::write(&path, next).map_err(io_error("gravar engine.toml"))?;
     }
     write(&dir, "AGENTS.md", AGENTS)?;
     write(&dir, "llms.txt", LLMS)?;

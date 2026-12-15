@@ -11,12 +11,14 @@ use super::live_view::{LiveView, overlay_at};
 
 pub(super) fn stage(view: &LiveView, cx: &mut Context<LiveView>) -> impl IntoElement {
     let frame = view.frame.clone();
+    let frame_w = frame.width.max(1);
+    let frame_h = frame.height.max(1);
     let selected = view.selected_entity.clone();
     let click = view.click_mark;
     let geom = view.game_geom.clone();
     let surface = canvas(
         move |bounds: Bounds<gpui::Pixels>, _window: &mut Window, _cx: &mut gpui::App| {
-            let (ox, oy, scale) = layout(bounds);
+            let (ox, oy, scale) = layout(bounds, frame_w, frame_h);
             geom.set((
                 f32::from(bounds.origin.x) + ox,
                 f32::from(bounds.origin.y) + oy,
@@ -46,7 +48,7 @@ pub(super) fn stage(view: &LiveView, cx: &mut Context<LiveView>) -> impl IntoEle
                         .text_xs()
                         .font_family(design::font_mono())
                         .text_color(rgb(design::TEXT_FAINT))
-                        .child("320x180 nearest | click to select"),
+                        .child(format!("{frame_w}x{frame_h} nearest | click to select")),
                 ),
         )
         .child(
@@ -82,13 +84,15 @@ pub(super) fn stage(view: &LiveView, cx: &mut Context<LiveView>) -> impl IntoEle
         )
 }
 
-fn layout(bounds: Bounds<gpui::Pixels>) -> (f32, f32, f32) {
+fn layout(bounds: Bounds<gpui::Pixels>, frame_w: u32, frame_h: u32) -> (f32, f32, f32) {
     let bw = f32::from(bounds.size.width).max(1.0);
     let bh = f32::from(bounds.size.height).max(1.0);
-    let fit = (bw / 320.0).min(bh / 180.0);
+    let fw = frame_w.max(1) as f32;
+    let fh = frame_h.max(1) as f32;
+    let fit = (bw / fw).min(bh / fh);
     let scale = (fit + 0.04).floor().max(1.0);
-    let ox = ((bw - 320.0 * scale) / 2.0).max(0.0);
-    let oy = ((bh - 180.0 * scale) / 2.0).max(0.0);
+    let ox = ((bw - fw * scale) / 2.0).max(0.0);
+    let oy = ((bh - fh * scale) / 2.0).max(0.0);
     (ox, oy, scale)
 }
 
@@ -99,7 +103,7 @@ fn paint(
     selected: Option<&str>,
     click: Option<(i32, i32)>,
 ) {
-    let (ox, oy, scale) = layout(bounds);
+    let (ox, oy, scale) = layout(bounds, frame.width, frame.height);
     let origin = (f32::from(bounds.origin.x), f32::from(bounds.origin.y));
     let bw = f32::from(bounds.size.width).max(1.0);
     let bh = f32::from(bounds.size.height).max(1.0);
@@ -118,7 +122,7 @@ fn paint(
         let mut x = 0usize;
         while x < fw {
             let idx = frame.pixels[y * fw + x] as usize;
-            let color = frame.colors.get(idx.min(31)).copied().unwrap_or(0);
+            let color = frame.colors.get(idx).copied().unwrap_or(0);
             let mut len = 1usize;
             while x + len < fw
                 && (frame.pixels[y * fw + x + len] as usize) == idx
@@ -141,8 +145,8 @@ fn paint(
         }
     }
     // Crisp game border.
-    let gw = 320.0 * scale;
-    let gh = 180.0 * scale;
+    let gw = frame.width as f32 * scale;
+    let gh = frame.height as f32 * scale;
     for (x, y, w, h) in [
         (ox - 1.0, oy - 1.0, gw + 2.0, 1.0),
         (ox - 1.0, oy + gh, gw + 2.0, 1.0),

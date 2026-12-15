@@ -116,11 +116,13 @@ impl LiveBackend for ProjectBackend {
 
     fn frame(&self) -> LiveFrame {
         let fb = self.project.framebuffer();
-        let mut colors = [0u32; 32];
-        for (i, slot) in colors.iter_mut().enumerate() {
-            let c = self.project.palette().rgba(i as u8);
-            *slot = (u32::from(c.r) << 16) | (u32::from(c.g) << 8) | u32::from(c.b);
-        }
+        let palette = self.project.palette();
+        let colors: Vec<u32> = (0..palette.colors.len())
+            .map(|i| {
+                let c = palette.rgba(i as u8);
+                (u32::from(c.r) << 16) | (u32::from(c.g) << 8) | u32::from(c.b)
+            })
+            .collect();
         let overlays = self
             .project
             .live_boxes()

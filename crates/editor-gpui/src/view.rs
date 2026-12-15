@@ -1,18 +1,47 @@
-//! Sprite editor window: flat warm-paper workbench (workspace / canvas /
-//! inspector) sharing the minimalist monochrome design system.
+//! Sprite editor window: flat warm-paper workbench with a clear setup panel,
+//! drawing canvas, frames/animation and palette inspector.
+use std::time::{Duration, Instant};
+
 use editor_core::{CanvasAction, ShellAction, ShellState};
 use gpui::{
     Context, FocusHandle, FontWeight, IntoElement, KeyDownEvent, MouseButton, ParentElement,
-    Render, Styled, Window, div, prelude::*, px, rgb,
+    Render, Styled, Timer, Window, div, prelude::*, px, rgb,
 };
 
-use super::{design, edit_view, inspector, workspace_view};
+use super::frame_clock::StepClock;
+use super::{design, edit_view, inspector, sprite_setup, workspace_view};
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub(super) enum TextField {
+    NewName,
+    ImportPath,
+    AnimName,
+    ColorHex,
+}
 
 pub struct EditorView {
     pub(super) shell: ShellState,
     pub(super) canvas_origin: std::rc::Rc<std::cell::Cell<(f32, f32)>>,
     pub(super) pan_drag: Option<(f64, f64)>,
     pub(super) command_open: bool,
+    pub(super) setup_open: bool,
+    pub(super) guide_open: bool,
+    pub(super) text_focus: Option<TextField>,
+    pub(super) new_name: String,
+    pub(super) new_width: u32,
+    pub(super) new_height: u32,
+    pub(super) new_frames: u32,
+    pub(super) import_path: String,
+    pub(super) import_frames: u32,
+    pub(super) project_w: u32,
+    pub(super) project_h: u32,
+    pub(super) anim_playing: bool,
+    pub(super) anim_tick: u64,
+    pub(super) anim_index: Option<usize>,
+    pub(super) anim_name: String,
+    pub(super) color_hex: String,
+    pub(super) clock: StepClock,
+    pub(super) last_timer: Instant,
     focus_handle: FocusHandle,
 }
 
@@ -20,13 +49,47 @@ impl EditorView {
     pub fn new(shell: ShellState, window: &mut Window, cx: &mut Context<Self>) -> Self {
         let focus_handle = cx.focus_handle();
         window.focus(&focus_handle);
-        Self {
+        let (project_w, project_h) = shell.project_resolution();
+        let view = Self {
             shell,
             canvas_origin: std::rc::Rc::new(std::cell::Cell::new((0.0, 0.0))),
             pan_drag: None,
             command_open: false,
+            setup_open: false,
+            guide_open: false,
+            text_focus: None,
+            new_name: String::new(),
+            new_width: 32,
+            new_height: 32,
+            new_frames: 1,
+            import_path: String::new(),
+            import_frames: 1,
+            project_w,
+            project_h,
+            anim_playing: false,
+            anim_tick: 0,
+            anim_index: None,
+            anim_name: String::new(),
+            color_hex: String::new(),
+            clock: StepClock::default(),
+            last_timer: Instant::now(),
             focus_handle,
-        }
+        };
+        cx.spawn(async move |this, cx| {
+            loop {
+                Timer::after(Duration::from_millis(8)).await;
+                if this
+                    .update(cx, |view, cx| {
+                        view.on_anim_timer(cx);
+                    })
+                    .is_err()
+                {
+                    break;
+                }
+            }
+        })
+        .detach();
+        view
     }
 
     pub(super) fn run_action(&mut self, action: ShellAction) {
@@ -40,10 +103,14 @@ impl EditorView {
     }
 
     fn handle_key(&mut self, event: &KeyDownEvent, cx: &mut Context<Self>) {
+        if self.text_focus.is_some() && self.handle_text_key(event, cx) {
+            return;
+        }
         let key = event.keystroke.key.clone();
         let control = event.keystroke.modifiers.control;
         let shift = event.keystroke.modifiers.shift;
         if control && key == "k" {
+            self.text_focus = None;
             self.command_open = !self.command_open;
             cx.notify();
             return;
@@ -65,6 +132,16 @@ impl EditorView {
 
     fn center(&self, cx: &mut Context<Self>) -> impl IntoElement {
         let doc = &self.shell.document;
+        let setup = if self.setup_open {
+            div().child(sprite_setup::panel(self, cx))
+        } else {
+            div()
+        };
+        let guide = if self.guide_open {
+            div().child(sprite_setup::guide_panel())
+        } else {
+            div()
+        };
         div()
             .id("sprite-center-scroll")
             .flex()
@@ -76,6 +153,8 @@ impl EditorView {
             .gap_4()
             .overflow_scroll()
             .bg(rgb(design::BG))
+            .child(setup)
+            .child(guide)
             .child(
                 div()
                     .flex()
@@ -103,11 +182,13 @@ impl EditorView {
                                     .font_family(design::font_mono())
                                     .text_color(rgb(design::TEXT_MUTED))
                                     .child(format!(
-                                        "{}x{}  |  {} layers  |  {} frames",
+                                        "{}x{} · {} layers · {} frames · project {}x{}",
                                         doc.width,
                                         doc.height,
                                         self.shell.session.layer_count(),
-                                        self.shell.session.frame_count()
+                                        self.shell.session.frame_count(),
+                                        self.project_w,
+                                        self.project_h
                                     )),
                             ),
                     )
@@ -146,6 +227,11 @@ impl Render for EditorView {
                     window.focus(&this.focus_handle);
                 }),
             )
+            .on_drop(
+                cx.listener(|this: &mut Self, paths: &gpui::ExternalPaths, _, cx| {
+                    this.accept_drop(paths.paths(), cx);
+                }),
+            )
             .flex()
             .flex_col()
             .w(px(width))
@@ -163,7 +249,7 @@ impl Render for EditorView {
                     .min_h(px(0.))
                     .child(workspace_view::workspace_panel(&self.shell, cx))
                     .child(self.center(cx))
-                    .child(inspector::inspector_panel(&self.shell, cx)),
+                    .child(inspector::inspector_panel(self, cx)),
             )
             .child(if self.command_open {
                 div().child(self.command_menu(cx))

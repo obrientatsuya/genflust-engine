@@ -30,6 +30,15 @@ pub struct RecordOptions {
 
 impl RecordOptions {
     pub fn validate(&self, out: &Path) -> Result<RecordFormat, EngineError> {
+        self.validate_with(out, 320, 180)
+    }
+
+    pub fn validate_with(
+        &self,
+        out: &Path,
+        fb_width: u32,
+        fb_height: u32,
+    ) -> Result<RecordFormat, EngineError> {
         if self.frames == 0 || self.frames > MAX_FRAMES {
             return Err(record_err(format!(
                 "frames={} outside 1..={MAX_FRAMES}",
@@ -53,8 +62,8 @@ impl RecordOptions {
             }
         };
         let output_frames = output_frame_count(self.frames, self.fps);
-        let w = 320u64 * u64::from(self.scale);
-        let h = 180u64 * u64::from(self.scale);
+        let w = u64::from(fb_width) * u64::from(self.scale);
+        let h = u64::from(fb_height) * u64::from(self.scale);
         let total = w * h * output_frames as u64;
         if total > MAX_PIXELS {
             return Err(record_err(format!(
@@ -112,7 +121,10 @@ pub fn run_options(
     out: &Path,
     cancel: &dyn Fn() -> bool,
 ) -> Result<i32, EngineError> {
-    let format = options.validate(out)?;
+    let (fb_w, fb_h) = cli::EngineConfig::load(root)
+        .map(|c| c.resolution())
+        .unwrap_or((320, 180));
+    let format = options.validate_with(out, fb_w, fb_h)?;
     let clip = capture(root, seed, options, cancel)?;
     match format {
         RecordFormat::Gif => {
@@ -176,9 +188,16 @@ pub fn capture(
     if cancel() {
         return Err(cancelled());
     }
+    let (clip_w, clip_h) = {
+        let fb = project.framebuffer();
+        (
+            fb.width * options.scale.max(1) as usize,
+            fb.height * options.scale.max(1) as usize,
+        )
+    };
     Ok(RecordedClip {
-        width: 320 * options.scale as usize,
-        height: 180 * options.scale as usize,
+        width: clip_w,
+        height: clip_h,
         fps: options.fps,
         frames,
         palette,

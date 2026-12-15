@@ -5,7 +5,7 @@ use gpui::{
     Pixels, Point, ScrollDelta, ScrollWheelEvent, Styled, Window, canvas, div, prelude::*, px, rgb,
 };
 
-use super::{canvas_paint, design, view::EditorView};
+use super::{canvas_fit, canvas_paint, design, view::EditorView};
 
 impl EditorView {
     fn canvas_point(&self, position: Point<Pixels>) -> (f64, f64) {
@@ -65,17 +65,26 @@ impl EditorView {
         let height = doc.height;
         let pixels = doc.pixels.clone();
         let palette = doc.palette.clone();
-        let mut colors = [0u32; 32];
-        for (index, slot) in colors.iter_mut().enumerate() {
-            let c = palette.rgba(index as u8);
-            *slot = (u32::from(c.r) << 16) | (u32::from(c.g) << 8) | u32::from(c.b);
-        }
+        let colors: Vec<u32> = (0..palette.colors.len())
+            .map(|index| {
+                let c = palette.rgba(index as u8);
+                (u32::from(c.r) << 16) | (u32::from(c.g) << 8) | u32::from(c.b)
+            })
+            .collect();
         let zoom = canvas_state.zoom;
         let pan_x = canvas_state.pan_x;
         let pan_y = canvas_state.pan_y;
         let grid = canvas_state.grid;
         let visible = canvas_state.visible_bounds();
         let origin_cell = self.canvas_origin.clone();
+        let surface_colors = colors.clone();
+        let onion: Vec<(i32, Vec<u8>)> = self
+            .shell
+            .session
+            .onion_layers()
+            .into_iter()
+            .map(|layer| (layer.offset, layer.pixels))
+            .collect();
 
         let surface = canvas(
             move |bounds: Bounds<Pixels>, _window: &mut Window, _cx: &mut App| {
@@ -86,7 +95,7 @@ impl EditorView {
                     width,
                     height,
                     pixels: &pixels,
-                    colors: &colors,
+                    colors: &surface_colors,
                     zoom,
                     pan_x,
                     pan_y,
@@ -94,6 +103,7 @@ impl EditorView {
                     visible,
                     viewport_w,
                     viewport_h,
+                    onion: &onion,
                 };
                 canvas_paint::paint(window, bounds, &frame);
             },
@@ -110,7 +120,7 @@ impl EditorView {
         let preview_surface = canvas(
             |_: Bounds<Pixels>, _window: &mut Window, _cx: &mut App| {},
             move |bounds, (), window: &mut Window, _cx: &mut App| {
-                canvas_paint::paint_preview(
+                canvas_fit::paint_preview(
                     window,
                     bounds,
                     preview_w,
@@ -153,6 +163,7 @@ impl EditorView {
                     .on_mouse_down(
                         MouseButton::Left,
                         cx.listener(|this: &mut EditorView, event: &MouseDownEvent, _, cx| {
+                            this.text_focus = None;
                             let (x, y) = this.canvas_point(event.position);
                             if let Some((px, py)) = this.shell.canvas.pixel_at(x, y)
                                 && let Err(err) = this.shell.pointer_down(px as i32, py as i32)

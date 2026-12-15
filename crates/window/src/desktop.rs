@@ -1,6 +1,5 @@
 //! Backend softbuffer + winit (feature `desktop`): apresenta o buffer RGBA,
 //! traduz teclado/mouse/foco e faz o pacing 60 Hz com catch-up limitado.
-//! A rasterização continua na CPU; a janela só faz upload do framebuffer.
 
 use std::num::NonZeroU32;
 use std::sync::{Arc, Mutex};
@@ -9,7 +8,7 @@ use std::time::Instant;
 use api::EngineError;
 use input::InputState;
 use winit::application::ApplicationHandler;
-use winit::dpi::{LogicalSize, PhysicalSize};
+use winit::dpi::LogicalSize;
 use winit::event::{ElementState, WindowEvent};
 use winit::event_loop::{ActiveEventLoop, ControlFlow, EventLoop};
 use winit::window::{Window, WindowId};
@@ -17,7 +16,10 @@ use winit::window::{Window, WindowId};
 use crate::backend;
 use crate::keys::key_name;
 use crate::pacing::{FrameStats, Pacer, WindowOptions};
-use crate::{FrameSource, Viewport, WindowInput};
+use crate::{FrameSource, WindowInput};
+
+#[path = "desktop_ops.rs"]
+mod ops;
 
 /// Abre a janela com as opções padrão e roda até fechar.
 pub fn run(source: Box<dyn FrameSource>, title: &str) -> Result<(), EngineError> {
@@ -52,7 +54,6 @@ struct DesktopApp {
     title: String,
     options: WindowOptions,
     window: Option<Arc<Window>>,
-    /// Mantém o contexto vivo enquanto a surface existir.
     _context: Option<softbuffer::Context<Arc<Window>>>,
     surface: Option<softbuffer::Surface<Arc<Window>, Arc<Window>>>,
     pacer: Pacer,
@@ -64,16 +65,19 @@ struct DesktopApp {
     occluded: bool,
     needs_present: bool,
     error: Option<EngineError>,
+    frame_size: (u32, u32),
 }
 
 impl DesktopApp {
     fn new(source: Box<dyn FrameSource>, title: &str, options: WindowOptions) -> Self {
         let input = source.input();
+        let frame_size = source.frame_size();
         let now = Instant::now();
         Self {
             source,
             input,
-            window_input: WindowInput::new(Viewport::fit(640, 360, 320, 180)),
+            window_input: WindowInput::new(crate::desktop_size::fit_viewport(640, 360, frame_size)),
+            frame_size,
             title: title.to_string(),
             options,
             window: None,
@@ -89,18 +93,6 @@ impl DesktopApp {
             needs_present: true,
             error: None,
         }
-    }
-
-    fn fail(&mut self, event_loop: &ActiveEventLoop, error: EngineError) {
-        self.error = Some(error);
-        event_loop.exit();
-    }
-
-    fn resize_viewport(&mut self, size: PhysicalSize<u32>) {
-        let width = size.width.max(1);
-        let height = size.height.max(1);
-        self.window_input
-            .set_viewport(Viewport::fit(width, height, 320, 180));
     }
 
     fn present(&mut self, width: u32, height: u32, pixels: &[u32]) -> Result<(), EngineError> {
@@ -174,6 +166,7 @@ impl DesktopApp {
         Ok(())
     }
 }
+
 impl ApplicationHandler for DesktopApp {
     fn resumed(&mut self, event_loop: &ActiveEventLoop) {
         if self.window.is_some() {
@@ -181,7 +174,10 @@ impl ApplicationHandler for DesktopApp {
         }
         let attributes = Window::default_attributes()
             .with_title(self.title.clone())
-            .with_inner_size(LogicalSize::new(640.0, 360.0))
+            .with_inner_size({
+                let (w, h) = crate::desktop_size::initial_window_size(self.frame_size);
+                LogicalSize::new(w, h)
+            })
             .with_min_inner_size(LogicalSize::new(320.0, 180.0));
         let window = match event_loop.create_window(attributes) {
             Ok(window) => Arc::new(window),

@@ -1,7 +1,7 @@
 //! Overlay de depuração (ENG-02-09): grade, caixas/IDs e contadores escritos
 //! como comandos visuais. Só lê o mundo; a simulação não muda (R9).
 
-use api::{Command, HEIGHT, WIDTH};
+use api::Command;
 use ecs::World;
 
 /// Opções determinísticas do overlay (FPS fica no `--stats`).
@@ -10,21 +10,28 @@ pub struct Overlay {
     pub selected: Option<u64>,
 }
 
-pub fn append(commands: &mut Vec<Command>, world: &World, tick: u64, overlay: Overlay) {
-    for x in (0..WIDTH as i32).step_by(16) {
+pub fn append(
+    commands: &mut Vec<Command>,
+    world: &World,
+    tick: u64,
+    width: i32,
+    height: i32,
+    overlay: Overlay,
+) {
+    for x in (0..width).step_by(16) {
         commands.push(Command::Rect {
             x,
             y: 0,
             w: 1,
-            h: HEIGHT as i32,
+            h: height,
             color: 1,
         });
     }
-    for y in (0..HEIGHT as i32).step_by(16) {
+    for y in (0..height).step_by(16) {
         commands.push(Command::Rect {
             x: 0,
             y,
-            w: WIDTH as i32,
+            w: width,
             h: 1,
             color: 1,
         });
