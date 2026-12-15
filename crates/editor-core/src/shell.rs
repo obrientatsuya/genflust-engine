@@ -6,7 +6,9 @@ use std::path::Path;
 
 use api::EngineError;
 
+use crate::canvas::{CanvasAction, CanvasState};
 use crate::document::{SpriteDocument, diagnose_references, open_sprite, validate_project};
+use crate::keymap::CanvasKeymap;
 use crate::workspace::Workspace;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -46,6 +48,8 @@ pub struct ShellState {
     pub root: std::path::PathBuf,
     pub workspace: Workspace,
     pub document: SpriteDocument,
+    pub canvas: CanvasState,
+    pub keymap: CanvasKeymap,
     pub panel: Panel,
     pub diagnostics: Vec<String>,
     pub status: String,
@@ -58,10 +62,14 @@ impl ShellState {
         let document = open_sprite(root, sprite)?;
         let workspace = Workspace::scan(root)?;
         let diagnostics = diagnose_references(root)?;
+        let canvas = CanvasState::with_viewport(document.width, document.height, 640, 480);
+        let keymap = CanvasKeymap::default();
         Ok(Self {
             root: root.to_path_buf(),
             workspace,
             document,
+            canvas,
+            keymap,
             panel: Panel::Asset,
             diagnostics,
             status: format!("asset aberto: {sprite}"),
@@ -71,8 +79,8 @@ impl ShellState {
 
     pub fn title(&self) -> String {
         format!(
-            "Genflust Editor — {} ({}x{})",
-            self.document.name, self.document.width, self.document.height
+            "Genflust Editor — {} ({}x{}) @ {}x",
+            self.document.name, self.document.width, self.document.height, self.canvas.zoom
         )
     }
 
@@ -80,6 +88,7 @@ impl ShellState {
         let document = open_sprite(&self.root, name)?;
         let workspace = Workspace::scan(&self.root)?;
         let diagnostics = diagnose_references(&self.root)?;
+        self.canvas = CanvasState::with_viewport(document.width, document.height, 640, 480);
         self.document = document;
         self.workspace = workspace;
         self.diagnostics = diagnostics;
@@ -110,11 +119,48 @@ impl ShellState {
         }
     }
 
+    /// Ações de canvas (ENG-07-02); não alteram pixels do documento.
+    pub fn apply_canvas(&mut self, action: CanvasAction) {
+        self.canvas.apply(action);
+        self.status = self.canvas.status_label();
+        self.last_error = None;
+    }
+
+    pub fn set_canvas_cursor(&mut self, x: f64, y: f64) {
+        self.canvas.set_cursor(x, y);
+        self.status = self.canvas.status_label();
+    }
+
+    /// Zoom ancorado no cursor (roda do mouse): mantém o pixel sob o ponto.
+    pub fn zoom_canvas_at(&mut self, zoom: u32, x: f64, y: f64) {
+        self.canvas.zoom_at(zoom, x, y);
+        self.status = self.canvas.status_label();
+        self.last_error = None;
+    }
+
+    pub fn pan_canvas(&mut self, dx: f64, dy: f64) {
+        self.canvas.pan(dx, dy);
+        self.status = self.canvas.status_label();
+        self.last_error = None;
+    }
+
+    pub fn set_canvas_viewport(&mut self, width: u32, height: u32) {
+        self.canvas.set_viewport(width, height);
+    }
+
+    pub fn rebind_canvas(&mut self, action: CanvasAction, key: &str) -> Result<(), EngineError> {
+        self.keymap.rebind(action, key)?;
+        self.status = format!("atalho {}: {}", action.label(), self.keymap.key(action));
+        self.last_error = None;
+        Ok(())
+    }
+
     pub fn refresh(&mut self) -> Result<(), EngineError> {
         let name = self.document.name.clone();
         let document = open_sprite(&self.root, &name)?;
         let workspace = Workspace::scan(&self.root)?;
         let diagnostics = diagnose_references(&self.root)?;
+        self.canvas = CanvasState::with_viewport(document.width, document.height, 640, 480);
         self.document = document;
         self.workspace = workspace;
         self.diagnostics = diagnostics;

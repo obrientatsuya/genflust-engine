@@ -1,24 +1,48 @@
-//! Painéis do shell: Workspace (lateral), Asset (documento/pixels/metadados)
-//! e Commands/status (ações + diagnósticos). Renderização declarativa GPUI.
+//! Painéis do shell e atalhos de canvas: Workspace (lateral), Asset
+//! (documento/canvas/preview/metadados) e Commands/status. Renderização GPUI.
 
-use editor_core::{Panel, ShellAction, ShellState};
+use editor_core::{CanvasAction, ShellAction, ShellState};
 use gpui::{
-    Context, FontWeight, IntoElement, ParentElement, Render, Styled, Window, div, prelude::*, px,
-    rgb,
+    Context, FocusHandle, FontWeight, IntoElement, KeyDownEvent, MouseButton, ParentElement,
+    Render, Styled, Window, div, prelude::*, rgb,
 };
 
+use super::{canvas_view, workspace_view};
+
 pub struct EditorView {
-    shell: ShellState,
+    pub(super) shell: ShellState,
+    pub(super) canvas_origin: std::rc::Rc<std::cell::Cell<(f32, f32)>>,
+    pub(super) pan_drag: Option<(f64, f64)>,
+    focus_handle: FocusHandle,
 }
 
 impl EditorView {
-    pub fn new(shell: ShellState) -> Self {
-        Self { shell }
+    pub fn new(shell: ShellState, window: &mut Window, cx: &mut Context<Self>) -> Self {
+        let focus_handle = cx.focus_handle();
+        window.focus(&focus_handle);
+        Self {
+            shell,
+            canvas_origin: std::rc::Rc::new(std::cell::Cell::new((0.0, 0.0))),
+            pan_drag: None,
+            focus_handle,
+        }
     }
 
     fn run_action(&mut self, action: ShellAction) {
         if let Err(err) = self.shell.apply(action) {
             self.shell.last_error = Some(format!("{}: {}", err.code, err.msg));
+        }
+    }
+
+    pub(super) fn apply_canvas(&mut self, action: CanvasAction) {
+        self.shell.apply_canvas(action);
+    }
+
+    fn handle_key(&mut self, event: &KeyDownEvent, cx: &mut Context<Self>) {
+        let key = event.keystroke.key.clone();
+        if let Some(action) = self.shell.keymap.lookup(&key) {
+            self.shell.apply_canvas(action);
+            cx.notify();
         }
     }
 
@@ -47,100 +71,8 @@ impl EditorView {
             )))
     }
 
-    fn workspace_panel(&self, cx: &mut Context<Self>) -> impl IntoElement {
-        let mut panel = div()
-            .flex()
-            .flex_col()
-            .w(px(260.))
-            .h_full()
-            .p_3()
-            .gap_2()
-            .bg(rgb(0x181825))
-            .border_1()
-            .border_color(rgb(0x313244))
-            .text_sm()
-            .child(
-                div()
-                    .font_weight(FontWeight::BOLD)
-                    .text_color(rgb(0x89b4fa))
-                    .child("Workspace"),
-            );
-        for (index, name) in self.shell.workspace.sprites.iter().enumerate() {
-            let name_for_click = name.clone();
-            let selected = name == &self.shell.document.name;
-            panel = panel.child(
-                div()
-                    .id(("sprite", index))
-                    .px_2()
-                    .py_1()
-                    .rounded_md()
-                    .cursor_pointer()
-                    .bg(if selected {
-                        rgb(0x313244)
-                    } else {
-                        rgb(0x181825)
-                    })
-                    .text_color(if selected {
-                        rgb(0xf9e2af)
-                    } else {
-                        rgb(0xcdd6f4)
-                    })
-                    .on_click(cx.listener(move |this: &mut Self, _, _, cx| {
-                        if let Err(err) = this.shell.open_asset(&name_for_click) {
-                            this.shell.last_error = Some(format!("{}: {}", err.code, err.msg));
-                        }
-                        cx.notify();
-                    }))
-                    .child(format!("spr  {name}")),
-            );
-        }
-        if self.shell.workspace.sprites.is_empty() {
-            panel = panel.child(
-                div()
-                    .text_color(rgb(0x6c7086))
-                    .child("(sem sprites em assets/)"),
-            );
-        }
-        let files = self.shell.workspace.files.iter().take(24).map(|file| {
-            div()
-                .text_xs()
-                .text_color(rgb(0x9399b2))
-                .child(file.clone())
-        });
-        panel.child(
-            div()
-                .flex()
-                .flex_col()
-                .gap_1()
-                .child(
-                    div()
-                        .pt_2()
-                        .font_weight(FontWeight::BOLD)
-                        .text_color(rgb(0x89b4fa))
-                        .child("Projeto"),
-                )
-                .children(files),
-        )
-    }
-
-    fn asset_panel(&self) -> impl IntoElement {
+    fn asset_panel(&self, cx: &mut Context<Self>) -> impl IntoElement {
         let doc = &self.shell.document;
-        let palette = doc.palette.clone();
-        let max_dim = doc.width.max(doc.height).max(1);
-        let scale = (480 / max_dim).clamp(2, 12) as f32;
-        let grid = (0..doc.height).map(|y| {
-            let row = (0..doc.width).map(|x| {
-                let index = doc
-                    .pixels
-                    .get((y * doc.width + x) as usize)
-                    .copied()
-                    .unwrap_or(0);
-                let c = palette.rgba(index.min(31));
-                let color = (u32::from(c.r) << 16) | (u32::from(c.g) << 8) | u32::from(c.b);
-                div().w(px(scale)).h(px(scale)).bg(rgb(color))
-            });
-            div().flex().flex_row().children(row)
-        });
         let meta = &doc.meta;
         let pivot = meta
             .pivot
@@ -157,12 +89,14 @@ impl EditorView {
             .collect::<Vec<_>>()
             .join(", ");
         div()
+            .id("asset-panel")
             .flex()
             .flex_col()
             .flex_1()
             .h_full()
             .p_4()
             .gap_3()
+            .overflow_y_scroll()
             .bg(rgb(0x11111b))
             .text_color(rgb(0xcdd6f4))
             .child(
@@ -201,6 +135,7 @@ impl EditorView {
                         }
                     )),
             )
+            .child(canvas_view::toolbar(&self.shell, cx))
             .child(
                 div()
                     .flex()
@@ -209,14 +144,14 @@ impl EditorView {
                     .border_color(rgb(0x313244))
                     .rounded_md()
                     .p_2()
-                    .gap_1()
+                    .gap_2()
                     .child(
                         div()
                             .text_xs()
                             .text_color(rgb(0x9399b2))
-                            .child("Preview indexado (paleta do projeto)"),
+                            .child("Canvas pixel-perfect (paleta do projeto)"),
                     )
-                    .children(grid),
+                    .child(self.canvas_area(cx)),
             )
     }
 
@@ -268,9 +203,18 @@ impl EditorView {
 
 impl Render for EditorView {
     fn render(&mut self, _window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
-        let _ = self.shell.panel;
-        let _ = Panel::Asset;
         div()
+            .id("editor-root")
+            .track_focus(&self.focus_handle)
+            .on_key_down(cx.listener(|this: &mut Self, event: &KeyDownEvent, _, cx| {
+                this.handle_key(event, cx);
+            }))
+            .on_mouse_down(
+                MouseButton::Left,
+                cx.listener(|this: &mut Self, _, window, _| {
+                    window.focus(&this.focus_handle);
+                }),
+            )
             .flex()
             .flex_col()
             .size_full()
@@ -279,13 +223,11 @@ impl Render for EditorView {
             .child(self.header())
             .child(
                 div()
-                    .id("main-scroll")
                     .flex()
                     .flex_row()
                     .flex_1()
-                    .overflow_y_scroll()
-                    .child(self.workspace_panel(cx))
-                    .child(self.asset_panel()),
+                    .child(workspace_view::workspace_panel(&self.shell, cx))
+                    .child(self.asset_panel(cx)),
             )
             .child(self.status_panel(cx))
     }

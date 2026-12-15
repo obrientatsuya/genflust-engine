@@ -4,7 +4,13 @@
 //! pela feature `editor` do binário `engine`.
 
 #[cfg(feature = "gpui")]
+mod canvas_paint;
+#[cfg(feature = "gpui")]
+mod canvas_view;
+#[cfg(feature = "gpui")]
 mod view;
+#[cfg(feature = "gpui")]
+mod workspace_view;
 
 #[cfg(feature = "gpui")]
 pub use view::EditorView;
@@ -54,7 +60,7 @@ pub fn run_state(state: ShellState) -> Result<(), EngineError> {
                 window_bounds: Some(WindowBounds::Windowed(bounds)),
                 ..Default::default()
             },
-            move |_window, cx| cx.new(|_| EditorView::new(state)),
+            move |window, cx| cx.new(|cx| EditorView::new(state, window, cx)),
         );
         if let Err(err) = result {
             *outcome_window.borrow_mut() = Some(err.to_string());

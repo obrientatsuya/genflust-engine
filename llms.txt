@@ -82,6 +82,6 @@ input.axis(neg,pos)               -1/0/1 (ações ou teclas; opostas = 0)
 # E136/E137 sessão · E138 sessão pausada · E139 Git checkpoint · E140 watcher dev ·
 # E141 docs/exemplos/search · E142 delta/sessão · E143 telemetria · E144 MCP · E145 Live View ·
 # E146 capacidade juice/audio ausente · E147 efeito/VFX inválido · E148 sidecar TOML · E149 art/scaffold ·
-# E150 editor/GUI · E151 asset/referência do editor
+# E150 editor/GUI · E151 asset/referência do editor · E152 canvas/atalho (editor)
 # Docs: docs/estado.md · docs/fase4.md · docs/nucleo-howto.md · docs/adr · docs/ambiente.md
 # Fonte de verdade: ENGINE_VISION2.md (§N) · Regras: AGENTS.md (R1–R21, em conflito o doc vence)
