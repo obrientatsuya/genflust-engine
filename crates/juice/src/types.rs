@@ -130,6 +130,31 @@ pub struct ActiveEmitter {
     pub sound_done: bool,
 }
 
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+pub struct TrailPoint {
+    pub x: f32,
+    pub y: f32,
+    pub remaining: f32,
+}
+
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+pub struct Trail {
+    pub entity: u64,
+    pub color: u8,
+    pub remaining: f32,
+    pub points: Vec<TrailPoint>,
+}
+
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+pub struct FloatingNumber {
+    pub x: f32,
+    pub y: f32,
+    pub text: String,
+    pub color: u8,
+    pub remaining: f32,
+    pub total: f32,
+}
+
 #[derive(Debug, Clone, PartialEq, Default, Serialize, Deserialize)]
 pub struct JuiceSnapshot {
     pub shake: Option<Shake>,
@@ -147,6 +172,10 @@ pub struct JuiceSnapshot {
     pub pending_sounds: Vec<ActiveSound>,
     #[serde(default, skip_serializing_if = "is_zero")]
     pub dropped_particles: u64,
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub trails: Vec<Trail>,
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub numbers: Vec<FloatingNumber>,
 }
 
 fn is_zero(v: &u64) -> bool {
@@ -165,5 +194,7 @@ impl JuiceSnapshot {
             && self.active.is_empty()
             && self.pending_sounds.is_empty()
             && self.dropped_particles == 0
+            && self.trails.is_empty()
+            && self.numbers.is_empty()
     }
 }

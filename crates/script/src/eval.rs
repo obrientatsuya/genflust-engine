@@ -21,7 +21,7 @@ impl ScriptHost {
     /// Recarrega `main.luau` em VM nova preservando mundo, RNG, props e
     /// controladores da mesma cena (hot reload seguro, §4.4).
     pub fn reload(&self) -> Result<ScriptHost, EngineError> {
-        ScriptHost::new(
+        ScriptHost::new_with_limit(
             &self.main_path(),
             self.world.clone(),
             self.rng.clone(),
@@ -32,6 +32,7 @@ impl ScriptHost {
             self.bus.clone(),
             self.juice.clone(),
             self.audio.clone(),
+            self.memory_limit,
         )
     }
 
@@ -44,6 +45,13 @@ impl ScriptHost {
                 "E054",
                 format!("sandbox de eval: {e}"),
                 "erro interno da VM",
+            )
+        })?;
+        lua.set_memory_limit(self.memory_limit).map_err(|e| {
+            EngineError::new(
+                "E054",
+                format!("limite de memória do eval falhou: {e}"),
+                "reduza [script] memory_limit_kib",
             )
         })?;
         let last_error = Arc::new(Mutex::new(None));
@@ -162,6 +170,12 @@ fn looks_like_assignment(code: &str) -> bool {
 }
 
 fn lua_host_eval_error(last_error: Arc<Mutex<Option<EngineError>>>, e: mlua::Error) -> EngineError {
+    if matches!(e, mlua::Error::MemoryError(_)) {
+        return crate::errors::memory_error(
+            "eval.luau",
+            crate::errors::source_line(&format!("{e}")),
+        );
+    }
     if let Some(err) = last_error.lock().expect("poisoned").take() {
         return err;
     }

@@ -6,6 +6,8 @@ mod api_cmd;
 mod art_cmd;
 mod ascii;
 mod assets_cmd;
+mod board;
+mod board_parse;
 mod budget;
 mod build_cmd;
 mod capture;
@@ -40,6 +42,7 @@ mod live_scrub;
 #[cfg(feature = "editor")]
 mod live_window;
 mod log;
+mod lsp;
 mod map_cmd;
 mod mcp_backend;
 mod mcp_clients;

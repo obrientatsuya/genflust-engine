@@ -10,6 +10,7 @@ pub struct Preset {
     pub controller: Option<&'static str>,
     pub events: &'static [&'static str],
     pub props: &'static [(&'static str, f64)],
+    pub audio_source: Option<(&'static str, f32, &'static str)>,
 }
 
 const fn kit(
@@ -26,6 +27,7 @@ const fn kit(
         controller,
         events: &[],
         props: &[],
+        audio_source: None,
     }
 }
 
@@ -125,7 +127,10 @@ pub fn preset(name: &str) -> Option<Preset> {
             Some((math::Fixed::from_int(14), math::Fixed::from_int(14), true)),
             None,
         ),
-        "speaker" => kit(&["speaker"], Some("speaker"), None, Some("speaker")),
+        "speaker" => Preset {
+            audio_source: Some(("speaker", 1.0, "sfx")),
+            ..kit(&["speaker"], Some("speaker"), None, None)
+        },
         "relay" => kit(&["relay"], None, None, Some("relay")),
         "empty" => kit(&[], None, None, None),
         _ => return None,
@@ -165,6 +170,15 @@ pub(crate) fn merge_entity(entity: &mut crate::scene::SceneEntity, p: &Preset) {
             module: module.to_string(),
             events: p.events.iter().map(|s| s.to_string()).collect(),
             state: Default::default(),
+        });
+    }
+    if entity.components.audio_source.is_none()
+        && let Some((sound, volume, channel)) = p.audio_source
+    {
+        entity.components.audio_source = Some(crate::scene::SceneAudioSource {
+            sound: sound.to_string(),
+            volume,
+            channel: channel.to_string(),
         });
     }
 }

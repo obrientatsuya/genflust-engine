@@ -13,7 +13,12 @@ impl Project {
     /// RNG, props, tick e filas; falha mantém a VM anterior intacta (§4.4).
     pub fn hot_reload(&mut self) -> Result<(), EngineError> {
         let new_host = self.host.reload()?;
-        let _ = self.host.sync_controllers(&[]);
+        let assets_dir = self.root_path().join("assets");
+        if assets_dir.is_dir() {
+            let registry = self.registry.clone();
+            let mut registry = registry.lock().expect("poisoned");
+            registry.reload_metadata(&assets_dir)?;
+        }
         self.host = Rc::new(new_host);
         self.tick = crate::project_mount::wire_tick(
             &self.host,

@@ -68,6 +68,15 @@ impl Props {
     }
 }
 
+/// Optional sound emitter component (ENG-06-08): data only, played explicitly
+/// via `snd.play_source(e)`; attach/detach never changes sound/volume/channel.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+pub struct AudioSource {
+    pub sound: String,
+    pub volume: f32,
+    pub channel: String,
+}
+
 /// Configuração do controlador declarada na cena/preset.
 #[derive(Debug, Clone, PartialEq, Eq, Default, Serialize, Deserialize)]
 pub struct ControllerConfig {

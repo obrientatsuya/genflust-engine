@@ -10,6 +10,7 @@ mod bind_ent;
 mod bind_game;
 mod bind_gfx;
 mod bind_juice;
+mod bind_nav;
 mod bindings;
 mod callbacks;
 mod controllers;
@@ -40,6 +41,10 @@ use errors::script_error;
 /// (§4.9: script lento não trava o loop; loop infinito interrompe aqui).
 const INTERRUPT_BUDGET: u64 = 10_000_000;
 
+/// Default Luau heap ceiling (ENG-06-02-S04): overflow becomes E171 instead
+/// of aborting the host; projects can override `[script] memory_limit_kib`.
+pub const DEFAULT_MEMORY_LIMIT_BYTES: usize = 64 * 1024 * 1024;
+
 pub struct ScriptHost {
     pub(crate) lua: Lua,
     pub(crate) root: PathBuf,
@@ -56,6 +61,7 @@ pub struct ScriptHost {
     pub(crate) current: Rc<Cell<Option<u64>>>,
     pub(crate) juice: Option<Arc<Mutex<juice::Juice>>>,
     pub(crate) audio: Option<Arc<Mutex<audio::Mixer>>>,
+    pub(crate) memory_limit: usize,
     pub(crate) modules: RefCell<HashMap<String, mlua::Table>>,
     pub(crate) instances: RefCell<std::collections::BTreeMap<u32, Instance>>,
 }
@@ -75,9 +81,45 @@ impl ScriptHost {
         juice: Option<Arc<Mutex<juice::Juice>>>,
         audio: Option<Arc<Mutex<audio::Mixer>>>,
     ) -> Result<Self, EngineError> {
+        Self::new_with_limit(
+            main,
+            world,
+            rng,
+            commands,
+            registry,
+            input,
+            in_draw,
+            bus,
+            juice,
+            audio,
+            DEFAULT_MEMORY_LIMIT_BYTES,
+        )
+    }
+
+    #[allow(clippy::too_many_arguments)]
+    pub fn new_with_limit(
+        main: &Path,
+        world: Arc<Mutex<World>>,
+        rng: Arc<Mutex<Rng>>,
+        commands: Arc<Mutex<Vec<Command>>>,
+        registry: Arc<Mutex<Registry>>,
+        input: Arc<Mutex<InputState>>,
+        in_draw: Arc<AtomicBool>,
+        bus: Arc<Mutex<GameBus>>,
+        juice: Option<Arc<Mutex<juice::Juice>>>,
+        audio: Option<Arc<Mutex<audio::Mixer>>>,
+        memory_limit: usize,
+    ) -> Result<Self, EngineError> {
         let lua = Lua::new();
         lua.sandbox(true)
             .map_err(|e| EngineError::new("E050", format!("sandbox: {e}"), "erro interno"))?;
+        lua.set_memory_limit(memory_limit).map_err(|e| {
+            EngineError::new(
+                "E171",
+                format!("não consegui aplicar limite de memória do script: {e}"),
+                "reduza [script] memory_limit_kib ou use um build com controle de memória",
+            )
+        })?;
         let last_error = Arc::new(Mutex::new(None));
         let pending_scene: Arc<Mutex<Option<String>>> = Arc::new(Mutex::new(None));
         let current: Rc<Cell<Option<u64>>> = Rc::new(Cell::new(None));
@@ -142,9 +184,26 @@ impl ScriptHost {
             current,
             juice,
             audio,
+            memory_limit,
             modules: RefCell::new(HashMap::new()),
             instances: RefCell::new(std::collections::BTreeMap::new()),
         })
+    }
+
+    /// Schema/type divergence check (ENG-05-03-S03): confirms the installed
+    /// Luau bindings expose exactly the expected module/global function.
+    pub fn has_binding(&self, module: &str, name: &str) -> bool {
+        let globals = self.lua.globals();
+        if module == "global" {
+            return matches!(
+                globals.get::<mlua::Value>(name),
+                Ok(mlua::Value::Function(_))
+            );
+        }
+        let Ok(mlua::Value::Table(table)) = globals.get::<mlua::Value>(module) else {
+            return false;
+        };
+        matches!(table.get::<mlua::Value>(name), Ok(mlua::Value::Function(_)))
     }
 
     pub fn call_load(&self) -> Result<(), EngineError> {

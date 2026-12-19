@@ -1,0 +1,1 @@
+gameplay kit: controllers inventory/equipment/camera/dialog (copy controllers/*.luau to project controllers/)\n

@@ -1,9 +1,38 @@
 # Baseline declarada para `cargo xtask perf-budget --machine <nome>`.
 # Rode em máquina própria/self-hosted; números não são comparáveis entre
 # hardwares diferentes (ENGINE_VISION2 §3.6/R19).
+#
+# Campos: headless_fps (piso = 95%), warmup_frames, sample_frames, profile,
+# hardware e tier documentam as condições da amostragem.
 
 [machines.dev-windows]
 headless_fps = 1000
+warmup_frames = 60
+sample_frames = 300
+profile = "dev"
+hardware = "AMD Ryzen 5 5600GT / Windows 11 (local)"
+tier = "mid"
 
 [machines.dev-fedora]
 headless_fps = 1000
+warmup_frames = 60
+sample_frames = 300
+profile = "dev"
+hardware = "Fedora x86_64 (declared self-hosted)"
+tier = "mid"
+
+[machines.low-end]
+headless_fps = 250
+warmup_frames = 30
+sample_frames = 180
+profile = "dev"
+hardware = "declared low-end profile (conservative baseline)"
+tier = "low-end"
+
+[machines.release-windows]
+headless_fps = 12000
+warmup_frames = 60
+sample_frames = 300
+profile = "release"
+hardware = "AMD Ryzen 5 5600GT / Windows 11 (local, release)"
+tier = "release"

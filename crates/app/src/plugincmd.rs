@@ -143,6 +143,7 @@ fn add(
         enabled.push(name.to_string());
         plugins::write_enabled(root, &enabled)?;
     }
+    crate::lsp::sync(root)?;
     println!("plugin: {name} enabled");
     let _ = (root, fmt);
     Ok(0)
@@ -177,6 +178,7 @@ fn remove(
         .cloned()
         .collect();
     plugins::write_enabled(root, &enabled)?;
+    crate::lsp::sync(root)?;
     println!("plugin: {name} disabled");
     let _ = fmt;
     Ok(0)

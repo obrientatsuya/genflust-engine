@@ -1,9 +1,6 @@
 //! Raster: executa comandos de desenho sobre o framebuffer (ENGINE_VISION2
-//! §3.2: command buffer → raster → framebuffer). Clipping antes de rasterizar.
-//!
-//! Sprites são resolvidos por índice contra a tabela de sprites (assets);
-//! nome ausente vira placeholder + rótulo (§4.8), nunca erro silencioso (R18).
-
+//! §3.2: command buffer → raster → framebuffer). Clipping antes de rasterizar;
+//! sprites opacos copiam linhas inteiras sem branch por pixel (ENG-06-17).
 use api::Command;
 
 use crate::{Framebuffer, IndexedSprite};
@@ -11,6 +8,8 @@ use crate::{Framebuffer, IndexedSprite};
 pub struct Raster {
     cam_x: i32,
     cam_y: i32,
+    /// 0 = unknown, 1 = opaque row-copy fast path, 2 = has transparency.
+    opaque_cache: Vec<u8>,
 }
 
 impl Default for Raster {
@@ -21,10 +20,14 @@ impl Default for Raster {
 
 impl Raster {
     pub fn new() -> Self {
-        Self { cam_x: 0, cam_y: 0 }
+        Self {
+            cam_x: 0,
+            cam_y: 0,
+            opaque_cache: Vec::new(),
+        }
     }
 
-    /// Executa um lote de comandos na ordem emitida (ordem estável, R7).
+    /// Executes a batch of commands in emission order (stable, R7).
     pub fn exec(&mut self, commands: &[Command], sprites: &[IndexedSprite], fb: &mut Framebuffer) {
         for cmd in commands {
             match cmd {
@@ -34,7 +37,7 @@ impl Raster {
                     self.cam_y = *y;
                 }
                 Command::Rect { x, y, w, h, color } => {
-                    self.rect(fb, x - self.cam_x, y - self.cam_y, *w, *h, *color);
+                    fb.fill_rect(x - self.cam_x, y - self.cam_y, *w, *h, *color);
                 }
                 Command::RectB { x, y, w, h, color } => {
                     self.rectb(fb, x - self.cam_x, y - self.cam_y, *w, *h, *color);
@@ -47,13 +50,20 @@ impl Raster {
                     flipy,
                     label,
                 } => {
-                    // Sprite vem SEMPRE do registro (inclui placeholders);
-                    // empréstimo direto: zero alocação por comando (R6).
                     if let Some(sprite) = sprites.get(*index as usize) {
-                        self.spr(fb, sprite, x - self.cam_x, y - self.cam_y, *flipx, *flipy);
-                    }
-                    if let Some(name) = label {
-                        crate::draw_text(fb, name, x - self.cam_x + 2, y - self.cam_y + 2, 1);
+                        let opaque = self.is_opaque(*index as usize, sprite);
+                        self.spr(
+                            fb,
+                            sprite,
+                            x - self.cam_x,
+                            y - self.cam_y,
+                            *flipx,
+                            *flipy,
+                            opaque,
+                        );
+                        if let Some(name) = label {
+                            crate::draw_text(fb, name, x - self.cam_x + 2, y - self.cam_y + 2, 1);
+                        }
                     }
                 }
                 Command::Text { s, x, y, color } => {
@@ -63,25 +73,32 @@ impl Raster {
         }
     }
 
-    fn rect(&self, fb: &mut Framebuffer, x: i32, y: i32, w: i32, h: i32, color: u8) {
-        for py in y..y.saturating_add(h) {
-            for px in x..x.saturating_add(w) {
-                fb.set(px, py, color);
-            }
+    fn is_opaque(&mut self, index: usize, sprite: &IndexedSprite) -> bool {
+        if self.opaque_cache.len() <= index {
+            self.opaque_cache.resize(index + 1, 0);
         }
+        let slot = &mut self.opaque_cache[index];
+        if *slot == 0 {
+            *slot = if sprite.pixels.iter().all(|p| *p != api::TRANSPARENT) {
+                1
+            } else {
+                2
+            };
+        }
+        *slot == 1
     }
 
     fn rectb(&self, fb: &mut Framebuffer, x: i32, y: i32, w: i32, h: i32, color: u8) {
-        for px in x..x.saturating_add(w) {
-            fb.set(px, y, color);
-            fb.set(px, y + h - 1, color);
+        if w <= 0 || h <= 0 {
+            return;
         }
-        for py in y..y.saturating_add(h) {
-            fb.set(x, py, color);
-            fb.set(x + w - 1, py, color);
-        }
+        fb.fill_rect(x, y, w, 1, color);
+        fb.fill_rect(x, y + h - 1, w, 1, color);
+        fb.fill_rect(x, y, 1, h, color);
+        fb.fill_rect(x + w - 1, y, 1, h, color);
     }
 
+    #[allow(clippy::too_many_arguments)]
     fn spr(
         &self,
         fb: &mut Framebuffer,
@@ -90,16 +107,38 @@ impl Raster {
         y: i32,
         flipx: bool,
         flipy: bool,
+        opaque: bool,
     ) {
-        for py in 0..s.height as i32 {
-            for px in 0..s.width as i32 {
-                let sx = if flipx { s.width as i32 - 1 - px } else { px };
-                let sy = if flipy { s.height as i32 - 1 - py } else { py };
-                let color = s.pixels[(sy * s.width as i32 + sx) as usize];
-                if color == api::TRANSPARENT {
-                    continue;
+        let sw = s.width as i32;
+        let sh = s.height as i32;
+        if sw <= 0 || sh <= 0 || x >= fb.width as i32 || y >= fb.height as i32 {
+            return;
+        }
+        let px0 = (-x).max(0);
+        let py0 = (-y).max(0);
+        let px1 = (fb.width as i32 - x).min(sw);
+        let py1 = (fb.height as i32 - y).min(sh);
+        if px0 >= px1 || py0 >= py1 {
+            return;
+        }
+        let fb_w = fb.width;
+        for py in py0..py1 {
+            let sy = if flipy { sh - 1 - py } else { py } as usize;
+            let src_row = sy * s.width as usize;
+            let dst_row = (y + py) as usize * fb_w;
+            if !flipx && opaque {
+                let src = &s.pixels[src_row + px0 as usize..src_row + px1 as usize];
+                let dst =
+                    &mut fb.pixels[dst_row + (x + px0) as usize..dst_row + (x + px1) as usize];
+                dst.copy_from_slice(src);
+                continue;
+            }
+            for px in px0..px1 {
+                let sx = if flipx { sw - 1 - px } else { px } as usize;
+                let color = s.pixels[src_row + sx];
+                if color != api::TRANSPARENT {
+                    fb.pixels[dst_row + (x + px) as usize] = color;
                 }
-                fb.set(x + px, y + py, color);
             }
         }
     }

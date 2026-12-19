@@ -101,3 +101,32 @@ passando, MCP stdio testado com `initialize`, `tools/list`, `tools/call`,
 `resources/read` e prompts, `engine live --frames 1 --calm --theme neon` com
 `check_ok`/`test_pass` no feed e cor ok=11, e `xtask token-budget` com todos os
 orçamentos dentro do alvo (valores acima).
+
+## Complemento 2026-12-19 (ENG-05-03/08/11/12)
+
+- **ENG-05-03 luau-lsp/tipos:** `engine new` gera `.luaurc` (strict + globals
+  derivados do schema), `luau-lsp.json`, `.vscode/settings.json` e
+  `types/engine.d.luau`; `engine api --emit luaurc|lsp` regenera os arquivos;
+  plugins com `types.d.luau`/`engine.d.luau` são projetados para
+  `types/plugins/<nome>.d.luau` no `engine plugin add`/`rm` e as definições
+  entram no LSP. `engine check` detecta divergência de contrato (E053) e
+  confere os bindings Luau instalados contra o `SchemaRegistry` (sem segundo
+  cadastro manual).
+- **ENG-05-08-S04 desinstalação MCP:** `engine mcp uninstall <agente>` remove
+  somente o servidor `genflust` de `.mcp.json`/`.cursor/mcp.json` e a seção
+  `[mcp_servers.genflust]` de `.codex/config.toml`, preservando outros
+  servidores; remove skill/rules geradas apenas quando não modificadas e
+  preserva `AGENTS.md` editado. `install` agora também mescla TOML do Codex e
+  informa `created/updated/unchanged/preserved`.
+- **ENG-05-11 benchmark de agente:** `cargo xtask agent-bench [--out doc]`
+  executa três tarefas reais de CLI em projetos scratch
+  (`diagnose-missing-art`, `fix-failing-test` com dois attempts,
+  `inspect-state`), medindo chamadas e tokens (bytes/4) em TOON e JSON e
+  publicando `docs/agent-bench.md` (TOON/JSON = 0,64 nos números atuais).
+- **ENG-05-12 tarefas locais/kanban:** `engine board` lê Backlog.md
+  (`backlog/tasks/*.md`) ou Markdown `BACKLOG.md`/`TASKS.md`, anexa o último
+  resultado da sessão e exporta `--out out/kanban.md`; decisão de escopo e
+  fluxo comunitário em `docs/fluxo-comunidade.md`.
+- Evidências: `crates/app/tests/phase5_extra.rs`, `docs/agent-bench.md`,
+  `docs/fase5.md` (este complemento), `crates/app/src/{lsp.rs,board.rs}`,
+  `crates/mcp/src/install.rs`.

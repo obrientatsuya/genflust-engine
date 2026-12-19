@@ -51,6 +51,18 @@ impl Scene {
                     )
                     .map_err(|e| fail(e, id))?;
             }
+            if let Some(source) = &entity.components.audio_source {
+                world
+                    .set_audio_source(
+                        id,
+                        ecs::AudioSource {
+                            sound: source.sound.clone(),
+                            volume: source.volume,
+                            channel: source.channel.clone(),
+                        },
+                    )
+                    .map_err(|e| fail(e, id))?;
+            }
             for (key, value) in controller_state(entity) {
                 world.set_prop(id, key, value.clone());
             }

@@ -8,6 +8,9 @@ use crate::ScriptHost;
 impl ScriptHost {
     /// Converte erro de VM em EngineError; erro de binding mantém o código.
     pub(crate) fn take_error(&self, file: &str, e: mlua::Error) -> EngineError {
+        if matches!(e, mlua::Error::MemoryError(_)) {
+            return memory_error(file, source_line(&format!("{e}")));
+        }
         if let Some(mut err) = self.last_error.lock().expect("poisoned").take() {
             if err.line == 0 {
                 err.line = source_line(&format!("{e}"));
@@ -27,12 +30,25 @@ impl ScriptHost {
 }
 
 pub(crate) fn script_error(code: &'static str, file: &str, e: &mlua::Error) -> EngineError {
+    if matches!(e, mlua::Error::MemoryError(_)) {
+        return memory_error(file, source_line(&format!("{e}")));
+    }
     EngineError::new(
         code,
         format!("{e}"),
         "corrija o erro apontado e rode engine check",
     )
     .at(file, source_line(&format!("{e}")))
+}
+
+/// Stable diagnostic for Luau heap limit exhaustion (ENG-06-02-S04).
+pub(crate) fn memory_error(file: &str, line: usize) -> EngineError {
+    EngineError::new(
+        "E171",
+        "script exceeded the Luau memory limit",
+        "reduce allocations per frame or raise [script] memory_limit_kib in engine.toml",
+    )
+    .at(file, line)
 }
 
 /// Linha do código-fonte a partir da mensagem do mlua (`...main.luau:3: ...`).

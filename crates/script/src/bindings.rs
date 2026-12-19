@@ -100,6 +100,7 @@ pub(crate) fn install(lua: &Lua, shared: Shared) -> Result<()> {
     globals.set("phys", crate::bind_game::phys_table(lua, &shared)?)?;
     globals.set("juice", crate::bind_juice::table(lua, &shared)?)?;
     globals.set("snd", crate::bind_audio::table(lua, &shared)?)?;
+    globals.set("nav", crate::bind_nav::table(lua, &shared)?)?;
     globals.set(
         "rnd",
         lua.create_function(move |_, n: u64| Ok(rng.lock().expect("poisoned").below(n.max(1))))?,

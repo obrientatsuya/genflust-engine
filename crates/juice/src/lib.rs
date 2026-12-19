@@ -3,6 +3,7 @@
 //! determinístico). A API Luau continua simples (`juice.fx`, `juice.shake`).
 pub mod curve;
 mod ease;
+mod effects;
 mod juice_state;
 mod types;
 pub mod vfx_io;
@@ -16,7 +17,8 @@ pub use curve::{Curve, Keyframe, SUPPORTED_EASINGS, ease_value};
 pub use ease::normalize_ease_pub;
 pub use juice_state::squash_of;
 pub use types::{
-    ActiveEmitter, ActiveSound, Flash, JuiceSnapshot, Particle, Shake, SlowMo, Squash, Tween,
+    ActiveEmitter, ActiveSound, Flash, FloatingNumber, JuiceSnapshot, Particle, Shake, SlowMo,
+    Squash, Trail, TrailPoint, Tween,
 };
 pub use vfx_io::{
     default_vfx_text, dependency_errors, fnv1a, fx_references, load_vfx_dir, load_vfx_file,
@@ -44,6 +46,9 @@ use serde::{Deserialize, Serialize};
 pub const MAX_PARTICLES: usize = 512;
 pub const MAX_TWEENS: usize = 128;
 pub const MAX_ACTIVE_VFX: usize = 16;
+pub const MAX_TRAILS: usize = 32;
+pub const MAX_NUMBERS: usize = 32;
+pub const MAX_TRAIL_POINTS: usize = 12;
 
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct Juice {
@@ -62,6 +67,10 @@ pub struct Juice {
     pub pending_sounds: Vec<ActiveSound>,
     #[serde(default, skip_serializing_if = "is_zero")]
     pub dropped_particles: u64,
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub trails: Vec<Trail>,
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub numbers: Vec<FloatingNumber>,
     #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
     pub effects: BTreeMap<String, VfxDoc>,
     #[serde(skip)]
@@ -87,14 +96,16 @@ impl Juice {
         Self {
             shake: None,
             hitstop: 0.0,
-            tweens: Vec::new(),
-            particles: Vec::new(),
-            squash: Vec::new(),
+            tweens: Vec::with_capacity(MAX_TWEENS),
+            particles: Vec::with_capacity(MAX_PARTICLES),
+            squash: Vec::with_capacity(MAX_TWEENS),
             flash: None,
             slowmo: None,
-            active: Vec::new(),
+            active: Vec::with_capacity(MAX_ACTIVE_VFX),
             pending_sounds: Vec::new(),
             dropped_particles: 0,
+            trails: Vec::with_capacity(MAX_TRAILS),
+            numbers: Vec::with_capacity(MAX_NUMBERS),
             effects: BTreeMap::new(),
             audio_available: false,
             sound_queue: Vec::new(),

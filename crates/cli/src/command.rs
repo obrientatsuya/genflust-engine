@@ -112,4 +112,5 @@ pub enum Command {
     Edit,
     Record,
     Build,
+    Board,
 }

@@ -85,6 +85,36 @@ pub(crate) fn table(lua: &Lua, shared: &Shared) -> Result<Table> {
             Ok(())
         })?,
     )?;
+    let s = shared.clone();
+    juice.set(
+        "trail",
+        lua.create_function(move |_, (entity, color, t): (u64, f32, f32)| {
+            s.guard_draw("juice.trail")?;
+            let state = require(&s, "juice.trail")?;
+            state
+                .lock()
+                .expect("poisoned")
+                .trail(entity, color.clamp(0.0, 31.0) as u8, t);
+            Ok(())
+        })?,
+    )?;
+    let s = shared.clone();
+    juice.set(
+        "number",
+        lua.create_function(
+            move |_, (x, y, text, color): (f32, f32, String, Option<f32>)| {
+                s.guard_draw("juice.number")?;
+                let state = require(&s, "juice.number")?;
+                state.lock().expect("poisoned").number(
+                    x,
+                    y,
+                    &text,
+                    color.unwrap_or(7.0).clamp(0.0, 31.0) as u8,
+                );
+                Ok(())
+            },
+        )?,
+    )?;
     Ok(juice)
 }
 

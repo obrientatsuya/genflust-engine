@@ -1,13 +1,15 @@
-//! Movimento e colisão mínimos em Rust (§2.5/§3.6): integra `Velocity` em
-//! batch, resolve AABB contra corpos estáticos e publica contatos.
+//! Movimento e colisão mínimos em Rust (§2.5/§3.6), com spatial hash
+//! incremental para consultas e raycast determinístico (ENG-06-04).
 //!
 //! `Physics` mantém os vetores de trabalho entre ticks; o `app` reutiliza uma
 //! instância no system. Ordem determinística por slot.
-
 use api::EngineError;
 use core::{GameBus, Payload};
 use ecs::{Collider, EntityId, PropValue, Transform, World};
 use math::{Fixed, TICK_DT};
+
+mod spatial;
+pub use spatial::{RayHit, SpatialHash, query_overlaps, raycast, raycast_all};
 
 /// Resultado de um passo de física.
 #[derive(Debug, Default, Clone, Copy, PartialEq, Eq)]
@@ -16,21 +18,37 @@ pub struct StepStats {
     pub contacts: usize,
 }
 
-/// Buffers reutilizáveis do system (zero alocação após a reserva).
+/// Buffers reutilizáveis do system (zero alocação após reserva).
 #[derive(Default)]
 pub struct Physics {
     entities: Vec<EntityId>,
-    solids: Vec<(Transform, Collider)>,
+    index: SpatialHash,
+    candidates: Vec<EntityId>,
+    broadphase: bool,
 }
 
 impl Physics {
     pub fn new() -> Self {
-        Self::default()
+        Self {
+            entities: Vec::new(),
+            index: SpatialHash::new(),
+            candidates: Vec::new(),
+            broadphase: true,
+        }
+    }
+
+    /// Measurement/disable switch: falls back to brute-force solid scanning.
+    pub fn set_broadphase(&mut self, enabled: bool) {
+        self.broadphase = enabled;
     }
 
     /// Capacidade dos buffers de trabalho (para teste/medição).
     pub fn workspace_capacity(&self) -> (usize, usize) {
-        (self.entities.capacity(), self.solids.capacity())
+        (self.entities.capacity(), self.candidates.capacity())
+    }
+
+    pub fn index_stats(&self) -> (usize, usize) {
+        (self.index.len(), self.index.cells_len())
     }
 
     /// Integra velocidades e bloqueia contra sólidos (eixo X e depois Y).
@@ -48,18 +66,7 @@ impl Physics {
                 .into_iter()
                 .filter(|e| world.velocity(*e).is_ok() && world.collider(*e).is_ok()),
         );
-        self.solids.clear();
-        for entity in world.active() {
-            let Ok(collider) = world.collider(entity) else {
-                continue;
-            };
-            if !collider.solid {
-                continue;
-            }
-            if let Ok(transform) = world.transform(entity) {
-                self.solids.push((transform, collider));
-            }
-        }
+        self.index.sync(world);
         let mut stats = StepStats::default();
         for i in 0..self.entities.len() {
             let entity = self.entities[i];
@@ -90,19 +97,11 @@ impl Physics {
             });
             let before = transform;
             transform.x += dx;
-            if self
-                .solids
-                .iter()
-                .any(|(t, c)| overlaps(transform, own, *t, *c))
-            {
+            if self.blocked(world, transform, own) {
                 transform.x = before.x;
             }
             transform.y += dy;
-            if self
-                .solids
-                .iter()
-                .any(|(t, c)| overlaps(transform, own, *t, *c))
-            {
+            if self.blocked(world, transform, own) {
                 transform.y = before.y;
             }
             if transform != before {
@@ -114,6 +113,36 @@ impl Physics {
         }
         stats.contacts = publish_contacts(world, bus)?;
         Ok(stats)
+    }
+
+    fn blocked(&mut self, world: &World, at: Transform, own: Collider) -> bool {
+        if own.w <= Fixed::ZERO || own.h <= Fixed::ZERO {
+            return false;
+        }
+        if !self.broadphase {
+            for other in world.active() {
+                let (Ok(to), Ok(co)) = (world.transform(other), world.collider(other)) else {
+                    continue;
+                };
+                if co.solid && overlaps(at, own, to, co) {
+                    return true;
+                }
+            }
+            return false;
+        }
+        self.candidates.clear();
+        self.index
+            .query(at.x, at.y, own.w, own.h, &mut self.candidates);
+        for i in 0..self.candidates.len() {
+            let other = self.candidates[i];
+            let (Ok(to), Ok(co)) = (world.transform(other), world.collider(other)) else {
+                continue;
+            };
+            if co.solid && overlaps(at, own, to, co) {
+                return true;
+            }
+        }
+        false
     }
 
     /// Um passo por tick fixo, sem gravidade global.
@@ -189,7 +218,13 @@ pub fn can_sweep(world: &World, entity: EntityId, dx: Fixed, dy: Fixed) -> bool 
     });
     t.x += dx;
     t.y += dy;
-    for other in world.active() {
+    if own.w <= Fixed::ZERO || own.h <= Fixed::ZERO {
+        return true;
+    }
+    let index = SpatialHash::from_world(world);
+    let mut candidates = Vec::new();
+    index.query(t.x, t.y, own.w, own.h, &mut candidates);
+    for other in candidates {
         if other == entity {
             continue;
         }

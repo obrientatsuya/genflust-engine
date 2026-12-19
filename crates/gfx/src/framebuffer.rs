@@ -5,7 +5,7 @@ use api::{HEIGHT, WIDTH};
 pub struct Framebuffer {
     pub width: usize,
     pub height: usize,
-    pixels: Vec<u8>,
+    pub(crate) pixels: Vec<u8>,
 }
 
 impl Default for Framebuffer {
@@ -51,5 +51,23 @@ impl Framebuffer {
 
     pub fn pixels(&self) -> &[u8] {
         &self.pixels
+    }
+
+    /// Clipped filled rectangle using row fills (ENG-06-17).
+    pub(crate) fn fill_rect(&mut self, x: i32, y: i32, w: i32, h: i32, color: u8) {
+        if w <= 0 || h <= 0 {
+            return;
+        }
+        let x0 = x.max(0) as usize;
+        let y0 = y.max(0) as usize;
+        let x1 = (x.saturating_add(w)).min(self.width as i32).max(0) as usize;
+        let y1 = (y.saturating_add(h)).min(self.height as i32).max(0) as usize;
+        if x0 >= x1 || y0 >= y1 {
+            return;
+        }
+        for row in y0..y1 {
+            let start = row * self.width + x0;
+            self.pixels[start..start + (x1 - x0)].fill(color);
+        }
     }
 }

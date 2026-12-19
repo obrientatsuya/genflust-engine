@@ -166,3 +166,54 @@ voltam por buffer separado com versao/epoch.
 - **GC:** `ScriptHost::gc_step` faz passo incremental de 4 KiB por frame; a meta de pausa p99 do Luau não foi medida nesta rodada.
 - **Buffer:** `ecs::PositionBuffer` é reutilizado entre frames (teste `bridge::tests::buffer_reuses_capacity_and_mirrors_world`); `ent.pos` continua por chamada até o perfil do jogo justificar o buffer no hot path (ADR 0006/R19).
 - **Juice/áudio:** determinismo verificado por hash de 3 frames e `played_sounds`; o backend de áudio de dispositivo segue opcional.
+## Fase 6 — raster, partículas e Luau nativo (2026-12-19)
+
+- **Máquina/build:** AMD Ryzen 5 5600GT, Windows 11; `cargo test` debug.
+- **Raster/paleta (`crates/gfx/tests/raster_opt.rs --ignored --nocapture`):**
+  20.000 lotes de 2 sprites 16×16 (um opaco, um com transparência) em 320×180:
+  `Raster` otimizado **16,34 ms** vs referência ingênua **36,83 ms** (~2,25×),
+  pixels idênticos no teste de equivalência; conversão de paleta em 200×
+  320×180 pixels: LUT **47,79 ms** vs chamada direta a `Palette::rgba`
+  **58,77 ms** (~1,23×). Decisão: manter clipping prévio + fast path opaco +
+  LUT; sem atlas neste estágio (sprites indexados já são locais à cache e o
+  formato fonte é PNG+TOML; atlas fica para o `.pak` da fase 10).
+- **Partículas (`crates/juice/tests/alloc_budget.rs`):** allocator contador
+  em teste isolado; 120 ticks estáveis com 64 partículas = **0 alocações de
+  heap**; pool limitado a 512 e capacidade reutilizada.
+- **Luau nativo (`crates/script/tests/luau_jit.rs --ignored --nocapture`):**
+  loop de 200k iterações ×5: interpretador **19,40 ms**, `--features luau-jit`
+  **15,39 ms** (~1,26×). Abaixo do critério 1,5× do ADR 0004 H3; feature
+  opt-in permanece desligada por padrão e o fallback interpretado é o testado
+  no CI.
+- **Física (`crates/physics/src/physics_tests.rs::bench_broadphase_many_entities`):**
+  100 corpos móveis + 400 sólidos em grade, 60 ticks (debug): spatial hash
+  incremental **98,48 ms** vs varredura bruta **184,64 ms** (~1,87×);
+  `Physics::set_broadphase(false)` permanece para medir/desligar e projetos
+  sem colisores/velocity pulam o system (`cargo test -p physics`).
+- **Agente (`cargo xtask agent-bench --out docs/agent-bench.md`):** 3 tarefas
+  reais, 4 attempts, 8 chamadas em ambos os formatos; TOON **462 tokens** vs
+  JSON **724 tokens** (razão 0,64), `docs/agent-bench.md` publicado.
+## Fase 6 — perf-budget/report (2026-12-19)
+
+- **Máquina:** AMD Ryzen 5 5600GT, Windows 11; build release com
+  `lto="fat"`, `strip=true`.
+- **Comandos:** `cargo xtask perf-budget --machine dev-windows`,
+  `--machine release-windows`, `--machine low-end` e
+  `--machine release-windows --report --out docs/perf-report.md`.
+- **Resultados (amostras locais):**
+  - `dev-windows` (debug, warmup 60 + 300×2): **17.175 fps** (runs
+    17.252/17.175, spread 77; baseline 1000, piso 950);
+  - `release-windows` (release, warmup 60 + 300×2): **17.753 fps**
+    (runs 17.753/17.760, spread 7; baseline 12000, piso 11400);
+  - `low-end` (perfil declarado conservador, warmup 30 + 180×2):
+    **16.999 fps** contra baseline 250 (piso 237,5) — identifica o perfil
+    sem rebaixar metas silenciosamente.
+  - `docs/perf-report.md` (perfil release): binário release **4,81 MB**
+    (<=5 MB), boot `engine check` mediana **25,10 ms** (<=100 ms) e RSS
+    idle **6,07 MB** (<=30 MB) — valores gerados pelo comando acima.
+- **Decisão:** `perf/baselines.toml` declara `warmup_frames`,
+  `sample_frames`, `profile`, `hardware` e `tier`; `perf-budget` usa o
+  binário do perfil (`release` exige `target/release/engine`) e roda duas
+  amostras para reportar spread. O perfil `low-end` fica registrado como
+  baseline declarada para máquinas menores; CI compartilhado não roda
+  `perf-budget`.

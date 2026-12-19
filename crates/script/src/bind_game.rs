@@ -139,6 +139,36 @@ pub(crate) fn phys_table(lua: &Lua, shared: &Shared) -> Result<Table> {
             Ok(physics::can_sweep(&world, EntityId::from_raw(raw), dx, dy))
         })?,
     )?;
+    let s = shared.clone();
+    table.set(
+        "raycast",
+        lua.create_function(
+            move |lua, (x, y, dx, dy, max_dist): (f64, f64, f64, f64, f64)| {
+                let x = s.fixed(x, "phys.raycast x")?;
+                let y = s.fixed(y, "phys.raycast y")?;
+                let dx = s.fixed(dx, "phys.raycast dx")?;
+                let dy = s.fixed(dy, "phys.raycast dy")?;
+                let max = s.fixed(max_dist, "phys.raycast max_dist")?;
+                let world = s.world.lock().expect("poisoned");
+                let hits = physics::raycast_all(&world, x, y, dx, dy, max);
+                let out = lua.create_table()?;
+                for (i, hit) in hits.iter().enumerate() {
+                    out.set(i + 1, hit.entity.raw())?;
+                }
+                Ok(out)
+            },
+        )?,
+    )?;
+    let s = shared.clone();
+    table.set(
+        "tile_solid",
+        lua.create_function(move |_, (map, x, y): (String, f64, f64)| {
+            let x = s.fixed(x, "phys.tile_solid x")?.to_int();
+            let y = s.fixed(y, "phys.tile_solid y")?.to_int();
+            let registry = s.registry.lock().expect("poisoned");
+            Ok(registry.tile_solid(&map, x, y))
+        })?,
+    )?;
     Ok(table)
 }
 

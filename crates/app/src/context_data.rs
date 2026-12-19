@@ -88,6 +88,22 @@ pub const EXAMPLES: &[Example] = &[
         ],
         expect: "player.pos.x<=10 @frame 8",
     },
+    Example {
+        topic: "trail_numbers",
+        title: "juice.trail e juice.number sem alterar gameplay",
+        keywords: "juice trail rastro numero flutuante feedback",
+        files: &[
+            (
+                "engine.toml",
+                "name = \"ex_trail_numbers\"\nfeatures = [\"juice\"]\n",
+            ),
+            (
+                "main.luau",
+                "--!strict\nlocal e\nfunction load() e = ent.new(\"fx\", 10, 10) end\nfunction update(dt: number)\n  juice.trail(e, 8, 0.2)\n  juice.number(10, 10, \"42\", 7)\nend\nfunction draw() gfx.clear(0) end\n",
+            ),
+        ],
+        expect: "count.fx==1 @frame 1",
+    },
 ];
 
 pub fn find(topic: &str) -> Option<&'static Example> {

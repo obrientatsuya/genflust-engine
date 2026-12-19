@@ -63,6 +63,32 @@ impl Juice {
                 color: particle.color,
             });
         }
+        for trail in &self.trails {
+            for point in &trail.points {
+                if point.remaining <= 0.0 {
+                    continue;
+                }
+                commands.push(Command::Rect {
+                    x: point.x.round() as i32 - 1,
+                    y: point.y.round() as i32 - 1,
+                    w: 3,
+                    h: 3,
+                    color: trail.color,
+                });
+            }
+        }
+        for number in &self.numbers {
+            if number.remaining <= 0.0 {
+                continue;
+            }
+            let rise = ((1.0 - number.remaining / number.total.max(0.001)) * 10.0).round() as i32;
+            commands.push(Command::Text {
+                s: number.text.clone(),
+                x: number.x.round() as i32,
+                y: number.y.round() as i32 - rise,
+                color: number.color,
+            });
+        }
     }
 
     pub fn snapshot(&self) -> JuiceSnapshot {
@@ -77,6 +103,8 @@ impl Juice {
             active: self.active.clone(),
             pending_sounds: self.pending_sounds.clone(),
             dropped_particles: self.dropped_particles,
+            trails: self.trails.clone(),
+            numbers: self.numbers.clone(),
         }
     }
 
@@ -91,6 +119,8 @@ impl Juice {
         self.active = snapshot.active.clone();
         self.pending_sounds = snapshot.pending_sounds.clone();
         self.dropped_particles = snapshot.dropped_particles;
+        self.trails = snapshot.trails.clone();
+        self.numbers = snapshot.numbers.clone();
     }
 }
 

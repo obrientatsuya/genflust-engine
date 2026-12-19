@@ -46,6 +46,18 @@ pub const COMPONENTS: &[ComponentSchema] = &[
         ],
     },
     ComponentSchema {
+        name: "audio_source",
+        description: "emissor de som opcional (sound/volume/channel)",
+        requires: &["transform"],
+        fields: &[
+            field("sound", FieldType::String, "nome do som/asset"),
+            Field::new("volume", FieldType::Number, "volume 0..1")
+                .optional("1")
+                .range(0.0, 1.0),
+            Field::new("channel", FieldType::String, "canal sfx|music|voice").optional("\"sfx\""),
+        ],
+    },
+    ComponentSchema {
         name: "controller",
         description: "controlador único por entidade",
         requires: &[],

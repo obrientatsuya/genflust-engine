@@ -10,8 +10,6 @@ use std::sync::atomic::{AtomicU64, Ordering};
 
 use api::EngineError;
 
-const LUAURC: &str = r#"{"languageMode":"strict","globals":["gfx","ent","input","rnd","msg","evt","scene","phys","juice","snd"]}"#;
-
 /// Erros de typecheck do `main.luau` e controllers; vazio sem script.
 pub fn type_errors(root: &Path) -> Vec<EngineError> {
     if !root.join("main.luau").is_file() {
@@ -148,7 +146,8 @@ fn run_check(
                 )
             })?;
         }
-        std::fs::write(dir.join(".luaurc"), LUAURC).map_err(|e| {
+        let luaurc = crate::lsp::luaurc(&schema::SchemaRegistry::builtin());
+        std::fs::write(dir.join(".luaurc"), luaurc).map_err(|e| {
             EngineError::new(
                 "E027",
                 format!("não consegui escrever .luaurc temporário: {e}"),

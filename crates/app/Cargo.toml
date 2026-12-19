@@ -11,6 +11,7 @@ path = "src/main.rs"
 [features]
 desktop = ["window/desktop"]
 editor = ["dep:editor-gpui", "editor-gpui/gpui"]
+luau-jit = ["script/luau-jit"]
 
 [dependencies]
 api = { workspace = true }
