@@ -6,6 +6,8 @@ use std::path::Path;
 use api::EngineError;
 use ecs::{Collider, ControllerConfig, Sprite, Transform, World};
 
+use crate::scene::SceneEntity;
+
 use crate::Scene;
 
 impl Scene {
@@ -48,6 +50,9 @@ impl Scene {
                         },
                     )
                     .map_err(|e| fail(e, id))?;
+            }
+            for (key, value) in controller_state(entity) {
+                world.set_prop(id, key, value.clone());
             }
             for (key, value) in &entity.components.props {
                 world.set_prop(id, key, value.clone());
@@ -94,4 +99,10 @@ impl Scene {
         }
         Ok(())
     }
+}
+fn controller_state(entity: &SceneEntity) -> impl Iterator<Item = (&String, &ecs::PropValue)> {
+    entity
+        .controller
+        .iter()
+        .flat_map(|controller| controller.state.iter())
 }

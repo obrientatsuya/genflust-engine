@@ -1604,6 +1604,7 @@ dependencies = [
  "gfx",
  "juice",
  "png 0.18.1",
+ "schema",
  "toml 0.9.12+spec-1.1.0",
 ]
 
@@ -5310,6 +5311,7 @@ name = "schema"
 version = "0.1.0"
 dependencies = [
  "api",
+ "toml 0.9.12+spec-1.1.0",
 ]
 
 [[package]]

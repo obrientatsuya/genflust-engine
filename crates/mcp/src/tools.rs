@@ -1,7 +1,7 @@
-//! Catálogo MCP (ENGINE_VISION2 §4.10): ≤8 tools orientadas a workflow,
-//! descrição de 1 linha (<100 chars), orçamento por chamada, annotations
-//! readOnlyHint/destructiveHint. Recursos e prompts não gastam slot de tool.
-
+//! MCP tool catalog (ENGINE_VISION2 4.10): <=8 workflow tools, 1-line
+//! descriptions (<100 chars), budget per call, complete annotations
+//! (readOnly/destructive/idempotent/openWorld) and plugin tools grouped by
+//! category only while the plugin is active.
 use serde_json::{Value, json};
 
 pub const PROTOCOL_VERSION: &str = "2024-11-05";
@@ -19,7 +19,16 @@ pub const BUILTIN_TOOLS: &[&str] = &[
 ];
 
 fn budget_prop() -> Value {
-    json!({"type": "integer", "minimum": 1, "description": "orçamento em tokens"})
+    json!({"type": "integer", "minimum": 1, "description": "orcamento em tokens"})
+}
+
+fn annotations(read_only: bool, destructive: bool, idempotent: bool) -> Value {
+    json!({
+        "readOnlyHint": read_only,
+        "destructiveHint": destructive,
+        "idempotentHint": idempotent,
+        "openWorldHint": false
+    })
 }
 
 pub fn tools_json(plugin_tools: &[PluginTool]) -> Value {
@@ -31,11 +40,21 @@ pub fn tools_json(plugin_tools: &[PluginTool]) -> Value {
                 "type": "object",
                 "properties": {
                     "frames": {"type": "integer", "minimum": 1},
-                    "expect": {"type": "string"},
-                    "budget": budget_prop()
+                    "expect": {"type": ["string", "array"]},
+                    "steps": {
+                        "type": "array",
+                        "description": "workflow tipado no servidor: [{op, ...}]",
+                        "items": {"type": "object"}
+                    },
+                    "cancel": {"type": "boolean"},
+                    "continue_on_error": {"type": "boolean"},
+                    "budget": budget_prop(),
+                    "page": {"type": "integer", "minimum": 1},
+                    "cursor": {"type": "integer", "minimum": 1},
+                    "client": {"type": "string"}
                 }
             },
-            "annotations": {"readOnlyHint": false, "destructiveHint": false}
+            "annotations": annotations(false, false, false)
         }),
         json!({
             "name": "observe",
@@ -44,27 +63,32 @@ pub fn tools_json(plugin_tools: &[PluginTool]) -> Value {
                 "type": "object",
                 "properties": {
                     "view": {"type": "string", "enum": ["state", "ascii", "screenshot", "filmstrip"]},
-                    "frames": {"type": "integer", "minimum": 0},
+                    "frames": {"type": ["integer", "array", "string"], "minimum": 0},
                     "filter": {"type": "string"},
+                    "since": {"type": "string", "enum": ["last"]},
                     "full": {"type": "boolean"},
+                    "page": {"type": "integer", "minimum": 1},
+                    "cursor": {"type": "integer", "minimum": 1},
+                    "client": {"type": "string"},
                     "budget": budget_prop()
                 }
             },
-            "annotations": {"readOnlyHint": true}
+            "annotations": annotations(true, false, true)
         }),
         json!({
             "name": "why",
-            "description": "diagnostica invisível, sem movimento, mensagem, evento, relação, som",
+            "description": "diagnostica invisivel, sem movimento, mensagem, evento, relacao, som",
             "inputSchema": {
                 "type": "object",
                 "required": ["question"],
                 "properties": {
                     "question": {"type": "string"},
                     "frames": {"type": "integer", "minimum": 1},
+                    "client": {"type": "string"},
                     "budget": budget_prop()
                 }
             },
-            "annotations": {"readOnlyHint": true}
+            "annotations": annotations(true, false, true)
         }),
         json!({
             "name": "eval",
@@ -73,29 +97,31 @@ pub fn tools_json(plugin_tools: &[PluginTool]) -> Value {
                 "type": "object",
                 "required": ["code"],
                 "properties": {
-                    "code": {"type": "string"},
-                    "frames": {"type": "integer", "minimum": 0},
+                    "code": {"type": "string", "maxLength": 16384},
+                    "frames": {"type": "integer", "minimum": 0, "maximum": 3600},
+                    "client": {"type": "string"},
                     "budget": budget_prop()
                 }
             },
-            "annotations": {"readOnlyHint": false}
+            "annotations": annotations(false, true, false)
         }),
         json!({
             "name": "docs",
-            "description": "docs L1/L2, exemplos executáveis, busca por intenção ou api",
+            "description": "docs L1/L2, exemplos executaveis, busca por intencao ou api",
             "inputSchema": {
                 "type": "object",
                 "properties": {
                     "mode": {"type": "string", "enum": ["docs", "examples", "search", "api"]},
                     "topic": {"type": "string"},
+                    "client": {"type": "string"},
                     "budget": budget_prop()
                 }
             },
-            "annotations": {"readOnlyHint": true}
+            "annotations": annotations(true, false, true)
         }),
         json!({
             "name": "snapshot",
-            "description": "salva ou restaura snapshot determinístico",
+            "description": "salva ou restaura snapshot deterministico",
             "inputSchema": {
                 "type": "object",
                 "required": ["action", "path"],
@@ -103,25 +129,30 @@ pub fn tools_json(plugin_tools: &[PluginTool]) -> Value {
                     "action": {"type": "string", "enum": ["save", "restore"]},
                     "path": {"type": "string"},
                     "frames": {"type": "integer", "minimum": 1},
+                    "client": {"type": "string"},
                     "budget": budget_prop()
                 }
             },
-            "annotations": {"readOnlyHint": false, "destructiveHint": true}
+            "annotations": annotations(false, true, false)
         }),
         json!({
             "name": "art_todo",
             "description": "lista arte pendente em ART_TODO.md e sprites faltando",
             "inputSchema": {
                 "type": "object",
-                "properties": {"budget": budget_prop()}
+                "properties": {"client": {"type": "string"}, "budget": budget_prop()}
             },
-            "annotations": {"readOnlyHint": true}
+            "annotations": annotations(true, false, true)
         }),
     ];
     for tool in plugin_tools
         .iter()
         .take(MAX_TOOLS.saturating_sub(BUILTIN_TOOLS.len()))
     {
+        let mut ann = annotations(false, true, false);
+        if let Some(obj) = ann.as_object_mut() {
+            obj.insert("category".into(), json!(tool.category));
+        }
         list.push(json!({
             "name": tool.name,
             "description": tool.description,
@@ -130,100 +161,10 @@ pub fn tools_json(plugin_tools: &[PluginTool]) -> Value {
                 "properties": {"budget": budget_prop(), "args": {}},
                 "additionalProperties": true
             },
-            "annotations": {"readOnlyHint": false, "category": tool.category}
+            "annotations": ann
         }));
     }
     Value::Array(list)
-}
-
-pub fn resources_json(plugin_resources: &[(String, String, String)]) -> Value {
-    let mut list = vec![
-        json!({
-            "uri": "engine://llms.txt",
-            "name": "llms.txt",
-            "description": "L0 da API do projeto (≤3k tokens)",
-            "mimeType": "text/plain"
-        }),
-        json!({
-            "uri": "engine://AGENTS.md",
-            "name": "AGENTS.md",
-            "description": "regras e loop do projeto",
-            "mimeType": "text/plain"
-        }),
-        json!({
-            "uri": "engine://api",
-            "name": "api",
-            "description": "contrato público gerado do schema Rust",
-            "mimeType": "text/plain"
-        }),
-    ];
-    for (uri, name, mime) in plugin_resources {
-        list.push(json!({
-            "uri": uri,
-            "name": name,
-            "description": "L0 de plugin ativo",
-            "mimeType": mime
-        }));
-    }
-    Value::Array(list)
-}
-
-pub fn prompts_json() -> Value {
-    json!([
-        {
-            "name": "new-game",
-            "description": "cria um jogo mínimo jogável e verifica com engine cycle",
-            "arguments": [
-                {"name": "name", "description": "nome do projeto", "required": true},
-                {"name": "idea", "description": "mecânica principal", "required": false}
-            ]
-        },
-        {
-            "name": "fix-failing-test",
-            "description": "diagnostica o teste que falha e corrige com o menor diff",
-            "arguments": [
-                {"name": "test", "description": "nome ou trecho da falha", "required": true}
-            ]
-        },
-        {
-            "name": "add-juice",
-            "description": "adiciona feedback visual curto e verificável sem tocar na arte",
-            "arguments": [
-                {"name": "effect", "description": "efeito desejado", "required": true}
-            ]
-        }
-    ])
-}
-
-pub fn prompt_text(name: &str, args: &Value) -> Option<String> {
-    let arg = |key: &str| {
-        args.get(key)
-            .and_then(Value::as_str)
-            .unwrap_or("")
-            .to_string()
-    };
-    let text = match name {
-        "new-game" => format!(
-            "Crie o projeto `{}` com `engine new {}` e implemente: {}. Rode `engine cycle` até `cycle: ok`; use placeholders de arte.",
-            arg("name"),
-            arg("name"),
-            if arg("idea").is_empty() {
-                "um jogo curto jogável".to_string()
-            } else {
-                arg("idea")
-            }
-        ),
-        "fix-failing-test" => format!(
-            "Rode `engine test` e foque em `{}`; use `engine why` para causas ranqueadas, faça o menor diff e confirme com `engine cycle`.",
-            arg("test")
-        ),
-        "add-juice" => format!(
-            "Adicione o efeito `{}` via metadados TOML/parâmetros, sem gerar pixel art; verifique com `engine filmstrip --frames 0,10,20,30` e `engine cycle`.",
-            arg("effect")
-        ),
-        _ => return None,
-    };
-    Some(text)
 }
 
 pub fn validate_tool_descriptions(plugin_tools: &[PluginTool]) -> bool {
@@ -236,5 +177,60 @@ pub fn validate_tool_descriptions(plugin_tools: &[PluginTool]) -> bool {
             tool.get("description")
                 .and_then(Value::as_str)
                 .is_some_and(|d| !d.is_empty() && d.chars().count() < 100)
+                && tool
+                    .get("annotations")
+                    .and_then(Value::as_object)
+                    .is_some_and(|a| {
+                        [
+                            "readOnlyHint",
+                            "destructiveHint",
+                            "idempotentHint",
+                            "openWorldHint",
+                        ]
+                        .iter()
+                        .all(|key| a.get(*key).is_some_and(Value::is_boolean))
+                    })
         })
+}
+
+/// Group active plugin tools by category (used by tools/list metadata and
+/// discovery docs) so removing a plugin immediately drops its group.
+pub fn plugin_tools_by_category(plugin_tools: &[PluginTool]) -> Value {
+    let mut categories: std::collections::BTreeMap<&str, Vec<Value>> =
+        std::collections::BTreeMap::new();
+    for tool in plugin_tools {
+        categories
+            .entry(tool.category.as_str())
+            .or_default()
+            .push(json!({
+                "name": tool.name,
+                "description": tool.description,
+            }));
+    }
+    let mut out = serde_json::Map::new();
+    for (category, tools) in categories {
+        out.insert(category.to_string(), Value::Array(tools));
+    }
+    Value::Object(out)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn annotations_are_complete_and_eval_snapshot_are_destructive() {
+        let tools = tools_json(&[]);
+        let list = tools.as_array().unwrap();
+        let eval = list.iter().find(|t| t["name"] == "eval").unwrap();
+        assert_eq!(eval["annotations"]["readOnlyHint"], false);
+        assert_eq!(eval["annotations"]["destructiveHint"], true);
+        let snap = list.iter().find(|t| t["name"] == "snapshot").unwrap();
+        assert_eq!(snap["annotations"]["readOnlyHint"], false);
+        assert_eq!(snap["annotations"]["destructiveHint"], true);
+        let observe = list.iter().find(|t| t["name"] == "observe").unwrap();
+        assert_eq!(observe["annotations"]["readOnlyHint"], true);
+        assert_eq!(observe["annotations"]["destructiveHint"], false);
+        assert!(validate_tool_descriptions(&[]));
+    }
 }

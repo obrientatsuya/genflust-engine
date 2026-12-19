@@ -43,13 +43,13 @@ pub(super) fn preview_area(view: &VfxView, cx: &mut Context<VfxView>) -> impl In
             let origin = (f32::from(bounds.origin.x), f32::from(bounds.origin.y));
             let bw = f32::from(bounds.size.width).max(1.0);
             let bh = f32::from(bounds.size.height).max(1.0);
-            quad(window, origin, 0.0, 0.0, bw, bh, 0x111111);
+            quad(window, origin, 0.0, 0.0, bw, bh, design::INK_DEEP);
             // Editor camera: 120x67.5 around the effect origin, nearest pixels.
             let scale = (bw / 120.0).min(bh / 67.5);
             let cx = bw / 2.0;
             let cy = bh / 2.0;
-            quad(window, origin, cx - 4.0, cy, 8.0, 1.0, 0x6A6A6A);
-            quad(window, origin, cx, cy - 4.0, 1.0, 8.0, 0x6A6A6A);
+            quad(window, origin, cx - 4.0, cy, 8.0, 1.0, design::INK_FAINT);
+            quad(window, origin, cx, cy - 4.0, 1.0, 8.0, design::INK_FAINT);
             let sx = if shake.is_some() { 2.5 } else { 0.0 };
             for p in &particles {
                 let color = palette[(p.color.min(31)) as usize];
@@ -80,7 +80,7 @@ pub(super) fn preview_area(view: &VfxView, cx: &mut Context<VfxView>) -> impl In
     .rounded(px(4.))
     .overflow_hidden()
     .border_1()
-    .border_color(rgb(design::BORDER_STRONG));
+    .border_color(rgb(design::INK_DEEP));
 
     div()
         .flex()

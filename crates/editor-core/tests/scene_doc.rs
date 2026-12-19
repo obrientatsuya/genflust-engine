@@ -10,6 +10,12 @@ fn scene_project() -> std::path::PathBuf {
             .as_nanos()
     ));
     std::fs::create_dir_all(dir.join("scenes")).unwrap();
+    std::fs::create_dir_all(dir.join("controllers")).unwrap();
+    std::fs::write(
+        dir.join("controllers/enemy.luau"),
+        "local M = {}\nreturn M\n",
+    )
+    .unwrap();
     std::fs::write(
         dir.join("engine.toml"),
         "name = \"scene-test\"\nscene = \"scenes/level1.toml\"\n",

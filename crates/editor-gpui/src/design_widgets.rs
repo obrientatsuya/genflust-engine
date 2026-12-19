@@ -1,9 +1,10 @@
-//! Minimalist monochrome widgets shared by editor and Live View.
+//! Exposure-sheet widgets: sheet labels, semantic stamps, metric cells,
+//! hairline rows and meters shared by every editor and Live View.
 use gpui::{Div, FontWeight, ParentElement, Styled, div, px, relative, rgb};
 
 use super::design::{
-    ACCENT, BORDER, ELEVATED, ERR, ERR_BG, INFO, INFO_BG, OK, OK_BG, PANEL, SURFACE, TEXT,
-    TEXT_FAINT, TEXT_MUTED, WARN, WARN_BG, font_mono, font_ui,
+    ACCENT, BORDER, ELEVATED, ERR, ERR_BG, INFO, INFO_BG, INK_FAINT, OK, OK_BG, PANEL, TEXT,
+    TEXT_FAINT, TEXT_MUTED, WARN, WARN_BG, font_display, font_mono,
 };
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -25,22 +26,25 @@ pub fn tone_colors(tone: Tone) -> (u32, u32) {
     }
 }
 
-/// Semantic text tag: pastel background + matching ink, never colour alone.
+/// Semantic stamp: tinted sheet cell with matching ink and hairline border.
+/// Never colour alone: the label always states the state in words.
 pub fn tag(label: impl Into<String>, tone: Tone) -> Div {
     let (bg, fg) = tone_colors(tone);
     div()
         .px_1()
         .py(px(1.))
-        .rounded_full()
+        .rounded(px(3.))
         .bg(rgb(bg))
+        .border_1()
+        .border_color(rgb(fg))
         .text_xs()
-        .font_family(font_ui())
-        .font_weight(FontWeight::SEMIBOLD)
+        .font_family(font_mono())
+        .font_weight(FontWeight::BOLD)
         .text_color(rgb(fg))
         .child(label.into())
 }
 
-/// Compatibility badge: maps semantic foreground colours to pastel tags.
+/// Compatibility badge: maps semantic foreground colours to stamps.
 pub fn badge(label: impl Into<String>, color: u32) -> Div {
     let tone = match color {
         OK => Tone::Ok,
@@ -54,11 +58,13 @@ pub fn badge(label: impl Into<String>, color: u32) -> Div {
         return div()
             .px_1()
             .py(px(1.))
-            .rounded_full()
+            .rounded(px(3.))
             .bg(rgb(bg))
+            .border_1()
+            .border_color(rgb(BORDER))
             .text_xs()
-            .font_family(font_ui())
-            .font_weight(FontWeight::SEMIBOLD)
+            .font_family(font_mono())
+            .font_weight(FontWeight::BOLD)
             .text_color(rgb(if color == TEXT || color == ACCENT {
                 TEXT
             } else {
@@ -69,21 +75,29 @@ pub fn badge(label: impl Into<String>, color: u32) -> Div {
     tag(label, tone)
 }
 
-/// Small uppercase mono section label with optional muted meta.
+/// Exposure-sheet section label: orange registration square, DIN caps title
+/// and optional monospaced meta.
 pub fn section_header(title: impl Into<String>, meta: Option<String>) -> Div {
     let mut row = div()
         .flex()
         .flex_row()
         .items_center()
         .justify_between()
-        .w_full()
         .child(
             div()
-                .text_xs()
-                .font_family(font_mono())
-                .font_weight(FontWeight::SEMIBOLD)
-                .text_color(rgb(TEXT_MUTED))
-                .child(title.into().to_uppercase()),
+                .flex()
+                .flex_row()
+                .items_center()
+                .gap(px(6.))
+                .child(div().w(px(5.)).h(px(5.)).bg(rgb(ACCENT)))
+                .child(
+                    div()
+                        .text_xs()
+                        .font_family(font_display())
+                        .font_weight(FontWeight::BOLD)
+                        .text_color(rgb(TEXT_MUTED))
+                        .child(title.into().to_uppercase()),
+                ),
         );
     if let Some(meta) = meta {
         row = row.child(
@@ -97,43 +111,50 @@ pub fn section_header(title: impl Into<String>, meta: Option<String>) -> Div {
     row
 }
 
-/// Flat white card: 1px hairline border, 8px radius, no shadow/gradient.
+/// Flat white film cell: 1px cool hairline, 6px radius, no shadow/gradient.
 pub fn panel_card() -> Div {
     div()
         .flex()
         .flex_col()
-        .gap_3()
-        .p_4()
-        .rounded(px(8.))
+        .gap_2()
+        .p_3()
+        .rounded(px(6.))
         .bg(rgb(PANEL))
         .border_1()
         .border_color(rgb(BORDER))
 }
 
-/// Editorial metric: label, large ink value, muted suffix.
-pub fn hero_kpi(
+/// One white strip of metric cells separated by hairlines (exposure header).
+pub fn metric_strip() -> Div {
+    div()
+        .flex()
+        .flex_row()
+        .w_full()
+        .min_w(px(0.))
+        .flex_shrink_0()
+        .bg(rgb(PANEL))
+        .border_1()
+        .border_color(rgb(BORDER))
+        .rounded(px(4.))
+        .overflow_hidden()
+}
+
+/// A single cell inside `metric_strip`: mono label, display value, mono suffix.
+pub fn metric_cell(
     label: impl Into<String>,
     value: impl Into<String>,
     suffix: &str,
     color: u32,
 ) -> Div {
-    let suffix_color = match color {
-        OK => OK,
-        ERR => ERR,
-        WARN => WARN,
-        INFO => INFO,
-        _ => TEXT_MUTED,
-    };
     div()
         .flex()
         .flex_col()
-        .gap_1()
+        .flex_1()
+        .min_w(px(0.))
+        .gap(px(2.))
         .px_3()
         .py_2()
-        .min_w(px(88.))
-        .rounded(px(8.))
-        .bg(rgb(PANEL))
-        .border_1()
+        .border_r_1()
         .border_color(rgb(BORDER))
         .child(
             div()
@@ -142,54 +163,43 @@ pub fn hero_kpi(
                 .text_color(rgb(TEXT_FAINT))
                 .child(label.into().to_uppercase()),
         )
-        .child(
-            div()
-                .flex()
-                .flex_row()
-                .items_baseline()
-                .gap_1()
-                .child(
-                    div()
-                        .text_2xl()
-                        .font_weight(FontWeight::SEMIBOLD)
-                        .text_color(rgb(TEXT))
-                        .child(value.into()),
-                )
-                .child(
-                    div()
-                        .text_xs()
-                        .text_color(rgb(suffix_color))
-                        .child(suffix.to_string()),
-                ),
-        )
+        .child(metric_value(value, suffix.to_string(), color))
 }
 
-/// Empty state that names the next concrete action; no decorative symbol.
-pub fn empty_state(title: impl Into<String>, next_action: impl Into<String>) -> Div {
-    div()
+fn metric_value(value: impl Into<String>, suffix: String, color: u32) -> Div {
+    let suffix_color = match color {
+        OK => OK,
+        ERR => ERR,
+        WARN => WARN,
+        INFO => INFO,
+        _ => TEXT_MUTED,
+    };
+    let mut row = div()
         .flex()
-        .flex_col()
-        .items_start()
+        .flex_row()
+        .items_baseline()
         .gap_1()
-        .p_3()
-        .w_full()
-        .rounded(px(8.))
-        .bg(rgb(SURFACE))
-        .border_1()
-        .border_color(rgb(BORDER))
+        .min_w(px(0.))
         .child(
             div()
-                .text_sm()
-                .font_weight(FontWeight::SEMIBOLD)
-                .text_color(rgb(TEXT))
-                .child(title.into()),
-        )
-        .child(
+                .text_lg()
+                .font_family(font_display())
+                .font_weight(FontWeight::BOLD)
+                .text_color(rgb(if color == TEXT { TEXT } else { color }))
+                .truncate()
+                .child(value.into()),
+        );
+    if !suffix.is_empty() {
+        row = row.child(
             div()
                 .text_xs()
-                .text_color(rgb(TEXT_MUTED))
-                .child(next_action.into()),
-        )
+                .font_family(font_mono())
+                .text_color(rgb(suffix_color))
+                .flex_shrink_0()
+                .child(suffix),
+        );
+    }
+    row
 }
 
 /// Plain label/value row separated by a hairline (no nested box).
@@ -210,13 +220,14 @@ pub fn field_row(label: impl Into<String>, value: impl Into<String>, color: u32)
         .gap_2()
         .w_full()
         .px_1()
-        .py(px(5.))
+        .py(px(4.))
         .border_b_1()
         .border_color(rgb(BORDER))
         .child(
             div()
                 .text_xs()
                 .text_color(rgb(TEXT_MUTED))
+                .flex_shrink_0()
                 .child(label.into()),
         )
         .child(
@@ -224,6 +235,8 @@ pub fn field_row(label: impl Into<String>, value: impl Into<String>, color: u32)
                 .text_xs()
                 .font_family(font_mono())
                 .text_color(rgb(value_color))
+                .min_w(px(0.))
+                .truncate()
                 .child(value.into()),
         )
 }
@@ -239,31 +252,30 @@ pub fn meter(ratio: f32, color: u32) -> Div {
         _ => ACCENT,
     };
     div()
-        .h(px(2.))
+        .h(px(3.))
         .w_full()
-        .rounded_full()
         .bg(rgb(ELEVATED))
-        .child(
-            div()
-                .h(px(2.))
-                .w(relative(pct))
-                .rounded_full()
-                .bg(rgb(fill)),
-        )
+        .child(div().h(px(3.)).w(relative(pct)).bg(rgb(fill)))
 }
 
 pub fn divider() -> Div {
     div().h(px(1.)).w_full().bg(rgb(BORDER))
 }
 
-/// Small status dot; always paired with a text label.
+/// Small square registration lamp; always paired with a text label.
 pub fn status_dot(color: u32) -> Div {
     let fill = match color {
         OK => OK,
         ERR => ERR,
         WARN => WARN,
         INFO => INFO,
+        INK_FAINT => INK_FAINT,
         _ => TEXT_FAINT,
     };
-    div().w(px(6.)).h(px(6.)).rounded_full().bg(rgb(fill))
+    div()
+        .w(px(7.))
+        .h(px(7.))
+        .rounded(px(1.))
+        .flex_shrink_0()
+        .bg(rgb(fill))
 }

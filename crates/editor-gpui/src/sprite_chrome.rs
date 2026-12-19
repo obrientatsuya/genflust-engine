@@ -1,6 +1,6 @@
-//! Sprite editor chrome: flat header, command menu and status footer.
+//! Sprite editor chrome: ink-blue programme bar, command ribbon and footer.
 use editor_core::{ConflictPolicy, ShellAction};
-use gpui::{Context, FontWeight, IntoElement, ParentElement, Styled, div, prelude::*, rgb};
+use gpui::{Context, FontWeight, IntoElement, ParentElement, Styled, div, prelude::*, px, rgb};
 
 use super::design;
 use super::view::EditorView;
@@ -9,50 +9,62 @@ impl EditorView {
     pub(super) fn header(&self, cx: &mut Context<Self>) -> impl IntoElement {
         let doc = &self.shell.document;
         let revision: String = doc.revision.chars().take(8).collect();
-        div()
-            .flex()
-            .flex_row()
-            .items_center()
-            .justify_between()
-            .px_4()
-            .py_3()
-            .bg(rgb(design::PANEL))
-            .border_b_1()
-            .border_color(rgb(design::BORDER))
+        design::app_bar()
             .child(
                 div()
                     .flex()
                     .flex_row()
                     .items_center()
                     .gap_2()
+                    .min_w(px(0.))
+                    .child(design::brand_mark(design::GOLD))
                     .child(
                         div()
-                            .font_family(design::font_serif())
+                            .font_family(design::font_display())
                             .text_lg()
-                            .font_weight(FontWeight::SEMIBOLD)
-                            .child("Genflust"),
+                            .font_weight(FontWeight::BOLD)
+                            .text_color(rgb(design::INK_TEXT))
+                            .flex_shrink_0()
+                            .child("GENFLUST"),
                     )
-                    .child(div().text_color(rgb(design::TEXT_FAINT)).child("/"))
+                    .child(
+                        div()
+                            .font_family(design::font_mono())
+                            .text_xs()
+                            .text_color(rgb(design::INK_FAINT))
+                            .child("/"),
+                    )
+                    .child(
+                        div()
+                            .font_family(design::font_display())
+                            .text_xs()
+                            .font_weight(FontWeight::BOLD)
+                            .text_color(rgb(design::INK_MUTED))
+                            .flex_shrink_0()
+                            .child("SPRITES"),
+                    )
+                    .child(
+                        div()
+                            .font_family(design::font_mono())
+                            .text_xs()
+                            .text_color(rgb(design::INK_FAINT))
+                            .child("/"),
+                    )
                     .child(
                         div()
                             .text_sm()
-                            .text_color(rgb(design::TEXT_MUTED))
-                            .child("Sprites"),
-                    )
-                    .child(div().text_color(rgb(design::TEXT_FAINT)).child("/"))
-                    .child(
-                        div()
-                            .text_sm()
                             .font_weight(FontWeight::SEMIBOLD)
-                            .text_color(rgb(design::TEXT))
+                            .text_color(rgb(design::INK_TEXT))
+                            .truncate()
                             .child(doc.name.clone()),
                     )
                     .child(
                         div()
                             .text_xs()
                             .font_family(design::font_mono())
-                            .text_color(rgb(design::TEXT_FAINT))
-                            .child(format!("{}x{}  {revision}", doc.width, doc.height)),
+                            .text_color(rgb(design::INK_FAINT))
+                            .flex_shrink_0()
+                            .child(format!("{}x{} | rev {revision}", doc.width, doc.height)),
                     ),
             )
             .child(
@@ -61,8 +73,9 @@ impl EditorView {
                     .flex_row()
                     .items_center()
                     .gap_2()
+                    .flex_shrink_0()
                     .child(
-                        design::button("open-setup", "New / Import", design::ButtonKind::Secondary)
+                        design::button("open-setup", "New / Import", design::ButtonKind::OnDark)
                             .on_click(cx.listener(|this: &mut Self, _, _, cx| {
                                 this.setup_open = !this.setup_open;
                                 if this.setup_open {
@@ -73,7 +86,7 @@ impl EditorView {
                             })),
                     )
                     .child(
-                        design::button("open-guide", "Guide", design::ButtonKind::Ghost).on_click(
+                        design::button("open-guide", "Guide", design::ButtonKind::OnDark).on_click(
                             cx.listener(|this: &mut Self, _, _, cx| {
                                 this.guide_open = !this.guide_open;
                                 if this.guide_open {
@@ -85,22 +98,22 @@ impl EditorView {
                         ),
                     )
                     .child(
-                        design::button("open-commands", "Commands", design::ButtonKind::Ghost)
+                        design::button("open-commands", "Commands", design::ButtonKind::OnDark)
                             .on_click(cx.listener(|this: &mut Self, _, _, cx| {
                                 this.command_open = !this.command_open;
                                 cx.notify();
                             })),
                     )
-                    .child(design::keycap("Ctrl K"))
+                    .child(design::keycap_dark("Ctrl K"))
                     .child(
-                        design::button("validate", "Validate", design::ButtonKind::Secondary)
+                        design::button("validate", "Validate", design::ButtonKind::OnDark)
                             .on_click(cx.listener(|this: &mut Self, _, _, cx| {
                                 this.run_action(ShellAction::Check);
                                 cx.notify();
                             })),
                     )
                     .child(
-                        design::button("save", "Save", design::ButtonKind::Primary).on_click(
+                        design::button("save", "Save", design::ButtonKind::OnDarkPrimary).on_click(
                             cx.listener(|this: &mut Self, _, _, cx| {
                                 let _ = this.shell.save();
                                 cx.notify();
@@ -117,7 +130,8 @@ impl EditorView {
             .gap_2()
             .px_4()
             .py_3()
-            .bg(rgb(design::PANEL))
+            .flex_shrink_0()
+            .bg(rgb(design::SURFACE))
             .border_b_1()
             .border_color(rgb(design::BORDER))
             .child(
@@ -126,13 +140,17 @@ impl EditorView {
                     .flex_row()
                     .items_center()
                     .justify_between()
+                    .gap_3()
                     .child(design::section_header("Commands", Some("Ctrl+K".into())))
                     .child(
                         div()
                             .text_xs()
                             .font_family(design::font_mono())
                             .text_color(rgb(design::TEXT_FAINT))
-                            .child("B pencil  E eraser  I eyedropper  U bucket  C select  V move"),
+                            .truncate()
+                            .child(
+                                "B pencil | E eraser | I eyedropper | U bucket | C select | V move",
+                            ),
                     ),
             )
             .child(
@@ -209,31 +227,36 @@ impl EditorView {
         } else {
             (design::OK, self.shell.status.clone())
         };
-        div()
-            .flex()
-            .flex_row()
-            .items_center()
-            .justify_between()
-            .px_4()
-            .py_2()
-            .bg(rgb(design::PANEL))
-            .border_t_1()
-            .border_color(rgb(design::BORDER))
-            .text_xs()
+        design::footer_bar()
+            .font_family(design::font_mono())
             .child(
                 div()
                     .flex()
                     .flex_row()
                     .items_center()
                     .gap_2()
+                    .min_w(px(0.))
                     .child(design::status_dot(color))
-                    .child(div().text_color(rgb(design::TEXT_MUTED)).child(text)),
+                    .child(
+                        div()
+                            .text_color(rgb(design::TEXT_MUTED))
+                            .truncate()
+                            .child(text),
+                    ),
             )
             .child(
                 div()
-                    .font_family(design::font_mono())
+                    .flex()
+                    .flex_row()
+                    .items_center()
+                    .gap_2()
+                    .flex_shrink_0()
                     .text_color(rgb(design::TEXT_FAINT))
-                    .child("Drop PSD/PNG to import  ·  Ctrl+S save  Ctrl+Z undo  Ctrl+K commands"),
+                    .child("Drop PSD/PNG to import")
+                    .child(design::keycap("Ctrl+S"))
+                    .child("save")
+                    .child(design::keycap("Ctrl+Z"))
+                    .child("undo"),
             )
     }
 }

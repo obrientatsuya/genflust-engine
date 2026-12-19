@@ -1,42 +1,15 @@
-//! Minimal scene TOML editing model for Live View: parse the active scene,
-//! expose entities/components/fields, apply validated drag/edit operations
-//! and save atomically. Same `core::Scene` loader/validator as the runtime.
-use std::path::{Path, PathBuf};
+//! Scene document lifecycle: open/create (validate before publishing),
+//! reload with diagnostics, atomic save/conflict policy, undo/redo history.
+use std::path::Path;
 
 use api::EngineError;
 use cli::EngineConfig;
 
-pub const ADDABLE_COMPONENTS: &[&str] =
-    &["transform", "sprite", "velocity", "collider", "controller"];
-
-#[derive(Debug, Clone, PartialEq, Eq)]
-pub struct SceneFieldView {
-    pub name: String,
-    pub value: String,
-    pub numeric: bool,
-}
-
-#[derive(Debug, Clone, PartialEq, Eq)]
-pub struct SceneComponentView {
-    pub name: String,
-    pub fields: Vec<SceneFieldView>,
-}
-
-#[derive(Debug, Clone, PartialEq, Eq)]
-pub struct SceneEntityView {
-    pub key: String,
-    pub preset: Option<String>,
-    pub tags: Vec<String>,
-    pub components: Vec<SceneComponentView>,
-}
-
-#[derive(Debug, Clone)]
-pub struct SceneDoc {
-    path: PathBuf,
-    rel: String,
-    doc: toml::Value,
-}
-
+use super::scene_doc_types::{
+    MAX_HISTORY, SceneDoc, normalize_rel, parse_doc, render_doc, revision_of_text, scene_err,
+};
+use crate::persist::ConflictPolicy;
+use crate::save::write_atomic;
 impl SceneDoc {
     /// Open the active scene declared in `engine.toml`; `None` for implicit
     /// main-only projects or when no scene file exists.
@@ -51,19 +24,124 @@ impl SceneDoc {
         if !path.is_file() {
             return Ok(None);
         }
+        Self::load_path(root, &rel).map(Some)
+    }
+
+    /// Open a specific scene file relative to the project (validates before
+    /// returning a document).
+    pub fn open_rel(root: &Path, rel: &str) -> Result<Self, EngineError> {
+        Self::load_path(root, rel)
+    }
+
+    /// Create a new textual scene under `scenes/<name>.toml` and validate it
+    /// before publishing the file.
+    pub fn create_named(root: &Path, name: &str) -> Result<Self, EngineError> {
+        if name.is_empty()
+            || !name
+                .chars()
+                .all(|c| c.is_ascii_lowercase() || c.is_ascii_digit() || c == '_')
+        {
+            return Err(scene_err(
+                format!("invalid scene name: {name}"),
+                "use lower_snake_case (a-z, 0-9, _)",
+            ));
+        }
+        Self::create(root, &format!("scenes/{name}.toml"), name)
+    }
+
+    /// Create a new scene at a project-relative `.toml` path.
+    pub fn create(root: &Path, rel: &str, name: &str) -> Result<Self, EngineError> {
+        let rel = normalize_rel(rel)?;
+        let path = root.join(&rel);
+        if path.exists() {
+            return Err(scene_err(
+                format!("scene already exists: {rel}"),
+                "open the existing scene instead of creating over it",
+            ));
+        }
+        let mut doc = toml::map::Map::new();
+        doc.insert("schema".into(), toml::Value::Integer(1));
+        doc.insert("name".into(), toml::Value::String(name.to_string()));
+        doc.insert("entities".into(), toml::Value::Array(Vec::new()));
+        let doc = toml::Value::Table(doc);
+        let errors = super::scene_doc_validate::diagnostics_for(root, &rel, &doc);
+        if let Some(err) = errors.into_iter().next() {
+            return Err(err);
+        }
+        let text = render_doc(&doc)?;
+        write_atomic(&path, text.as_bytes())?;
+        let revision = revision_of_text(&text);
+        Ok(Self {
+            root: root.to_path_buf(),
+            path,
+            rel,
+            original_doc: doc.clone(),
+            doc,
+            original_text: text,
+            disk_revision: revision,
+            undo: Vec::new(),
+            redo: Vec::new(),
+        })
+    }
+
+    fn load_path(root: &Path, rel: &str) -> Result<Self, EngineError> {
+        let rel = normalize_rel(rel)?;
+        let path = root.join(&rel);
         let text = std::fs::read_to_string(&path).map_err(|e| {
             scene_err(
                 format!("could not read {rel}: {e}"),
                 "check file permissions",
             )
         })?;
-        let doc: toml::Value = toml::from_str(&text)
-            .map_err(|e| scene_err(format!("invalid scene TOML {rel}: {e}"), "fix TOML syntax"))?;
-        Ok(Some(Self {
+        let doc = parse_doc(&text, &rel)?;
+        let errors = super::scene_doc_validate::diagnostics_for(root, &rel, &doc);
+        if let Some(err) = errors.into_iter().next() {
+            return Err(err);
+        }
+        let revision = revision_of_text(&text);
+        Ok(Self {
+            root: root.to_path_buf(),
             path,
-            rel: rel.replace('\\', "/"),
+            rel,
+            original_doc: doc.clone(),
             doc,
-        }))
+            original_text: text,
+            disk_revision: revision,
+            undo: Vec::new(),
+            redo: Vec::new(),
+        })
+    }
+
+    /// Re-read the scene from disk. Parse/validation failures keep the current
+    /// document untouched and return the diagnostic (invalid scene never
+    /// replaces a valid document). Returns true when the document changed.
+    pub fn reload(&mut self) -> Result<bool, EngineError> {
+        let text = std::fs::read_to_string(&self.path).map_err(|e| {
+            scene_err(
+                format!("could not read {}: {e}", self.rel),
+                "check file permissions",
+            )
+        })?;
+        let revision = revision_of_text(&text);
+        if revision == self.disk_revision {
+            return Ok(false);
+        }
+        let candidate = parse_doc(&text, &self.rel)?;
+        let errors = super::scene_doc_validate::diagnostics_for(&self.root, &self.rel, &candidate);
+        if let Some(err) = errors.into_iter().next() {
+            return Err(err);
+        }
+        self.doc = candidate.clone();
+        self.original_doc = candidate;
+        self.original_text = text;
+        self.disk_revision = revision;
+        self.undo.clear();
+        self.redo.clear();
+        Ok(true)
+    }
+
+    pub fn root(&self) -> &Path {
+        &self.root
     }
 
     pub fn rel_path(&self) -> &str {
@@ -82,169 +160,114 @@ impl SceneDoc {
             .to_string()
     }
 
-    pub fn entities(&self) -> Vec<SceneEntityView> {
-        let mut out = Vec::new();
-        let Some(list) = self.doc.get("entities").and_then(|v| v.as_array()) else {
-            return out;
+    pub fn revision(&self) -> &str {
+        &self.disk_revision
+    }
+
+    pub fn is_dirty(&self) -> bool {
+        self.doc != self.original_doc
+    }
+
+    pub fn doc_value(&self) -> &toml::Value {
+        &self.doc
+    }
+
+    pub fn original_text(&self) -> &str {
+        &self.original_text
+    }
+
+    pub fn rendered_text(&self) -> Result<String, EngineError> {
+        render_doc(&self.doc)
+    }
+
+    pub fn diagnostics(&self) -> Vec<EngineError> {
+        super::scene_doc_validate::diagnostics_for(&self.root, &self.rel, &self.doc)
+    }
+
+    pub fn validate(&self) -> Result<(), EngineError> {
+        match self.diagnostics().into_iter().next() {
+            Some(err) => Err(err),
+            None => Ok(()),
+        }
+    }
+
+    /// Validate and write the scene atomically; fails on external edits (E154).
+    pub fn save(&mut self) -> Result<(), EngineError> {
+        self.save_with(ConflictPolicy::Fail)
+    }
+
+    /// Save with explicit conflict policy. A document with no semantic change
+    /// is a byte-preserving no-op (comments/order are not rewritten).
+    pub fn save_with(&mut self, policy: ConflictPolicy) -> Result<(), EngineError> {
+        self.validate()?;
+        if !self.is_dirty() {
+            return Ok(());
+        }
+        let current = std::fs::read_to_string(&self.path).unwrap_or_default();
+        let current_rev = revision_of_text(&current);
+        if policy == ConflictPolicy::Fail && current_rev != self.disk_revision {
+            return Err(EngineError::new(
+                "E154",
+                format!(
+                    "concurrent external edit in {} (revision {} != {})",
+                    self.rel, self.disk_revision, current_rev
+                ),
+                "reload the scene to reconcile an external change or save explicitly with ConflictPolicy::Overwrite",
+            ));
+        }
+        let text = render_doc(&self.doc)?;
+        write_atomic(&self.path, text.as_bytes())?;
+        self.original_doc = self.doc.clone();
+        self.original_text = text.clone();
+        self.disk_revision = revision_of_text(&text);
+        self.redo.clear();
+        Ok(())
+    }
+
+    pub fn can_undo(&self) -> bool {
+        !self.undo.is_empty()
+    }
+
+    pub fn can_redo(&self) -> bool {
+        !self.redo.is_empty()
+    }
+
+    pub fn history_depth(&self) -> usize {
+        self.undo.len()
+    }
+
+    pub fn undo(&mut self) -> bool {
+        let Some(previous) = self.undo.pop() else {
+            return false;
         };
-        for entity in list {
-            let key = entity
-                .get("key")
-                .and_then(|v| v.as_str())
-                .unwrap_or("?")
-                .to_string();
-            let preset = entity
-                .get("preset")
-                .and_then(|v| v.as_str())
-                .map(str::to_string);
-            let tags = entity
-                .get("tags")
-                .and_then(|v| v.as_array())
-                .map(|a| {
-                    a.iter()
-                        .filter_map(|v| v.as_str().map(str::to_string))
-                        .collect()
-                })
-                .unwrap_or_default();
-            let mut components = Vec::new();
-            let comps = entity.get("components").and_then(|v| v.as_table());
-            if let Some(table) = comps {
-                for name in ["transform", "sprite", "velocity", "collider", "props"] {
-                    if let Some(value) = table.get(name) {
-                        let fields = fields_of(value);
-                        components.push(SceneComponentView {
-                            name: name.to_string(),
-                            fields,
-                        });
-                    }
-                }
-            }
-            if let Some(controller) = entity.get("controller").and_then(|v| v.as_table()) {
-                let fields = table_fields(controller);
-                components.push(SceneComponentView {
-                    name: "controller".into(),
-                    fields,
-                });
-            }
-            out.push(SceneEntityView {
-                key,
-                preset,
-                tags,
-                components,
-            });
-        }
-        out
+        let current = std::mem::replace(&mut self.doc, previous);
+        self.redo.push(current);
+        true
     }
-}
 
-#[path = "scene_doc_edit.rs"]
-mod edit;
-
-pub(super) fn scene_err(msg: impl Into<String>, fix: &str) -> EngineError {
-    EngineError::new("E153", msg, fix)
-}
-
-pub(super) fn entity_mut<'a>(
-    doc: &'a mut toml::Value,
-    key: &str,
-) -> Result<&'a mut toml::Value, EngineError> {
-    doc.get_mut("entities")
-        .and_then(|v| v.as_array_mut())
-        .and_then(|list| {
-            list.iter_mut()
-                .find(|e| e.get("key").and_then(|k| k.as_str()) == Some(key))
-        })
-        .ok_or_else(|| scene_err(format!("entity not found: {key}"), "pick a scene entity"))
-}
-
-pub(super) fn components_mut(
-    entity: &mut toml::Value,
-) -> Result<&mut toml::map::Map<String, toml::Value>, EngineError> {
-    let table = entity
-        .as_table_mut()
-        .ok_or_else(|| scene_err("entity is not a table", "fix scene TOML"))?;
-    let comps = table
-        .entry("components".to_string())
-        .or_insert_with(|| toml::Value::Table(toml::map::Map::new()));
-    comps
-        .as_table_mut()
-        .ok_or_else(|| scene_err("components is not a table", "fix scene TOML"))
-}
-
-fn fields_of(value: &toml::Value) -> Vec<SceneFieldView> {
-    value.as_table().map(table_fields).unwrap_or_default()
-}
-
-fn table_fields(table: &toml::map::Map<String, toml::Value>) -> Vec<SceneFieldView> {
-    table
-        .iter()
-        .filter(|(_, v)| !v.is_table() && !v.is_array())
-        .map(|(name, value)| SceneFieldView {
-            name: name.clone(),
-            value: render(value),
-            numeric: value.is_integer() || value.is_float(),
-        })
-        .collect()
-}
-
-pub(super) fn render(value: &toml::Value) -> String {
-    match value {
-        toml::Value::String(s) => s.clone(),
-        toml::Value::Integer(i) => i.to_string(),
-        toml::Value::Float(f) => {
-            if f.fract() == 0.0 {
-                format!("{f:.1}")
-            } else {
-                f.to_string()
-            }
-        }
-        toml::Value::Boolean(b) => b.to_string(),
-        other => other.to_string(),
+    pub fn redo(&mut self) -> bool {
+        let Some(next) = self.redo.pop() else {
+            return false;
+        };
+        let current = std::mem::replace(&mut self.doc, next);
+        self.undo.push(current);
+        true
     }
-}
 
-pub(super) fn parse_value(
-    old: &Option<toml::Value>,
-    raw: &str,
-) -> Result<toml::Value, EngineError> {
-    let raw = raw.trim();
-    let invalid = || {
-        scene_err(
-            format!("invalid value: {raw}"),
-            "use a number, true/false or text",
-        )
-    };
-    match old {
-        Some(toml::Value::Integer(_)) => raw
-            .parse::<i64>()
-            .map(toml::Value::Integer)
-            .map_err(|_| invalid()),
-        Some(toml::Value::Float(_)) => {
-            let v = raw.parse::<f64>().map_err(|_| invalid())?;
-            if !v.is_finite() {
-                return Err(invalid());
-            }
-            Ok(toml::Value::Float(v))
+    /// Commit a candidate document after validation, pushing undo history.
+    pub(crate) fn commit(&mut self, candidate: toml::Value) -> Result<(), EngineError> {
+        let errors = super::scene_doc_validate::diagnostics_for(&self.root, &self.rel, &candidate);
+        if let Some(err) = errors.into_iter().next() {
+            return Err(err);
         }
-        Some(toml::Value::Boolean(_)) => raw
-            .parse::<bool>()
-            .map(toml::Value::Boolean)
-            .map_err(|_| invalid()),
-        Some(toml::Value::String(_)) => Ok(toml::Value::String(raw.to_string())),
-        _ => {
-            if let Ok(i) = raw.parse::<i64>() {
-                Ok(toml::Value::Integer(i))
-            } else if let Ok(f) = raw.parse::<f64>() {
-                if f.is_finite() {
-                    Ok(toml::Value::Float(f))
-                } else {
-                    Err(invalid())
-                }
-            } else if let Ok(b) = raw.parse::<bool>() {
-                Ok(toml::Value::Boolean(b))
-            } else {
-                Ok(toml::Value::String(raw.to_string()))
+        if candidate != self.doc {
+            self.undo.push(self.doc.clone());
+            if self.undo.len() > MAX_HISTORY {
+                self.undo.remove(0);
             }
+            self.redo.clear();
+            self.doc = candidate;
         }
+        Ok(())
     }
 }

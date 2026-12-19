@@ -55,7 +55,7 @@ pub const ALLOWED_DEPS: &[(&str, &[&str])] = &[
     // the read-only live model/trace types.
     (
         "editor-core",
-        &["api", "assets", "cli", "core", "gfx", "juice"],
+        &["api", "assets", "cli", "core", "gfx", "juice", "schema"],
     ),
     ("editor-gpui", &["api", "editor-core", "juice", "live"]),
     ("mcp", &["api", "fmt-toon"]),

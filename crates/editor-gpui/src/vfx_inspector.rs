@@ -28,19 +28,7 @@ pub(super) fn row(label: &str, value: String, accent: u32) -> Div {
 
 pub(super) fn inspector(view: &VfxView, cx: &mut Context<VfxView>) -> impl IntoElement {
     let session = &view.session;
-    let mut panel = div()
-        .id("vfx-inspector")
-        .flex()
-        .flex_col()
-        .w(px(design::INSPECTOR_W))
-        .h_full()
-        .p_3()
-        .gap_3()
-        .overflow_y_scroll()
-        .bg(rgb(design::PANEL))
-        .border_l_1()
-        .border_color(rgb(design::BORDER))
-        .text_sm();
+    let mut panel = div().flex().flex_col().gap_3().w_full().flex_shrink_0();
 
     // Emitters
     panel = panel.child(design::section_header(
@@ -100,6 +88,7 @@ pub(super) fn inspector(view: &VfxView, cx: &mut Context<VfxView>) -> impl IntoE
             .flex_col()
             .gap_1()
             .items_start()
+            .flex_shrink_0()
             .child(super::vfx_widgets::curve_canvas(
                 session,
                 view.selected_curve,
@@ -245,5 +234,26 @@ pub(super) fn inspector(view: &VfxView, cx: &mut Context<VfxView>) -> impl IntoE
 
     panel = panel.child(super::vfx_gradient::gradient_section(view, cx));
     panel = panel.child(super::vfx_inspector_extra::extra_sections(view, cx));
-    panel
+    div()
+        .id("vfx-inspector")
+        .flex()
+        .flex_col()
+        .w(px(design::INSPECTOR_W))
+        .h_full()
+        .flex_shrink_0()
+        .bg(rgb(design::PANEL))
+        .border_l_1()
+        .border_color(rgb(design::BORDER))
+        .text_sm()
+        .child(
+            div()
+                .id("vfx-inspector-scroll")
+                .flex()
+                .flex_col()
+                .flex_1()
+                .min_h(px(0.))
+                .p_3()
+                .overflow_y_scroll()
+                .child(panel),
+        )
 }

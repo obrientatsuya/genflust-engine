@@ -2,9 +2,9 @@
 //! bounds, offset by canvas element's window origin.
 use gpui::{Bounds, Window, fill, point, px, rgb, size};
 
-const CANVAS_BG: u32 = 0xF1EFEA;
-const GRID_COLOR: u32 = 0xE2DFD8;
-const LIMIT_COLOR: u32 = 0x111111;
+const CANVAS_BG: u32 = 0xE2EBF1;
+const GRID_COLOR: u32 = 0xC9D7E1;
+const LIMIT_COLOR: u32 = 0x102133;
 
 pub(super) struct Frame<'a> {
     pub width: u32,
@@ -75,7 +75,7 @@ pub(super) fn paint(window: &mut Window, bounds: Bounds<gpui::Pixels>, frame: &F
     }
     if !frame.onion.is_empty() {
         for (offset, pixels) in frame.onion {
-            let tint = if *offset < 0 { 0x8C8882 } else { 0x5E7F95 };
+            let tint = if *offset < 0 { 0x8A9BAB } else { 0x4E8FA8 };
             for y in y0..y1 {
                 let mut x = x0;
                 while x < x1 {

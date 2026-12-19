@@ -111,4 +111,5 @@ pub enum Command {
     Scaffold,
     Edit,
     Record,
+    Build,
 }

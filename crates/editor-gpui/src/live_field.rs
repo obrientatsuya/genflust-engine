@@ -1,4 +1,4 @@
-//! One editable scene field in the Live View inspector.
+//! One editable scene field in the Live View ink-blue inspector.
 use editor_core::SceneFieldView;
 use gpui::{
     Context, IntoElement, MouseButton, MouseDownEvent, ParentElement, Styled, div, prelude::*, px,
@@ -22,12 +22,14 @@ pub(super) fn field_control(
         .justify_between()
         .gap_1()
         .w_full()
-        .py_1()
+        .min_h(px(24.))
         .child(
             div()
                 .text_xs()
                 .font_family(design::font_mono())
-                .text_color(rgb(design::TEXT_MUTED))
+                .text_color(rgb(design::INK_FAINT))
+                .min_w(px(0.))
+                .truncate()
                 .child(field.name.clone()),
         );
     if !field.numeric {
@@ -35,7 +37,8 @@ pub(super) fn field_control(
             div()
                 .text_xs()
                 .font_family(design::font_mono())
-                .text_color(rgb(design::TEXT))
+                .text_color(rgb(design::INK_MUTED))
+                .truncate()
                 .child(field.value.clone()),
         );
     }
@@ -57,13 +60,15 @@ pub(super) fn field_control(
             .flex()
             .flex_row()
             .items_center()
-            .gap_1()
+            .gap(px(3.))
             .child(
                 design::button(
                     (gpui::SharedString::from(format!("fminus-{id}")), id),
                     "-",
-                    design::ButtonKind::Ghost,
+                    design::ButtonKind::OnDark,
                 )
+                .h(px(22.))
+                .px_1()
                 .on_click(cx.listener(move |this: &mut LiveView, _, _, cx| {
                     this.step_field(
                         &key_minus,
@@ -78,16 +83,23 @@ pub(super) fn field_control(
             .child(
                 div()
                     .id(("fdrag", id))
+                    .flex()
+                    .flex_row()
+                    .items_center()
+                    .justify_center()
                     .px_1()
-                    .min_w(px(48.))
+                    .h(px(22.))
+                    .min_w(px(46.))
+                    .rounded(px(3.))
+                    .bg(rgb(design::INK_DEEP))
+                    .border_1()
+                    .border_color(rgb(design::INK_LINE))
                     .text_center()
                     .text_xs()
                     .font_family(design::font_mono())
-                    .text_color(rgb(design::TEXT))
-                    .border_b_1()
-                    .border_color(rgb(design::BORDER))
+                    .text_color(rgb(design::INK_TEXT))
                     .cursor_pointer()
-                    .hover(|style| style.border_color(rgb(design::TEXT)))
+                    .hover(|style| style.border_color(rgb(design::GOLD)))
                     .child(value)
                     .on_mouse_down(
                         MouseButton::Left,
@@ -108,8 +120,10 @@ pub(super) fn field_control(
                 design::button(
                     (gpui::SharedString::from(format!("fplus-{id}")), id),
                     "+",
-                    design::ButtonKind::Ghost,
+                    design::ButtonKind::OnDark,
                 )
+                .h(px(22.))
+                .px_1()
                 .on_click(cx.listener(move |this: &mut LiveView, _, _, cx| {
                     this.step_field(&key_plus, &comp_plus, &field_plus, &value_plus, 1.0, cx);
                 })),

@@ -13,6 +13,9 @@ impl McpHost {
         budget: usize,
         full: bool,
     ) -> Result<String, EngineError> {
+        if args.get("steps").is_some() {
+            return crate::mcp_workflow::run(self, args, budget, full);
+        }
         let mut events = events::EventBus::default();
         let (errors, _) = crate::check::collect_check(&self.root, &mut events, self.seed)?;
         if !errors.is_empty() {
@@ -65,9 +68,26 @@ impl McpHost {
         let view = args.get("view").and_then(Json::as_str).unwrap_or("state");
         match view {
             "state" => {
-                let filter = args.get("filter").and_then(Json::as_str);
+                let filter =
+                    crate::mcp_clients::validate_filter(args.get("filter").and_then(Json::as_str))?;
                 let state_full = args.get("full").and_then(Json::as_bool).unwrap_or(false);
-                let value = crate::state::value(&self.root, self.seed, filter, state_full)?;
+                let since = args.get("since").and_then(Json::as_str);
+                if let Some(other) = since
+                    && other != "last"
+                {
+                    return Err(EngineError::new(
+                        "E144",
+                        format!("since inválido: {other}"),
+                        "use since = last",
+                    ));
+                }
+                let value =
+                    crate::state::value(&self.root, self.seed, filter.as_deref(), state_full)?;
+                let value = if since == Some("last") {
+                    crate::mcp_clients::state_delta(self, filter.as_deref(), state_full, value)?
+                } else {
+                    value
+                };
                 Ok(self.format_value("state", &value, budget, full))
             }
             "ascii" => {
@@ -101,6 +121,11 @@ impl McpHost {
                 project.save_png(&out)?;
                 let value = Value::map(vec![
                     ("file".into(), Value::s("out/mcp-shot.png")),
+                    ("artifact".into(), Value::s("out/mcp-shot.png")),
+                    ("mime".into(), Value::s("image/png")),
+                    ("mosaic".into(), Value::Bool(false)),
+                    ("records".into(), Value::i(1)),
+                    ("cursor".into(), Value::i(1)),
                     ("width".into(), Value::i(project.framebuffer().width as i64)),
                     (
                         "height".into(),
@@ -115,10 +140,22 @@ impl McpHost {
             }
             "filmstrip" => {
                 let frames = parse_frames(args);
+                if frames.len() > 16 {
+                    return Err(EngineError::new(
+                        "E144",
+                        format!("filmstrip grande demais: {} frames", frames.len()),
+                        "use no máximo 16 frames (mosaico único)",
+                    ));
+                }
                 let out = self.root.join("out/mcp-filmstrip.png");
                 crate::filmstrip::run(&self.root, self.seed, Some(&frames), &out, false, None)?;
                 let value = Value::map(vec![
                     ("file".into(), Value::s("out/mcp-filmstrip.png")),
+                    ("artifact".into(), Value::s("out/mcp-filmstrip.png")),
+                    ("mime".into(), Value::s("image/png")),
+                    ("mosaic".into(), Value::Bool(true)),
+                    ("records".into(), Value::i(frames.len() as i64)),
+                    ("cursor".into(), Value::i(frames.len() as i64)),
                     (
                         "frames".into(),
                         Value::s(
@@ -171,7 +208,21 @@ impl McpHost {
             .get("code")
             .and_then(Json::as_str)
             .ok_or_else(|| EngineError::new("E144", "eval exige code", "passe code em Luau"))?;
+        if code.len() > 16384 {
+            return Err(EngineError::new(
+                "E054",
+                format!("eval code too large: {} bytes", code.len()),
+                "limite de 16384 bytes por eval",
+            ));
+        }
         let frames = args.get("frames").and_then(Json::as_u64).unwrap_or(0);
+        if frames > 3600 {
+            return Err(EngineError::new(
+                "E144",
+                format!("eval frames too large: {frames}"),
+                "use no máximo 3600 frames",
+            ));
+        }
         let session = self.session()?;
         if frames > 0 {
             session.project.run_frames(frames)?;

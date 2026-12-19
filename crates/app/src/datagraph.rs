@@ -46,7 +46,11 @@ pub fn validate(root: &Path, config: &cli::EngineConfig) -> Result<GraphResult, 
             .unwrap_or(&path)
             .to_string_lossy()
             .replace('\\', "/");
-        errors.extend(component_schema_errors(&rel, &path));
+        if let Ok(text) = std::fs::read_to_string(&path)
+            && let Ok(value) = toml::from_str::<toml::Value>(&text)
+        {
+            errors.extend(schema::scene_check::schema_errors(&rel, &value));
+        }
         match Scene::load(&path) {
             Err(mut err) => {
                 if err.code == "E033"
@@ -110,70 +114,6 @@ pub fn validate(root: &Path, config: &cli::EngineConfig) -> Result<GraphResult, 
         errors,
         sprite_assets,
     })
-}
-
-/// Validação dos componentes declarados contra o registro único de schema
-/// (R14): componente desconhecido = E031 com sugestão e fix acionável.
-fn component_schema_errors(rel: &str, path: &Path) -> Vec<EngineError> {
-    let Ok(text) = std::fs::read_to_string(path) else {
-        return Vec::new();
-    };
-    let Ok(value) = toml::from_str::<toml::Value>(&text) else {
-        return Vec::new(); // erro de TOML vem de Scene::load
-    };
-    let registry = schema::SchemaRegistry::builtin();
-    let known: Vec<&str> = registry.components.iter().map(|c| c.name).collect();
-    let scene_supported = ["transform", "sprite", "velocity", "collider", "props"];
-    let mut errors = Vec::new();
-    let Some(entities) = value.get("entities").and_then(|v| v.as_array()) else {
-        return errors;
-    };
-    for entity in entities {
-        let Some(components) = entity.get("components").and_then(|v| v.as_table()) else {
-            continue;
-        };
-        let key = entity
-            .get("key")
-            .and_then(|v| v.as_str())
-            .unwrap_or("<sem key>");
-        for name in components.keys() {
-            if !scene_supported.contains(&name.as_str()) && known.contains(&name.as_str()) {
-                errors.push(
-                    EngineError::new(
-                        "E031",
-                        format!(
-                            "cena {rel}: entidade {key}: componente '{name}' não é declarado em entidades de cena"
-                        ),
-                        format!(
-                            "use [entities.components.*] com: {}",
-                            scene_supported.join(", ")
-                        ),
-                    )
-                    .at(rel, 0),
-                );
-                continue;
-            }
-            if !known.contains(&name.as_str()) {
-                let hint = suggest::suggestion(name, &known);
-                errors.push(
-                    EngineError::new(
-                        "E031",
-                        format!("cena {rel}: entidade {key}: componente desconhecido: {name}"),
-                        if hint.is_empty() {
-                            format!(
-                                "use um componente do schema: {}",
-                                scene_supported.join(", ")
-                            )
-                        } else {
-                            format!("{hint}; use um de: {}", scene_supported.join(", "))
-                        },
-                    )
-                    .at(rel, 0),
-                );
-            }
-        }
-    }
-    errors
 }
 
 fn plugins_graph(root: &Path, config: &cli::EngineConfig, errors: &mut Vec<EngineError>) {

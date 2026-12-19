@@ -73,7 +73,7 @@ pub(super) fn animation_preview(view: &EditorView) -> Div {
                         .font_family(design::font_mono())
                         .text_color(rgb(design::TEXT))
                         .child(format!(
-                            "{} · frame {} · tick {}",
+                            "{} | frame {} | tick {}",
                             anim_name.as_deref().unwrap_or("all frames"),
                             frame + 1,
                             view.anim_tick

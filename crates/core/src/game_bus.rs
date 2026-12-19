@@ -241,6 +241,12 @@ fn resolve(world: &World, key: &str) -> Result<EntityId, EngineError> {
 
 /// Payload é um mapa curto de valores serializáveis; tabela/função é
 /// rejeitada pelo binding antes de entrar na fila (#183).
+/// Shared runtime contract for message/event names and scalar payloads.
+/// Editor/scene validation calls this exact function (same code/msg/fix).
+pub fn validate_message(name: &str, payload: &Payload) -> Result<(), EngineError> {
+    validate(name, payload)
+}
+
 fn validate(name: &str, payload: &Payload) -> Result<(), EngineError> {
     if name.trim().is_empty() {
         return Err(EngineError::new(

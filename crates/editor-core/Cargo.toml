@@ -12,6 +12,7 @@ core = { workspace = true }
 gfx = { workspace = true }
 juice = { workspace = true }
 png = { workspace = true }
+schema = { workspace = true }
 toml = { workspace = true }
 
 [dev-dependencies]

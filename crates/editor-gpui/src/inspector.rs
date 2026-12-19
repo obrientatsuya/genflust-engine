@@ -34,78 +34,94 @@ pub(super) fn inspector_panel(view: &EditorView, cx: &mut Context<EditorView>) -
         .flex_col()
         .w(px(design::INSPECTOR_W))
         .h_full()
-        .p_4()
-        .gap_4()
-        .overflow_y_scroll()
+        .flex_shrink_0()
         .bg(rgb(design::PANEL))
         .border_l_1()
         .border_color(rgb(design::BORDER))
         .text_sm()
-        .child(workflow_hint())
-        .child(sprite_frames::section(view, cx))
-        .child(design::divider())
-        .child(sprite_palette::section(view, cx))
-        .child(design::divider())
-        .child(design::section_header(
-            "Sprite",
-            Some(format!(
-                "rev {}",
-                doc.revision.chars().take(8).collect::<String>()
-            )),
-        ))
         .child(
             div()
+                .id("inspector-scroll")
                 .flex()
                 .flex_col()
-                .child(design::field_row(
-                    "size",
-                    format!("{}x{}", doc.width, doc.height),
-                    design::TEXT,
-                ))
-                .child(design::field_row(
-                    "layers",
-                    shell.session.layer_count().to_string(),
-                    design::TEXT,
-                ))
-                .child(design::field_row(
-                    "frames",
-                    shell.session.frame_count().to_string(),
-                    design::TEXT,
-                ))
-                .child(design::field_row(
-                    "colours",
-                    format!("{} used / {} in palette", used.len(), palette_len),
-                    design::TEXT,
-                ))
-                .child(design::field_row(
-                    "history",
-                    format!("{} undo", shell.session.history.undo_count()),
-                    design::TEXT,
-                ))
-                .child(design::field_row(
-                    "sidecar",
-                    format!("frames {} / fps {}", meta.frames, meta.fps),
-                    design::TEXT,
-                ))
-                .child(design::field_row("pivot", pivot, design::TEXT))
-                .child(design::field_row("hitbox wh", hitbox, design::TEXT))
-                .child(design::field_row(
-                    "tags",
-                    if meta.tags.is_empty() {
-                        "-".into()
-                    } else {
-                        meta.tags.join(", ")
-                    },
-                    design::TEXT,
-                ))
-                .child(design::field_row(
-                    "sockets / slices",
-                    format!("{} / {}", meta.sockets.len(), meta.slices.len()),
-                    design::TEXT,
-                )),
+                .flex_1()
+                .min_h(px(0.))
+                .p_3()
+                .overflow_y_scroll()
+                .child(
+                    div()
+                        .flex()
+                        .flex_col()
+                        .gap_3()
+                        .w_full()
+                        .flex_shrink_0()
+                        .child(workflow_hint())
+                        .child(sprite_frames::section(view, cx))
+                        .child(design::divider())
+                        .child(sprite_palette::section(view, cx))
+                        .child(design::divider())
+                        .child(design::section_header(
+                            "Sprite",
+                            Some(format!(
+                                "rev {}",
+                                doc.revision.chars().take(8).collect::<String>()
+                            )),
+                        ))
+                        .child(
+                            div()
+                                .flex()
+                                .flex_col()
+                                .child(design::field_row(
+                                    "size",
+                                    format!("{}x{}", doc.width, doc.height),
+                                    design::TEXT,
+                                ))
+                                .child(design::field_row(
+                                    "layers",
+                                    shell.session.layer_count().to_string(),
+                                    design::TEXT,
+                                ))
+                                .child(design::field_row(
+                                    "frames",
+                                    shell.session.frame_count().to_string(),
+                                    design::TEXT,
+                                ))
+                                .child(design::field_row(
+                                    "colours",
+                                    format!("{} used / {} in palette", used.len(), palette_len),
+                                    design::TEXT,
+                                ))
+                                .child(design::field_row(
+                                    "history",
+                                    format!("{} undo", shell.session.history.undo_count()),
+                                    design::TEXT,
+                                ))
+                                .child(design::field_row(
+                                    "sidecar",
+                                    format!("frames {} / fps {}", meta.frames, meta.fps),
+                                    design::TEXT,
+                                ))
+                                .child(design::field_row("pivot", pivot, design::TEXT))
+                                .child(design::field_row("hitbox wh", hitbox, design::TEXT))
+                                .child(design::field_row(
+                                    "tags",
+                                    if meta.tags.is_empty() {
+                                        "-".into()
+                                    } else {
+                                        meta.tags.join(", ")
+                                    },
+                                    design::TEXT,
+                                ))
+                                .child(design::field_row(
+                                    "sockets / slices",
+                                    format!("{} / {}", meta.sockets.len(), meta.slices.len()),
+                                    design::TEXT,
+                                )),
+                        )
+                        .child(design::section_header("Diagnostics", None))
+                        .child(diag),
+                ),
         )
-        .child(design::section_header("Diagnostics", None))
-        .child(diag)
 }
 
 fn workflow_hint() -> Div {
@@ -114,22 +130,23 @@ fn workflow_hint() -> Div {
         .flex_col()
         .gap_1()
         .p_2()
-        .rounded(px(6.))
+        .rounded(px(4.))
         .bg(rgb(design::SURFACE))
         .border_1()
         .border_color(rgb(design::BORDER))
         .child(
             div()
                 .text_xs()
-                .font_family(design::font_mono())
+                .font_family(design::font_display())
+                .font_weight(gpui::FontWeight::BOLD)
                 .text_color(rgb(design::TEXT_MUTED))
-                .child("1 Draw  →  2 Frames  →  3 Play  →  Ctrl+S Save"),
+                .child("DRAW -> FRAMES -> PLAY -> SAVE"),
         )
         .child(
             div()
                 .text_xs()
                 .text_color(rgb(design::TEXT_FAINT))
-                .child("Guide in header · New / Import for PSD/PNG + resolution."),
+                .child("Ctrl+S saves. New / Import creates a sprite or imports PSD/PNG."),
         )
 }
 

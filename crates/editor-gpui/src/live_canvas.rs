@@ -1,5 +1,6 @@
 //! Game stage for Live View: nearest-neighbour framebuffer painting (run
-//! length quads), selection brackets, agent click ring and click-to-select.
+//! length quads) on a dark light-table mat with crop marks, selection
+//! brackets, agent click ring and click-to-select.
 use gpui::{
     Bounds, Context, IntoElement, MouseButton, MouseDownEvent, ParentElement, Styled, Window,
     canvas, div, fill, point, prelude::*, px, rgb, size,
@@ -31,10 +32,17 @@ pub(super) fn stage(view: &LiveView, cx: &mut Context<LiveView>) -> impl IntoEle
     )
     .size_full();
 
-    design::panel_card()
+    div()
+        .flex()
+        .flex_col()
         .flex_1()
         .min_h(px(0.))
-        .p_2()
+        .min_w(px(0.))
+        .overflow_hidden()
+        .rounded(px(6.))
+        .bg(rgb(design::PANEL))
+        .border_1()
+        .border_color(rgb(design::BORDER))
         .child(
             div()
                 .flex()
@@ -42,13 +50,19 @@ pub(super) fn stage(view: &LiveView, cx: &mut Context<LiveView>) -> impl IntoEle
                 .items_center()
                 .justify_between()
                 .w_full()
-                .child(design::section_header("Game", None))
+                .px_3()
+                .py_2()
+                .border_b_1()
+                .border_color(rgb(design::BORDER))
+                .child(design::section_header("Stage", None))
                 .child(
                     div()
                         .text_xs()
                         .font_family(design::font_mono())
                         .text_color(rgb(design::TEXT_FAINT))
-                        .child(format!("{frame_w}x{frame_h} nearest | click to select")),
+                        .child(format!(
+                            "{frame_w}x{frame_h} | nearest integer | click to select"
+                        )),
                 ),
         )
         .child(
@@ -58,7 +72,7 @@ pub(super) fn stage(view: &LiveView, cx: &mut Context<LiveView>) -> impl IntoEle
                 .min_h(px(0.))
                 .w_full()
                 .overflow_hidden()
-                .rounded(px(4.))
+                .bg(rgb(design::INK_DEEP))
                 .on_mouse_down(
                     MouseButton::Left,
                     cx.listener(|this: &mut LiveView, event: &MouseDownEvent, window, cx| {
@@ -107,12 +121,35 @@ fn paint(
     let origin = (f32::from(bounds.origin.x), f32::from(bounds.origin.y));
     let bw = f32::from(bounds.size.width).max(1.0);
     let bh = f32::from(bounds.size.height).max(1.0);
-    quad(window, origin, 0.0, 0.0, bw, bh, design::BG);
+    quad(window, origin, 0.0, 0.0, bw, bh, design::INK_DEEP);
     let fw = frame.width.max(1) as usize;
     let fh = frame.height.max(1) as usize;
     if frame.pixels.len() < fw * fh {
         return;
     }
+    let gw = frame.width as f32 * scale;
+    let gh = frame.height as f32 * scale;
+    // Registration crop marks on the light-table mat around the game.
+    let mark = design::INK_LINE;
+    let gap = 7.0f32;
+    let len = 11.0f32;
+    for (mx, my, dx, dy) in [
+        (ox - gap, oy - gap, -1.0f32, 0.0f32),
+        (ox - gap, oy - gap, 0.0f32, -1.0f32),
+        (ox + gw + gap, oy - gap, 1.0f32, 0.0f32),
+        (ox + gw + gap, oy - gap, 0.0f32, -1.0f32),
+        (ox - gap, oy + gh + gap, -1.0f32, 0.0f32),
+        (ox - gap, oy + gh + gap, 0.0f32, 1.0f32),
+        (ox + gw + gap, oy + gh + gap, 1.0f32, 0.0f32),
+        (ox + gw + gap, oy + gh + gap, 0.0f32, 1.0f32),
+    ] {
+        if dx != 0.0 {
+            quad(window, origin, mx.min(mx + dx * len), my, len, 1.0, mark);
+        } else {
+            quad(window, origin, mx, my.min(my + dy * len), 1.0, len, mark);
+        }
+    }
+
     let max_x = ((bw - ox) / scale).min(fw as f32);
     let max_y = ((bh - oy) / scale).min(fh as f32);
     for y in 0..fh {
@@ -145,17 +182,15 @@ fn paint(
         }
     }
     // Crisp game border.
-    let gw = frame.width as f32 * scale;
-    let gh = frame.height as f32 * scale;
     for (x, y, w, h) in [
         (ox - 1.0, oy - 1.0, gw + 2.0, 1.0),
         (ox - 1.0, oy + gh, gw + 2.0, 1.0),
         (ox - 1.0, oy - 1.0, 1.0, gh + 2.0),
         (ox + gw, oy - 1.0, 1.0, gh + 2.0),
     ] {
-        quad(window, origin, x, y, w, h, design::BORDER_STRONG);
+        quad(window, origin, x, y, w, h, design::INK_LINE);
     }
-    // Selected entity brackets (semantic info blue).
+    // Selected entity brackets (cel cyan registration marks).
     if let Some(key) = selected
         && let Some(overlay) = frame.overlays.iter().find(|o| o.key == key)
     {
@@ -166,7 +201,7 @@ fn paint(
         let y1 = oy + (overlay.y + overlay.h.max(8.0) + pad) * scale;
         let t = 2.0f32;
         let l = (10.0f32).min((x1 - x0) / 2.0);
-        let color = design::INFO;
+        let color = design::MARKER;
         for (rx, ry, rw, rh) in [
             (x0, y0, l, t),
             (x0, y0, t, l.min((y1 - y0) / 2.0)),
@@ -190,7 +225,7 @@ fn paint(
         let sx = ox + (cx as f32 + 0.5) * scale;
         let sy = oy + (cy as f32 + 0.5) * scale;
         let r = (8.0f32).max(scale * 3.0);
-        let color = design::INFO;
+        let color = design::GOLD;
         for (rx, ry, rw, rh) in [
             (sx - r, sy - 1.0, r * 0.55, 2.0),
             (sx + r * 0.45, sy - 1.0, r * 0.55, 2.0),

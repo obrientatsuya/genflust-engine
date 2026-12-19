@@ -128,7 +128,7 @@ pub fn parse(mut iter: impl Iterator<Item = String>) -> Result<cli::Cli, ExitCod
     }
     if cmd == "edit" && (action.is_none() || action_arg.is_none()) {
         return Err(usage_error(
-            "edit requires sprite|vfx and a name: engine edit sprite player",
+            "edit requires sprite|vfx|scene and a name: engine edit sprite player",
         ));
     }
     if cmd == "art" && action.as_deref() != Some("todo") {
@@ -185,6 +185,7 @@ pub fn parse(mut iter: impl Iterator<Item = String>) -> Result<cli::Cli, ExitCod
         "scaffold" => cli::Command::Scaffold,
         "edit" => cli::Command::Edit,
         "record" => cli::Command::Record,
+        "build" => cli::Command::Build,
         "screenshot" => cli::Command::Screenshot,
         other => return Err(usage_error(&format!("unknown command: {other}"))),
     };

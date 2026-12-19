@@ -3,7 +3,7 @@ use std::path::Path;
 use std::rc::Rc;
 
 use api::EngineError;
-use gpui::{App, Application, Bounds, WindowBounds, WindowOptions, prelude::*, px, size};
+use gpui::{App, Application, WindowBounds, WindowOptions, prelude::*};
 
 use super::live_backend::LiveBackend;
 use super::live_view::LiveView;
@@ -20,7 +20,7 @@ pub(crate) fn run_window(
     let outcome: Rc<std::cell::RefCell<Option<String>>> = Rc::new(std::cell::RefCell::new(None));
     let outcome_window = outcome.clone();
     Application::new().run(move |cx: &mut App| {
-        let bounds = Bounds::centered(None, size(px(1504.), px(740.)), cx);
+        let bounds = crate::fitted_bounds(cx, super::design::WINDOW_W, super::design::WINDOW_H);
         let project_name = project_name.clone();
         let root = root.clone();
         let result = cx.open_window(

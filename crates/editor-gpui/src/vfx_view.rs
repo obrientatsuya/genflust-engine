@@ -11,7 +11,7 @@ use gpui::{
 };
 
 use super::frame_clock::StepClock;
-use super::{design, vfx_inspector, vfx_preview, vfx_sidebar};
+use super::{design, vfx_inspector, vfx_metrics, vfx_preview, vfx_sidebar};
 
 pub struct VfxView {
     pub(super) root: PathBuf,
@@ -204,6 +204,11 @@ impl Render for VfxView {
             .font_family(design::font_ui())
             .text_color(rgb(design::TEXT))
             .child(self.header(cx))
+            .child(if self.command_open {
+                div().child(self.command_menu(cx))
+            } else {
+                div().flex_shrink_0()
+            })
             .child(
                 div()
                     .flex()
@@ -218,48 +223,69 @@ impl Render for VfxView {
                             .flex_col()
                             .flex_1()
                             .min_w(px(0.))
-                            .gap_4()
-                            .p_6()
+                            .gap_3()
+                            .p_3()
                             .overflow_y_scroll()
                             .bg(rgb(design::BG))
                             .child(
                                 div()
                                     .flex()
-                                    .flex_col()
-                                    .gap_1()
+                                    .flex_row()
+                                    .items_end()
+                                    .justify_between()
+                                    .gap_3()
+                                    .w_full()
+                                    .flex_shrink_0()
                                     .child(
                                         div()
-                                            .text_2xl()
-                                            .font_family(design::font_serif())
-                                            .font_weight(FontWeight::SEMIBOLD)
-                                            .text_color(rgb(design::TEXT))
-                                            .child(self.session.name.clone()),
+                                            .flex()
+                                            .flex_col()
+                                            .gap(px(2.))
+                                            .min_w(px(0.))
+                                            .child(
+                                                div()
+                                                    .text_xl()
+                                                    .font_family(design::font_display())
+                                                    .font_weight(FontWeight::BOLD)
+                                                    .text_color(rgb(design::TEXT))
+                                                    .truncate()
+                                                    .child(self.session.name.clone()),
+                                            )
+                                            .child(
+                                                div()
+                                                    .text_xs()
+                                                    .font_family(design::font_mono())
+                                                    .text_color(rgb(design::TEXT_MUTED))
+                                                    .truncate()
+                                                    .child("Live preview | runtime Juice engine | same seed, same pixels"),
+                                            ),
                                     )
                                     .child(
                                         div()
-                                            .text_xs()
-                                            .font_family(design::font_mono())
-                                            .text_color(rgb(design::TEXT_MUTED))
-                                            .child("Live preview using the runtime Juice engine"),
-                                    )
-                                    .child(
-                                        div()
+                                            .w(px(200.))
                                             .text_xs()
                                             .font_family(design::font_mono())
                                             .text_color(rgb(design::TEXT_FAINT))
-                                            .child(self.session.path.display().to_string()),
+                                            .truncate()
+                                            .child(
+                                            self.session
+                                                .path
+                                                .strip_prefix(&self.workspace.root)
+                                                .unwrap_or(&self.session.path)
+                                                .display()
+                                                .to_string(),
+                                        ),
                                     ),
                             )
-                            .child(vfx_sidebar::cost_kpis(&self.session))
-                            .child(design::panel_card().child(vfx_preview::preview_area(self, cx))),
+                            .child(vfx_metrics::cost_kpis(&self.session))
+                            .child(
+                                design::panel_card()
+                                    .flex_shrink_0()
+                                    .child(vfx_preview::preview_area(self, cx)),
+                            ),
                     )
                     .child(vfx_inspector::inspector(self, cx)),
             )
-            .child(if self.command_open {
-                div().child(self.command_menu(cx))
-            } else {
-                div()
-            })
             .child(self.footer())
     }
 }

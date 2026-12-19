@@ -1,6 +1,5 @@
-//! Protocolo JSON-RPC 2.0 do MCP (stdio): initialize, ping, tools/*,
-//! resources/*, prompts/*. Respostas únicas em JSON, logs só em stderr.
-
+//! MCP JSON-RPC 2.0 protocol over stdio: initialize, ping, tools/*,
+//! resources/*, prompts/*. Single JSON responses per line; logs only stderr.
 use std::io::{BufRead, Write};
 
 use api::{EngineError, Formatter, Value};
@@ -8,9 +7,9 @@ use fmt_toon::Toon;
 use serde_json::{Value as Json, json};
 
 use crate::McpBackend;
-use crate::tools::{
-    PROTOCOL_VERSION, PluginTool, prompt_text, prompts_json, resources_json, tools_json,
-};
+use crate::prompts::{prompt_text, prompts_json};
+use crate::resources::resources_json_for;
+use crate::tools::{BUILTIN_TOOLS, PROTOCOL_VERSION, PluginTool, tools_json};
 
 pub fn serve(
     backend: &mut dyn McpBackend,
@@ -18,6 +17,7 @@ pub fn serve(
     mut output: impl Write,
 ) -> Result<(), EngineError> {
     let mut line = String::new();
+    let mut client_id = String::new();
     loop {
         line.clear();
         let read = input.read_line(&mut line).map_err(io_err)?;
@@ -27,7 +27,8 @@ pub fn serve(
         if line.trim().is_empty() {
             continue;
         }
-        if let Some(response) = handle_message(line.trim_end(), backend) {
+        let raw = prepare_line(line.trim_end(), &mut client_id);
+        if let Some(response) = handle_message(&raw, backend) {
             output
                 .write_all(response.as_bytes())
                 .and_then(|_| output.write_all(b"\n"))
@@ -35,6 +36,49 @@ pub fn serve(
                 .map_err(io_err)?;
         }
     }
+}
+
+/// Track client identity from initialize and inject it into tool arguments so
+/// two MCP consumers keep independent cursors/baselines/tasks on the server.
+fn prepare_line(raw: &str, client_id: &mut String) -> String {
+    let Ok(mut request) = serde_json::from_str::<Json>(raw) else {
+        return raw.to_string();
+    };
+    let method = request
+        .get("method")
+        .and_then(Json::as_str)
+        .unwrap_or("")
+        .to_string();
+    if method == "initialize" {
+        if let Some(name) = request
+            .pointer("/params/clientInfo/name")
+            .and_then(Json::as_str)
+            .or_else(|| {
+                request
+                    .pointer("/params/client/name")
+                    .and_then(Json::as_str)
+            })
+        {
+            *client_id = name.chars().take(48).collect();
+        }
+    } else if method == "tools/call" {
+        let client = if client_id.is_empty() {
+            "default".to_string()
+        } else {
+            client_id.clone()
+        };
+        if let Some(params) = request.get_mut("params").and_then(Json::as_object_mut) {
+            let args = params
+                .entry("arguments".to_string())
+                .or_insert_with(|| json!({}));
+            if let Some(obj) = args.as_object_mut() {
+                obj.entry("client".to_string()).or_insert(json!(client));
+            } else {
+                *args = json!({"client": client, "value": args.clone()});
+            }
+        }
+    }
+    request.to_string()
 }
 
 fn io_err(e: std::io::Error) -> EngineError {
@@ -56,25 +100,35 @@ pub(crate) fn handle_message(raw: &str, backend: &mut dyn McpBackend) -> Option<
             ));
         }
     };
-    // Notificação (initialized, cancelled, ...): nunca responde.
+    // Notifications (initialized, cancelled, ...): never respond.
     let id = request.get("id").cloned()?;
     let method = request.get("method").and_then(Json::as_str).unwrap_or("");
     let params = request.get("params").cloned().unwrap_or_else(|| json!({}));
     let result = match method {
-        "initialize" => Ok(json!({
-            "protocolVersion": PROTOCOL_VERSION,
-            "capabilities": {
-                "tools": {"listChanged": false},
-                "resources": {"subscribe": false, "listChanged": false},
-                "prompts": {"listChanged": false}
-            },
-            "serverInfo": {"name": "genflust-engine", "version": env!("CARGO_PKG_VERSION")}
-        })),
+        "initialize" => {
+            let info = backend.session_info();
+            Ok(json!({
+                "protocolVersion": PROTOCOL_VERSION,
+                "capabilities": {
+                    "tools": {"listChanged": false},
+                    "resources": {"subscribe": false, "listChanged": false},
+                    "prompts": {"listChanged": false}
+                },
+                "serverInfo": {"name": "genflust-engine", "version": info.version},
+                "session": {
+                    "apiVersion": info.api_version,
+                    "capabilities": info.capabilities
+                }
+            }))
+        }
         "ping" => Ok(json!({})),
         "shutdown" => Ok(Json::Null),
         "tools/list" => Ok(json!({"tools": tools_json(&backend.plugin_tools())})),
         "tools/call" => call_tool(&params, backend),
-        "resources/list" => Ok(json!({"resources": resources_json(&backend.plugin_resources())})),
+        "resources/list" => {
+            let info = backend.session_info();
+            Ok(json!({"resources": resources_json_for(&backend.plugin_resources(), &info)}))
+        }
         "resources/read" => read_resource(&params, backend),
         "prompts/list" => Ok(json!({"prompts": prompts_json()})),
         "prompts/get" => prompt_get(&params),
@@ -90,6 +144,14 @@ pub(crate) fn handle_message(raw: &str, backend: &mut dyn McpBackend) -> Option<
         Ok(value) => Some(json!({"jsonrpc": "2.0", "id": id, "result": value}).to_string()),
         Err((code, msg)) => Some(error_response(id, code, &msg)),
     }
+}
+
+fn known_tool(name: &str, backend: &dyn McpBackend) -> bool {
+    BUILTIN_TOOLS.contains(&name)
+        || backend
+            .plugin_tools()
+            .iter()
+            .any(|t: &PluginTool| t.name == name)
 }
 
 fn call_tool(params: &Json, backend: &mut dyn McpBackend) -> Result<Json, (i64, String)> {
@@ -126,23 +188,35 @@ fn call_tool(params: &Json, backend: &mut dyn McpBackend) -> Result<Json, (i64, 
     }
 }
 
-fn known_tool(name: &str, backend: &dyn McpBackend) -> bool {
-    crate::BUILTIN_TOOLS.contains(&name)
-        || backend
-            .plugin_tools()
-            .iter()
-            .any(|t: &PluginTool| t.name == name)
-}
-
 fn read_resource(params: &Json, backend: &mut dyn McpBackend) -> Result<Json, (i64, String)> {
     let uri = params
         .get("uri")
         .and_then(Json::as_str)
         .ok_or((-32602, "resources/read exige params.uri".to_string()))?;
     match backend.read_resource(uri) {
-        Ok(text) => Ok(json!({
-            "contents": [{"uri": uri, "mimeType": "text/plain", "text": text}]
-        })),
+        Ok(text) => {
+            let info = backend.session_info();
+            let caps = if info.capabilities.is_empty() {
+                "none".to_string()
+            } else {
+                info.capabilities.join(",")
+            };
+            let body = format!(
+                "# mcp resource version={} api={} caps={}\n{}",
+                info.version, info.api_version, caps, text
+            );
+            Ok(json!({
+                "contents": [{
+                    "uri": uri,
+                    "mimeType": "text/plain",
+                    "text": body,
+                    "version": info.version,
+                    "capabilities": caps
+                }],
+                "version": info.version,
+                "capabilities": info.capabilities
+            }))
+        }
         Err(err) => Err((-32602, format!("{}: {}", err.code, err.msg))),
     }
 }

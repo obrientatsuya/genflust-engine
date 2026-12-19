@@ -26,6 +26,12 @@ pub struct SceneEntity {
     pub components: SceneComponents,
     #[serde(default)]
     pub controller: Option<SceneController>,
+    /// Logical kit references (owner/target/equipped/...). Never spatial.
+    #[serde(default)]
+    pub references: BTreeMap<String, String>,
+    /// Declared controller message routes: name, target key and scalar payload.
+    #[serde(default)]
+    pub messages: Vec<SceneMessage>,
     #[serde(default)]
     pub sockets: BTreeMap<String, [math::Fixed; 2]>,
     #[serde(default)]
@@ -36,6 +42,15 @@ pub struct SceneEntity {
     pub attach_align: bool,
     #[serde(default)]
     pub remove_policy: Option<RemovePolicy>,
+}
+
+/// A declared message route from an entity/controller to a scene target.
+#[derive(Debug, Clone, PartialEq, Deserialize)]
+pub struct SceneMessage {
+    pub name: String,
+    pub target: String,
+    #[serde(default)]
+    pub payload: BTreeMap<String, PropValue>,
 }
 
 #[derive(Debug, Default, Deserialize)]
@@ -77,11 +92,14 @@ pub struct SceneCollider {
     pub solid: bool,
 }
 
-#[derive(Debug, Deserialize)]
+#[derive(Debug, Default, Clone, Deserialize)]
 pub struct SceneController {
     pub module: String,
     #[serde(default)]
     pub events: Vec<String>,
+    /// Serializable initial controller state (applied as entity props on mount).
+    #[serde(default)]
+    pub state: BTreeMap<String, PropValue>,
 }
 
 /// Cena completa, pronta para montar no mundo.
@@ -160,79 +178,18 @@ impl Scene {
         }
         Ok(())
     }
+}
 
-    /// Validação prévia: chaves únicas/não vazias, dependências e referências.
+/// Validação prévia: chaves únicas/não vazias, dependências, pais/sockets,
+/// referências lógicas e mensagens declaradas (detalhes em scene_validate).
+impl Scene {
     pub fn validate(&self) -> Result<(), EngineError> {
-        let mut seen: Vec<&str> = Vec::new();
-        for entity in &self.entities {
-            if entity.key.trim().is_empty() {
-                return Err(EngineError::new(
-                    "E014",
-                    "entidade de cena sem key",
-                    "toda entidade precisa de uma key única",
-                ));
-            }
-            if seen.contains(&entity.key.as_str()) {
-                return Err(EngineError::new(
-                    "E014",
-                    format!("chave duplicada na cena: {}", entity.key),
-                    "keys de entidade são únicas na cena",
-                ));
-            }
-            seen.push(&entity.key);
-            if entity.components.sprite.is_some() && entity.components.transform.is_none() {
-                return Err(EngineError::new(
-                    "E013",
-                    format!("entidade {}: Sprite exige Transform", entity.key),
-                    "adicione [entities.components.transform] à entidade",
-                ));
-            }
-            if entity.components.collider.is_some() && entity.components.transform.is_none() {
-                return Err(EngineError::new(
-                    "E013",
-                    format!("entidade {}: Collider exige Transform", entity.key),
-                    "adicione [entities.components.transform] à entidade",
-                ));
-            }
-            if entity.components.velocity.is_some() && entity.components.transform.is_none() {
-                return Err(EngineError::new(
-                    "E013",
-                    format!("entidade {}: Velocity exige Transform", entity.key),
-                    "adicione [entities.components.transform] à entidade",
-                ));
-            }
-            if let Some(controller) = &entity.controller
-                && controller.module.trim().is_empty()
-            {
-                return Err(EngineError::new(
-                    "E034",
-                    format!("entidade {}: controller sem module", entity.key),
-                    "use [entities.controller] module = \"nome\"",
-                ));
-            }
-            if let Some(parent) = &entity.parent {
-                if parent == &entity.key {
-                    return Err(EngineError::new(
-                        "E017",
-                        format!("entidade {} não pode ser pai de si mesma", entity.key),
-                        "escolha outro parent",
-                    ));
-                }
-                if !seen.contains(&parent.as_str())
-                    && !self.entities.iter().any(|e| &e.key == parent)
-                {
-                    return Err(EngineError::new(
-                        "E018",
-                        format!("entidade {}: parent inexistente: {parent}", entity.key),
-                        "declare a entidade pai com a mesma key",
-                    ));
-                }
-            }
-        }
-        Ok(())
+        validate::validate_scene(self)
     }
 }
 
 #[cfg(test)]
 #[path = "scene_tests.rs"]
 mod tests;
+#[path = "scene_validate.rs"]
+mod validate;

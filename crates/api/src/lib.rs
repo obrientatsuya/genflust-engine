@@ -4,6 +4,7 @@
 
 mod command;
 mod contracts;
+mod editor;
 mod error;
 mod formatter;
 mod observe;
@@ -11,6 +12,9 @@ mod sprite;
 
 pub use command::Command;
 pub use contracts::{AssetLoader, AudioSink, EventSink, InputSource, Renderer};
+pub use editor::{
+    AssetSelection, EditorCommand, EditorContext, EditorPanel, EditorPanelRow, EditorTool,
+};
 pub use error::EngineError;
 pub use formatter::{Formatter, Value};
 pub use observe::{Fx, FxSignal, ObservationEvent, Panel, PanelContext, PanelLine};

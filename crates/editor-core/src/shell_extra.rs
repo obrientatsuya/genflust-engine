@@ -70,7 +70,7 @@ impl ShellState {
         let document = session.doc.clone();
         let workspace = Workspace::scan(&self.root)?;
         let diagnostics = diagnose_references(&self.root)?;
-        self.canvas = CanvasState::with_viewport(document.width, document.height, 860, 400);
+        self.canvas = CanvasState::with_viewport(document.width, document.height, 640, 320);
         self.session = session;
         self.document = document;
         self.workspace = workspace;

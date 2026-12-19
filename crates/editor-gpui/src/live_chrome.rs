@@ -1,46 +1,58 @@
-//! Live View chrome: flat header controls and status footer.
-use gpui::{Context, FontWeight, IntoElement, ParentElement, Styled, div, prelude::*, rgb};
+//! Live View chrome: ink-blue programme bar and quiet light footer.
+use gpui::{Context, FontWeight, IntoElement, ParentElement, Styled, div, prelude::*, px, rgb};
 
 use super::design;
 use super::live_view::LiveView;
 
 impl LiveView {
     pub(super) fn header(&self, cx: &mut Context<Self>) -> impl IntoElement {
-        div()
-            .flex()
-            .flex_row()
-            .items_center()
-            .justify_between()
-            .px_4()
-            .py_2()
-            .bg(rgb(design::PANEL))
-            .border_b_1()
-            .border_color(rgb(design::BORDER))
+        design::app_bar()
             .child(
                 div()
                     .flex()
                     .flex_row()
                     .items_center()
                     .gap_2()
+                    .min_w(px(0.))
+                    .child(design::brand_mark(design::GOLD))
                     .child(
                         div()
-                            .font_family(design::font_serif())
+                            .font_family(design::font_display())
                             .text_lg()
-                            .font_weight(FontWeight::SEMIBOLD)
-                            .child("Genflust"),
+                            .font_weight(FontWeight::BOLD)
+                            .text_color(rgb(design::INK_TEXT))
+                            .flex_shrink_0()
+                            .child("GENFLUST"),
                     )
-                    .child(div().text_color(rgb(design::TEXT_FAINT)).child("/"))
+                    .child(
+                        div()
+                            .font_family(design::font_mono())
+                            .text_xs()
+                            .text_color(rgb(design::INK_FAINT))
+                            .child("/"),
+                    )
+                    .child(
+                        div()
+                            .font_family(design::font_display())
+                            .text_xs()
+                            .font_weight(FontWeight::BOLD)
+                            .text_color(rgb(design::INK_MUTED))
+                            .flex_shrink_0()
+                            .child("LIVE"),
+                    )
+                    .child(
+                        div()
+                            .font_family(design::font_mono())
+                            .text_xs()
+                            .text_color(rgb(design::INK_FAINT))
+                            .child("/"),
+                    )
                     .child(
                         div()
                             .text_sm()
-                            .text_color(rgb(design::TEXT_MUTED))
-                            .child("Live"),
-                    )
-                    .child(div().text_color(rgb(design::TEXT_FAINT)).child("/"))
-                    .child(
-                        div()
-                            .text_sm()
                             .font_weight(FontWeight::SEMIBOLD)
+                            .text_color(rgb(design::INK_TEXT))
+                            .truncate()
                             .child(self.project_name.clone()),
                     )
                     .child(design::tag(
@@ -58,28 +70,38 @@ impl LiveView {
                     .flex_row()
                     .items_center()
                     .gap_2()
+                    .flex_shrink_0()
                     .child(
                         div()
-                            .mr_2()
-                            .text_xs()
+                            .px_2()
+                            .py(px(3.))
+                            .rounded(px(3.))
+                            .bg(rgb(design::INK_DEEP))
+                            .border_1()
+                            .border_color(rgb(design::INK_LINE))
                             .font_family(design::font_mono())
-                            .text_color(rgb(design::TEXT_FAINT))
+                            .text_xs()
+                            .text_color(rgb(design::INK_MUTED))
                             .child(format!("tick {} | 60 Hz", self.frame.tick)),
                     )
                     .child(
                         design::button(
                             "live-pause",
                             if self.paused { "Resume" } else { "Pause" },
-                            design::ButtonKind::Secondary,
+                            if self.paused {
+                                design::ButtonKind::OnDarkPrimary
+                            } else {
+                                design::ButtonKind::OnDark
+                            },
                         )
                         .on_click(cx.listener(|this, _, _, cx| this.toggle_pause(cx))),
                     )
                     .child(
-                        design::button("live-step", "Step", design::ButtonKind::Ghost)
+                        design::button("live-step", "Step", design::ButtonKind::OnDark)
                             .on_click(cx.listener(|this, _, _, cx| this.step(cx))),
                     )
                     .child(
-                        design::button("live-restart", "Restart", design::ButtonKind::Ghost)
+                        design::button("live-restart", "Restart", design::ButtonKind::OnDark)
                             .on_click(cx.listener(|this, _, _, cx| this.restart(cx))),
                     ),
             )
@@ -90,34 +112,50 @@ impl LiveView {
             Some((err, msg)) => (*err, msg.clone()),
             None => (
                 false,
-                "Drag a component onto an entity. Drag numeric values to change them. Click the game to play.".into(),
+                "Click the game to play. Drag a component chip onto an entity; drag a numeric value to scrub it."
+                    .to_string(),
             ),
         };
-        div()
-            .flex()
-            .flex_row()
-            .items_center()
-            .justify_between()
-            .px_4()
-            .py_1()
-            .bg(rgb(design::PANEL))
-            .border_t_1()
-            .border_color(rgb(design::BORDER))
-            .text_xs()
+        design::footer_bar()
             .font_family(design::font_mono())
             .child(
                 div()
-                    .text_color(rgb(if is_err {
+                    .flex()
+                    .flex_row()
+                    .items_center()
+                    .gap_2()
+                    .min_w(px(0.))
+                    .child(design::status_dot(if is_err {
                         design::ERR
                     } else {
-                        design::TEXT_MUTED
+                        design::OK
                     }))
-                    .child(msg),
+                    .child(
+                        div()
+                            .text_color(rgb(if is_err {
+                                design::ERR
+                            } else {
+                                design::TEXT_MUTED
+                            }))
+                            .truncate()
+                            .child(msg),
+                    ),
             )
             .child(
                 div()
+                    .flex()
+                    .flex_row()
+                    .items_center()
+                    .gap_2()
+                    .flex_shrink_0()
                     .text_color(rgb(design::TEXT_FAINT))
-                    .child("Arrows/WASD move  Space bomb  P pause  . step"),
+                    .child("WASD/Arrows move")
+                    .child(design::keycap("Space"))
+                    .child("bomb")
+                    .child(design::keycap("P"))
+                    .child("pause")
+                    .child(design::keycap("."))
+                    .child("step"),
             )
     }
 }

@@ -1,5 +1,5 @@
-//! Live View left rail: scene entity list (selection + component drop
-//! targets), draggable component palette and plain property inspector.
+//! Live View left rail: ink-blue scene index, component palette (drag onto an
+//! entity) and the selected entity's numeric fields as editable sheet rows.
 use editor_core::{ADDABLE_COMPONENTS, SceneEntityView};
 use gpui::{Context, FontWeight, IntoElement, ParentElement, Styled, div, prelude::*, px, rgb};
 
@@ -14,25 +14,38 @@ pub(super) fn left_rail(view: &LiveView, cx: &mut Context<LiveView>) -> impl Int
         .as_ref()
         .map(|s| s.entities())
         .unwrap_or_default();
-    let scene_meta = view.scene.as_ref().map(|s| s.rel_path().to_string());
-    let mut rail = div()
-        .id("live-left")
-        .flex()
-        .flex_col()
-        .w(px(200.))
-        .h_full()
-        .p_3()
-        .gap_4()
-        .overflow_y_scroll()
-        .bg(rgb(design::PANEL))
-        .border_r_1()
-        .border_color(rgb(design::BORDER));
-    rail = rail.child(design::section_header("Scene", scene_meta));
+    let scene_meta = view
+        .scene
+        .as_ref()
+        .map(|s| s.rel_path().to_string())
+        .map(|p| p.rsplit('/').next().unwrap_or(&p).to_string());
+    let mut rail = design::rail_panel(212.0).id("live-left").gap_3();
+    rail = rail.child(design::rail_header("Scene", scene_meta));
     if view.scene.is_none() {
-        rail = rail.child(design::empty_state(
-            "No scene file",
-            "This project runs from main.luau",
-        ));
+        rail = rail.child(
+            div()
+                .flex()
+                .flex_col()
+                .gap_1()
+                .p_2()
+                .rounded(px(4.))
+                .bg(rgb(design::INK_DEEP))
+                .border_1()
+                .border_color(rgb(design::INK_LINE))
+                .child(
+                    div()
+                        .text_xs()
+                        .font_weight(FontWeight::SEMIBOLD)
+                        .text_color(rgb(design::INK_TEXT))
+                        .child("No scene file"),
+                )
+                .child(
+                    div()
+                        .text_xs()
+                        .text_color(rgb(design::INK_MUTED))
+                        .child("This project runs from main.luau."),
+                ),
+        );
     } else {
         let rows = entities.iter().enumerate().map(|(index, entity)| {
             let selected = view.selected_entity.as_deref() == Some(entity.key.as_str());
@@ -40,6 +53,7 @@ pub(super) fn left_rail(view: &LiveView, cx: &mut Context<LiveView>) -> impl Int
             let key_click = entity.key.clone();
             let key_drop = entity.key.clone();
             let meta = match &entity.preset {
+                Some(preset) if entity.tags.is_empty() => preset.clone(),
                 Some(preset) => format!("{preset} | {}", entity.tags.join(" ")),
                 None => entity.tags.join(" "),
             };
@@ -50,9 +64,16 @@ pub(super) fn left_rail(view: &LiveView, cx: &mut Context<LiveView>) -> impl Int
                 .items_center()
                 .gap_2()
                 .w_full()
-                .py(px(3.))
+                .px_1()
+                .py(px(4.))
+                .rounded(px(3.))
                 .cursor_pointer()
-                .hover(|style| style.bg(rgb(design::HOVER)))
+                .bg(rgb(if selected {
+                    design::INK_HOVER
+                } else {
+                    design::INK_RAIL
+                }))
+                .hover(|style| style.bg(rgb(design::INK_HOVER)))
                 .on_click(cx.listener(move |this: &mut LiveView, _, _, cx| {
                     this.selected_entity = Some(key_click.clone());
                     cx.notify();
@@ -62,52 +83,67 @@ pub(super) fn left_rail(view: &LiveView, cx: &mut Context<LiveView>) -> impl Int
                         this.drop_component(&key_drop, drag.name, cx);
                     }),
                 )
-                .child(div().w(px(2.)).h(px(14.)).bg(rgb(if selected {
-                    design::TEXT
-                } else {
-                    design::PANEL
-                })))
+                .child(
+                    div()
+                        .w(px(5.))
+                        .h(px(5.))
+                        .flex_shrink_0()
+                        .bg(rgb(if selected {
+                            design::GOLD
+                        } else {
+                            design::INK_LINE
+                        })),
+                )
                 .child(
                     div()
                         .text_sm()
+                        .font_family(design::font_display())
                         .font_weight(if selected {
-                            FontWeight::SEMIBOLD
+                            FontWeight::BOLD
                         } else {
                             FontWeight::NORMAL
                         })
+                        .text_color(rgb(if selected {
+                            design::INK_TEXT
+                        } else {
+                            design::INK_MUTED
+                        }))
+                        .flex_shrink_0()
                         .child(key),
                 )
                 .child(
                     div()
                         .text_xs()
                         .font_family(design::font_mono())
-                        .text_color(rgb(design::TEXT_FAINT))
+                        .text_color(rgb(design::INK_FAINT))
+                        .min_w(px(0.))
+                        .truncate()
                         .child(meta),
                 )
         });
-        rail = rail.child(div().flex().flex_col().children(rows));
+        rail = rail.child(div().flex().flex_col().gap(px(2.)).children(rows));
     }
-    rail = rail.child(design::divider());
-    rail = rail.child(design::section_header("Components", None));
+    rail = rail.child(rail_rule());
+    rail = rail.child(design::rail_header("Components", None));
     let chips = ADDABLE_COMPONENTS.iter().enumerate().map(|(index, name)| {
         let name: &'static str = name;
         div()
             .id(("comp-chip", index))
             .px_2()
-            .py_1()
-            .rounded(px(5.))
+            .py(px(3.))
+            .rounded(px(3.))
             .border_1()
-            .border_color(rgb(design::BORDER))
-            .bg(rgb(design::SURFACE))
+            .border_color(rgb(design::INK_LINE))
+            .bg(rgb(design::INK_RAIL))
             .cursor_move()
             .hover(|style| {
                 style
-                    .bg(rgb(design::HOVER))
-                    .border_color(rgb(design::BORDER_STRONG))
+                    .bg(rgb(design::INK_HOVER))
+                    .border_color(rgb(design::GOLD))
             })
             .text_xs()
             .font_family(design::font_mono())
-            .text_color(rgb(design::TEXT_MUTED))
+            .text_color(rgb(design::INK_MUTED))
             .child(name)
             .on_drag(ComponentDrag { name }, |drag, position, _, cx| {
                 cx.new(|_| DragGhost {
@@ -116,9 +152,16 @@ pub(super) fn left_rail(view: &LiveView, cx: &mut Context<LiveView>) -> impl Int
                 })
             })
     });
-    rail = rail.child(div().flex().flex_row().flex_wrap().gap_1().children(chips));
-    rail = rail.child(design::divider());
-    rail = rail.child(design::section_header("Entity", None));
+    rail = rail.child(
+        div()
+            .flex()
+            .flex_row()
+            .flex_wrap()
+            .gap(px(4.))
+            .children(chips),
+    );
+    rail = rail.child(rail_rule());
+    rail = rail.child(design::rail_header("Entity", None));
     let selected_entity = view
         .selected_entity
         .as_deref()
@@ -128,10 +171,14 @@ pub(super) fn left_rail(view: &LiveView, cx: &mut Context<LiveView>) -> impl Int
         None => rail.child(
             div()
                 .text_xs()
-                .text_color(rgb(design::TEXT_MUTED))
+                .text_color(rgb(design::INK_MUTED))
                 .child("Click an entity in the scene or the game."),
         ),
     }
+}
+
+fn rail_rule() -> gpui::Div {
+    div().h(px(1.)).w_full().bg(rgb(design::INK_LINE))
 }
 
 fn inspector(entity: &SceneEntityView, cx: &mut Context<LiveView>) -> impl IntoElement {
@@ -144,15 +191,17 @@ fn inspector(entity: &SceneEntityView, cx: &mut Context<LiveView>) -> impl IntoE
         .child(
             div()
                 .text_lg()
-                .font_family(design::font_serif())
-                .font_weight(FontWeight::SEMIBOLD)
+                .font_family(design::font_display())
+                .font_weight(FontWeight::BOLD)
+                .text_color(rgb(design::INK_TEXT))
                 .child(entity.key.clone()),
         )
         .child(
             div()
                 .text_xs()
                 .font_family(design::font_mono())
-                .text_color(rgb(design::TEXT_FAINT))
+                .text_color(rgb(design::INK_FAINT))
+                .truncate()
                 .child(match &entity.preset {
                     Some(p) => format!("preset {p} | {}", entity.tags.join(" ")),
                     None => entity.tags.join(" "),
@@ -162,10 +211,13 @@ fn inspector(entity: &SceneEntityView, cx: &mut Context<LiveView>) -> impl IntoE
         panel = panel.child(
             div()
                 .mt_2()
+                .pb(px(2.))
                 .text_xs()
                 .font_family(design::font_mono())
-                .font_weight(FontWeight::SEMIBOLD)
-                .text_color(rgb(design::TEXT_MUTED))
+                .font_weight(FontWeight::BOLD)
+                .text_color(rgb(design::INK_MUTED))
+                .border_b_1()
+                .border_color(rgb(design::INK_LINE))
                 .child(component.name.clone()),
         );
         for field in &component.fields {

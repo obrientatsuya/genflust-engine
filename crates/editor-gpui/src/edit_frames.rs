@@ -1,6 +1,6 @@
-//! Layers panel for the sprite editor (flat monochrome rail).
+//! Layers panel for the sprite editor (ink-blue rail, gold layer cell).
 use editor_core::ShellState;
-use gpui::{Context, IntoElement, ParentElement, Styled, div, prelude::*, px, rgb};
+use gpui::{Context, FontWeight, IntoElement, ParentElement, Styled, div, prelude::*, px, rgb};
 
 use super::design;
 use super::view::EditorView;
@@ -18,27 +18,48 @@ pub(super) fn layers_panel(shell: &ShellState, cx: &mut Context<EditorView>) -> 
             .items_center()
             .gap_2()
             .w_full()
-            .py_1()
+            .px_1()
+            .py(px(3.))
+            .rounded(px(3.))
             .cursor_pointer()
-            .hover(|style| style.bg(rgb(design::HOVER)))
+            .bg(rgb(if selected {
+                design::INK_HOVER
+            } else {
+                design::INK_RAIL
+            }))
+            .hover(|style| style.bg(rgb(design::INK_HOVER)))
             .on_click(cx.listener(move |this: &mut EditorView, _, _, cx| {
                 let _ = this.shell.session.set_active_layer(index);
                 this.shell.sync_from_session();
                 cx.notify();
             }))
-            .child(div().w(px(2.)).h(px(14.)).bg(rgb(if selected {
-                design::TEXT
-            } else {
-                design::PANEL
-            })))
+            .child(
+                div()
+                    .w(px(5.))
+                    .h(px(5.))
+                    .flex_shrink_0()
+                    .bg(rgb(if selected {
+                        design::GOLD
+                    } else {
+                        design::INK_LINE
+                    })),
+            )
             .child(
                 div()
                     .flex_1()
-                    .text_sm()
-                    .text_color(rgb(if selected {
-                        design::TEXT
+                    .min_w(px(0.))
+                    .truncate()
+                    .text_xs()
+                    .font_family(design::font_mono())
+                    .font_weight(if selected {
+                        FontWeight::BOLD
                     } else {
-                        design::TEXT_MUTED
+                        FontWeight::NORMAL
+                    })
+                    .text_color(rgb(if selected {
+                        design::INK_TEXT
+                    } else {
+                        design::INK_MUTED
                     }))
                     .child(format!("{name}{}", if visible { "" } else { " (hidden)" })),
             )
@@ -46,8 +67,10 @@ pub(super) fn layers_panel(shell: &ShellState, cx: &mut Context<EditorView>) -> 
                 design::button(
                     ("layer-vis", index),
                     if visible { "Hide" } else { "Show" },
-                    design::ButtonKind::Ghost,
+                    design::ButtonKind::OnDark,
                 )
+                .h(px(22.))
+                .px_1()
                 .on_click(cx.listener(move |this: &mut EditorView, _, _, cx| {
                     let _ = this.shell.session.set_layer_visible(index, !visible);
                     this.shell.sync_from_session();
@@ -66,22 +89,30 @@ pub(super) fn layers_panel(shell: &ShellState, cx: &mut Context<EditorView>) -> 
                 .items_center()
                 .justify_between()
                 .w_full()
-                .child(design::section_header(
-                    "Layers",
-                    Some(format!("{}", shell.session.layer_count())),
-                ))
                 .child(
-                    design::button("add-layer", "+ layer", design::ButtonKind::Ghost).on_click(
-                        cx.listener(|this: &mut EditorView, _, _, cx| {
+                    div()
+                        .flex()
+                        .flex_col()
+                        .flex_1()
+                        .min_w(px(0.))
+                        .child(design::rail_header(
+                            "Layers",
+                            Some(format!("{}", shell.session.layer_count())),
+                        )),
+                )
+                .child(
+                    design::button("add-layer", "+ layer", design::ButtonKind::OnDark)
+                        .h(px(22.))
+                        .px_1()
+                        .on_click(cx.listener(|this: &mut EditorView, _, _, cx| {
                             let name = format!("layer_{}", this.shell.session.layer_count() + 1);
                             if let Err(err) = this.shell.session.add_layer(&name) {
                                 this.shell.last_error = Some(format!("{}: {}", err.code, err.msg));
                             }
                             this.shell.sync_from_session();
                             cx.notify();
-                        }),
-                    ),
+                        })),
                 ),
         )
-        .child(div().flex().flex_col().children(layers))
+        .child(div().flex().flex_col().gap(px(2.)).children(layers))
 }

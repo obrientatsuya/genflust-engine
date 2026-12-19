@@ -16,7 +16,7 @@ pub(super) fn filmstrip(session: &VfxSession) -> impl IntoElement {
             |_bounds: Bounds<gpui::Pixels>, _window: &mut Window, _cx: &mut gpui::App| {},
             move |bounds: Bounds<gpui::Pixels>, (), window: &mut Window, _cx: &mut gpui::App| {
                 let origin = (f32::from(bounds.origin.x), f32::from(bounds.origin.y));
-                quad(window, origin, 0.0, 0.0, 96.0, 54.0, 0x111111);
+                quad(window, origin, 0.0, 0.0, 96.0, 54.0, design::INK_DEEP);
                 for p in &particles {
                     let side = (p.size * 0.55).max(2.0);
                     let color = palette_copy[(p.color.min(31)) as usize];
@@ -113,4 +113,5 @@ pub(super) fn curve_canvas(session: &VfxSession, property: CurveProperty) -> imp
     )
     .w(px(240.))
     .h(px(64.))
+    .flex_shrink_0()
 }

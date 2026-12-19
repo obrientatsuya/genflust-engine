@@ -17,6 +17,16 @@ pub(crate) fn run(
     let action = action.unwrap_or("");
     match action {
         "sprite" => edit_sprite_cmd(root, name.unwrap_or(""), size, import, frames),
+        "scene" => {
+            if size.is_some() || import.is_some() {
+                return Err(EngineError::new(
+                    "E110",
+                    "--size/--import are only valid with engine edit sprite <name>",
+                    "use engine edit scene <name> without import flags",
+                ));
+            }
+            edit_scene(root, name.unwrap_or(""))
+        }
         "vfx" => {
             if size.is_some() || import.is_some() {
                 return Err(EngineError::new(
@@ -30,7 +40,7 @@ pub(crate) fn run(
         other => Err(EngineError::new(
             "E150",
             format!("invalid editor target: {other}"),
-            "use engine edit sprite <name> or engine edit vfx <name>",
+            "use engine edit sprite <name>, engine edit vfx <name> or engine edit scene <name>",
         )),
     }
 }
@@ -128,5 +138,21 @@ fn edit_vfx(root: &Path, name: &str) -> Result<i32, EngineError> {
         "E150",
         "engine built without the editor (feature `editor`)",
         "run cargo run -p app --features editor -- edit vfx <name>",
+    ))
+}
+
+#[cfg(feature = "editor")]
+fn edit_scene(root: &Path, name: &str) -> Result<i32, EngineError> {
+    editor_gpui::run_scene_shell(root, name)?;
+    Ok(0)
+}
+
+#[cfg(not(feature = "editor"))]
+fn edit_scene(root: &Path, name: &str) -> Result<i32, EngineError> {
+    let _ = (root, name);
+    Err(EngineError::new(
+        "E150",
+        "engine built without the editor (feature `editor`)",
+        "run cargo run -p app --features editor -- edit scene <name>",
     ))
 }
