@@ -139,13 +139,48 @@ impl EditorView {
             .flex()
             .flex_col()
             .items_start()
-            .gap_3()
+            .gap_2()
+            .w_full()
             .child(
                 div()
-                    .text_xs()
-                    .font_family(design::font_mono())
-                    .text_color(rgb(design::TEXT_MUTED))
-                    .child(self.shell.canvas.status_label()),
+                    .flex()
+                    .flex_row()
+                    .items_center()
+                    .justify_between()
+                    .w_full()
+                    .gap_3()
+                    .child(
+                        div()
+                            .text_xs()
+                            .font_family(design::font_mono())
+                            .text_color(rgb(design::TEXT_MUTED))
+                            .truncate()
+                            .child(self.shell.canvas.status_label()),
+                    )
+                    .child(
+                        div()
+                            .flex()
+                            .flex_row()
+                            .items_center()
+                            .gap_2()
+                            .flex_shrink_0()
+                            .child(
+                                div()
+                                    .text_xs()
+                                    .font_family(design::font_mono())
+                                    .text_color(rgb(design::TEXT_FAINT))
+                                    .child("1x"),
+                            )
+                            .child(
+                                div()
+                                    .overflow_hidden()
+                                    .border_1()
+                                    .border_color(rgb(design::BORDER_STRONG))
+                                    .bg(rgb(design::PANEL))
+                                    .p(px(2.))
+                                    .child(preview_surface),
+                            ),
+                    ),
             )
             .child(
                 div()
@@ -199,28 +234,6 @@ impl EditorView {
                         this.canvas_scrolled(event, cx);
                     }))
                     .child(surface),
-            )
-            .child(
-                div()
-                    .flex()
-                    .flex_col()
-                    .gap_2()
-                    .child(
-                        div()
-                            .text_xs()
-                            .font_family(design::font_mono())
-                            .text_color(rgb(design::TEXT_MUTED))
-                            .child("1x preview"),
-                    )
-                    .child(
-                        div()
-                            .overflow_hidden()
-                            .border_1()
-                            .border_color(rgb(design::BORDER_STRONG))
-                            .bg(rgb(design::PANEL))
-                            .p_1()
-                            .child(preview_surface),
-                    ),
             )
     }
 }

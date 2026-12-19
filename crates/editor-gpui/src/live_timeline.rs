@@ -1,5 +1,5 @@
-//! Live View timeline: event tick marks, click/drag selection and the
-//! selected event detail line.
+//! Live View timeline: an exposure-sheet ruler with tone-stamped event cells,
+//! click/drag selection and the selected event's detail line.
 use gpui::{
     Bounds, Context, IntoElement, MouseButton, MouseDownEvent, MouseMoveEvent, ParentElement,
     Pixels, Styled, Window, canvas, div, fill, point, prelude::*, px, rgb, size,
@@ -31,6 +31,7 @@ pub(super) fn panel(view: &LiveView, cx: &mut Context<LiveView>) -> impl IntoEle
             .text_xs()
             .font_family(design::font_mono())
             .text_color(rgb(design::TEXT_MUTED))
+            .truncate()
             .child(format!(
                 "tick {} | {} / {} | {}",
                 action.tick,
@@ -51,9 +52,16 @@ pub(super) fn panel(view: &LiveView, cx: &mut Context<LiveView>) -> impl IntoEle
             .text_color(rgb(design::TEXT_MUTED))
             .child("Select a tick above to inspect the event."),
     };
-    design::panel_card()
+    div()
+        .flex()
+        .flex_col()
+        .gap_2()
+        .w_full()
         .p_2()
-        .gap_1()
+        .rounded(px(6.))
+        .bg(rgb(design::PANEL))
+        .border_1()
+        .border_color(rgb(design::BORDER))
         .child(
             div()
                 .flex()
@@ -73,8 +81,12 @@ pub(super) fn panel(view: &LiveView, cx: &mut Context<LiveView>) -> impl IntoEle
         .child(
             div()
                 .id("live-timeline")
-                .h(px(28.))
+                .h(px(46.))
                 .w_full()
+                .rounded(px(3.))
+                .overflow_hidden()
+                .border_1()
+                .border_color(rgb(design::BORDER))
                 .cursor_pointer()
                 .on_mouse_down(
                     MouseButton::Left,
@@ -98,7 +110,20 @@ pub(super) fn panel(view: &LiveView, cx: &mut Context<LiveView>) -> impl IntoEle
                 )
                 .child(surface),
         )
-        .child(detail_block)
+        .child(
+            div()
+                .flex()
+                .flex_row()
+                .items_center()
+                .w_full()
+                .px_2()
+                .py(px(3.))
+                .rounded(px(3.))
+                .bg(rgb(design::SURFACE))
+                .border_1()
+                .border_color(rgb(design::BORDER))
+                .child(detail_block),
+        )
 }
 
 impl LiveView {
@@ -132,33 +157,77 @@ fn paint(bounds: Bounds<Pixels>, window: &mut Window, colors: &[u32], selected: 
     let origin = (f32::from(bounds.origin.x), f32::from(bounds.origin.y));
     let w = f32::from(bounds.size.width).max(1.0);
     let h = f32::from(bounds.size.height).max(1.0);
+    quad(window, origin, 0.0, 0.0, w, h, design::SURFACE);
     let left = 8.0f32;
     let track = (w - 16.0).max(1.0);
-    let mid = h / 2.0;
+    let mid = (h - 12.0) / 2.0;
+    // Exposure-sheet ruler ticks along the bottom edge.
+    let mut x = 0.0f32;
+    while x <= track + 0.01 {
+        let major = (x as i32) % 48 == 0;
+        let th = if major { 8.0 } else { 4.0 };
+        quad(
+            window,
+            origin,
+            left + x,
+            h - th - 3.0,
+            1.0,
+            th,
+            if major {
+                design::BORDER_STRONG
+            } else {
+                design::BORDER
+            },
+        );
+        x += 12.0;
+    }
+    // Centre guide line.
     quad(window, origin, left, mid, track, 1.0, design::BORDER_STRONG);
     let n = colors.len();
     if n == 0 {
-        quad(window, origin, left, mid - 3.0, 5.0, 7.0, design::BORDER);
+        quad(
+            window,
+            origin,
+            left,
+            mid - 3.0,
+            5.0,
+            7.0,
+            design::BORDER_STRONG,
+        );
         return;
     }
     for (i, color) in colors.iter().enumerate() {
-        let x = if n == 1 {
+        let ex = if n == 1 {
             left + track / 2.0
         } else {
             left + track * (i as f32 / (n - 1) as f32)
         };
         let is_sel = selected == Some(i);
-        let bh = if is_sel {
-            24.0
-        } else {
-            10.0 + (i % 3) as f32 * 2.0
-        };
-        let bw = if is_sel { 3.0 } else { 2.0 };
-        quad(window, origin, x - bw / 2.0, mid - bh / 2.0, bw, bh, *color);
+        let bh = 14.0 + (i % 3) as f32 * 3.0;
         if is_sel {
-            quad(window, origin, x - 4.0, mid - 4.0, 8.0, 8.0, design::TEXT);
-            quad(window, origin, x - 2.0, mid - 2.0, 4.0, 4.0, design::PANEL);
+            // Selected frame cell: orange-built outer frame with a paper inner.
+            quad(
+                window,
+                origin,
+                ex - 6.0,
+                mid - bh / 2.0 - 4.0,
+                12.0,
+                bh + 8.0,
+                design::ACCENT,
+            );
+            quad(
+                window,
+                origin,
+                ex - 4.0,
+                mid - bh / 2.0 - 2.0,
+                8.0,
+                bh + 4.0,
+                design::PANEL,
+            );
         }
+        quad(window, origin, ex - 2.0, mid - bh / 2.0, 4.0, bh, *color);
+        // Matching tick stamp under each event.
+        quad(window, origin, ex - 2.0, h - 6.0, 4.0, 4.0, *color);
     }
 }
 

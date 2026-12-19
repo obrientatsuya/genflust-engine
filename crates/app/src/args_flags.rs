@@ -8,7 +8,7 @@ use core::DEFAULT_SEED;
 
 pub(crate) fn usage() {
     eprintln!(
-        "engine <run|state|log|replay|filmstrip|ascii|profile|bench|diff|check|screenshot|test|cycle|new|snapshot|api|eval|dev|rewind|playtest|why|plugin|map|status|resume|docs|examples|search|telemetry|mcp|live|assets|art|scaffold|edit|record> [flags] [args]"
+        "engine <run|state|log|replay|filmstrip|ascii|profile|bench|diff|check|screenshot|test|cycle|new|snapshot|api|eval|dev|rewind|playtest|why|plugin|map|status|resume|docs|examples|search|telemetry|mcp|live|assets|art|scaffold|edit|record|build> [flags] [args]"
     );
 }
 
@@ -137,7 +137,7 @@ pub(crate) fn parse_flag(
         | "diff" | "check" | "screenshot" | "test" | "cycle" | "new" | "snapshot" | "api"
         | "eval" | "dev" | "rewind" | "playtest" | "why" | "plugin" | "map" | "status"
         | "resume" | "docs" | "examples" | "search" | "telemetry" | "mcp" | "live" | "assets"
-        | "art" | "scaffold" | "edit" | "record" => *command = Some(arg),
+        | "art" | "scaffold" | "edit" | "record" | "build" => *command = Some(arg),
         "--window" => raw.window = true,
         "--calm" => raw.calm = true,
         "--sound" => raw.sound = true,

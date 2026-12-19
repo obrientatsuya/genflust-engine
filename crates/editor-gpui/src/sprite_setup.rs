@@ -164,7 +164,7 @@ pub(super) fn panel(view: &EditorView, cx: &mut Context<EditorView>) -> Div {
                 .justify_between()
                 .child(design::section_header(
                     "Workbench setup",
-                    Some("create · import · project".into()),
+                    Some("create | import | project".into()),
                 ))
                 .child(
                     design::button("setup-close", "Close", design::ButtonKind::Ghost).on_click(

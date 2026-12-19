@@ -13,14 +13,16 @@ mod scene;
 mod tick;
 
 pub use clock::Clock;
+pub use ecs::PropValue;
 pub use game_bus::{
     BusSnapshot, EventSnapshot, GameBus, GameEvent, Message, MessageSnapshot, Observation, Payload,
+    validate_message,
 };
 pub use math::Fixed;
-pub use presets::Preset;
+pub use presets::{NAMES as PRESET_NAMES, Preset};
 pub use rng::Rng;
 pub use scene::{
-    Scene, SceneCollider, SceneComponents, SceneController, SceneEntity, SceneSprite,
+    Scene, SceneCollider, SceneComponents, SceneController, SceneEntity, SceneMessage, SceneSprite,
     SceneTransform, SceneVelocity,
 };
 pub use tick::{Step, Tick};

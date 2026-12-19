@@ -1,5 +1,5 @@
-//! Sprite editor window: flat warm-paper workbench with a clear setup panel,
-//! drawing canvas, frames/animation and palette inspector.
+//! Sprite editor window: ink-blue shell around a cel-paper workbench with
+//! the drawing canvas, frames/animation and palette inspector.
 use std::time::{Duration, Instant};
 
 use editor_core::{CanvasAction, ShellAction, ShellState};
@@ -149,8 +149,8 @@ impl EditorView {
             .flex_1()
             .h_full()
             .min_w(px(0.))
-            .p_6()
-            .gap_4()
+            .p_3()
+            .gap_3()
             .overflow_scroll()
             .bg(rgb(design::BG))
             .child(setup)
@@ -161,19 +161,21 @@ impl EditorView {
                     .flex_row()
                     .items_end()
                     .justify_between()
-                    .gap_4()
+                    .gap_3()
                     .w_full()
                     .child(
                         div()
                             .flex()
                             .flex_col()
-                            .gap_1()
+                            .gap(px(2.))
+                            .min_w(px(0.))
                             .child(
                                 div()
-                                    .text_2xl()
-                                    .font_family(design::font_serif())
-                                    .font_weight(FontWeight::SEMIBOLD)
+                                    .text_xl()
+                                    .font_family(design::font_display())
+                                    .font_weight(FontWeight::BOLD)
                                     .text_color(rgb(design::TEXT))
+                                    .truncate()
                                     .child(doc.name.clone()),
                             )
                             .child(
@@ -181,8 +183,9 @@ impl EditorView {
                                     .text_xs()
                                     .font_family(design::font_mono())
                                     .text_color(rgb(design::TEXT_MUTED))
+                                    .truncate()
                                     .child(format!(
-                                        "{}x{} · {} layers · {} frames · project {}x{}",
+                                        "{}x{} | {} layers | {} frames | project {}x{}",
                                         doc.width,
                                         doc.height,
                                         self.shell.session.layer_count(),
@@ -194,14 +197,30 @@ impl EditorView {
                     )
                     .child(
                         div()
+                            .w(px(220.))
                             .text_xs()
                             .font_family(design::font_mono())
                             .text_color(rgb(design::TEXT_FAINT))
-                            .child(doc.png_path.display().to_string()),
+                            .truncate()
+                            .child(
+                                doc.png_path
+                                    .strip_prefix(&self.shell.workspace.root)
+                                    .unwrap_or(&doc.png_path)
+                                    .display()
+                                    .to_string(),
+                            ),
                     ),
             )
             .child(
-                design::panel_card()
+                div()
+                    .flex()
+                    .flex_col()
+                    .gap_2()
+                    .p_2()
+                    .rounded(px(6.))
+                    .bg(rgb(design::PANEL))
+                    .border_1()
+                    .border_color(rgb(design::BORDER))
                     .flex_shrink_0()
                     .child(edit_view::edit_toolbar(&self.shell, cx))
                     .child(design::divider())
@@ -241,6 +260,11 @@ impl Render for EditorView {
             .font_family(design::font_ui())
             .text_color(rgb(design::TEXT))
             .child(self.header(cx))
+            .child(if self.command_open {
+                div().child(self.command_menu(cx))
+            } else {
+                div().flex_shrink_0()
+            })
             .child(
                 div()
                     .flex()
@@ -251,11 +275,6 @@ impl Render for EditorView {
                     .child(self.center(cx))
                     .child(inspector::inspector_panel(self, cx)),
             )
-            .child(if self.command_open {
-                div().child(self.command_menu(cx))
-            } else {
-                div()
-            })
             .child(self.footer())
     }
 }

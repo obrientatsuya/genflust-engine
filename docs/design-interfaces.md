@@ -1,11 +1,13 @@
-# Engine interface — minimalist monochrome plan
+# Engine interface — Exposure Sheet workbench
 
-Status: **implemented and verified on 2026-12-15**. This document is the plan and
-specification for the engine interface: Live View, Sprite editor and VFX
-editor. It replaces the previous neon/UI-UX-Pro-Max redesign. The design
-protocol is **Premium Utilitarian Minimalism** (warm monochrome, editorial
-typography, flat bento structure, no gradients, no neon, no heavy shadows,
-color only as semantic signal).
+Status: **redesigned and verified on 2026-12-19**. This document is the plan
+and specification for the engine interface: Live View, Sprite editor and VFX
+editor. It replaces the 2026-12-15 warm-monochrome minimalist pass. The visual
+world is **Exposure Sheet** (an animation studio light table and dope sheet):
+ink-blue equipment shell, cool cel-paper work ground, white film cells,
+signal-orange active cells, pegbar-gold highlights and a monospaced frame rail.
+Implementation tokens and rules live in `DESIGN.md`; source of truth is
+`crates/editor-gpui/src/design.rs`, `design_shell.rs` and `design_widgets.rs`.
 
 ## 1. What the engine interface is for
 
@@ -17,11 +19,16 @@ The interface has three surfaces and one shared design system:
 | **Live View** | `engine live --window` | Streamable, interactive workbench: watch the game run in real time while the agent works, play the game yourself, inspect/edit the scene, drag components, replay/step/restart, and read the agent activity feed. |
 | **Sprite editor** | `engine edit sprite <name>` | Draw pixel art on the same PNG+TOML contract as the runtime. |
 | **VFX editor** | `engine edit vfx <name>` | Edit TOML VFX parameters with a runtime-identical preview. |
+| **Scene editor** | `engine edit scene <name>` | Edit scene TOML on the same schema/loader as the CLI: outliner, stage markers, component/relation/message inspector and pending diff. |
 
 `engine live` without `--window` stays headless (deterministic summary,
 `--out` PNG dashboard, `out/live-session.json`) so CLI/agent flows and tests
 never depend on a display. `engine live --window` requires `--features editor`
-and opens the GPUI Live View window.
+and opens the GPUI Live View window. The scene editor uses the same Exposure
+Sheet shell (ink programme bar, blue outliner rail, cel-paper inspector and
+pending-changes panel) and keeps every edit in `SceneDoc` until an explicit
+Ctrl+S/save; it requires `--features editor` (E150) and validates the scene
+before the window opens (E153).
 
 ### What Live View is today (before this change)
 
@@ -73,67 +80,98 @@ across CLI invocations. That was a report card, not Live View.
 +------------------+-----------------------------------------+-----------------+
 ```
 
-## 2. Visual language (minimalist monochrome)
+## 2. Visual language (Exposure Sheet)
 
-Adapted from the **minimalist-ui** protocol for native GPUI:
+Single source for every editor and Live View surface: `design.rs` (tokens and
+`button`, `keycap`), `design_shell.rs` (`app_bar`, `footer_bar`, `rail_panel`,
+`rail_header`, `brand_mark`, `keycap_dark`) and `design_widgets.rs` (`tag`,
+`badge`, `section_header`, `panel_card`, `metric_strip`/`metric_cell`,
+`field_row`, `meter`, `divider`, `status_dot`). No screen invents its own
+palette; full token table lives in `DESIGN.md`.
 
-- **Canvas:** warm bone `#F7F6F3`; primary surfaces `#FFFFFF` / `#FBFBFA`;
-  structure only with 1px `#EAEAEA` borders and dividers. Cards use 8–12 px
-  radius max; buttons 5 px; no gradients, no glass, no neon, no heavy shadows.
-- **Ink:** primary `#111111` (never pure black for body copy is acceptable as
-  `#2F3437`), secondary `#787774`, faint `#9B9893`.
-- **Typography:** system UI sans for body/controls (never Inter/Roboto/Open
-  Sans); monospace for metrics, ticks, paths and keystrokes (platform mono
-  stack with `.SystemUIFont` fallback); bold editorial hierarchy with
-  generous whitespace. No all-caps decorative noise except micro section
-  labels and small status tags.
-- **Color only with meaning (muted pastels, never as large backgrounds):**
-  - ok/verified: bg `#EDF3EC`, text `#346538`
-  - error: bg `#FDEBEC`, text `#9F2F2D`
-  - change/attribute: bg `#FBF3DB`, text `#956400`
-  - new/selection/replay: bg `#E1F3FE`, text `#1F6C9F`
-  - Primary CTA: solid `#111111`, white text; hover `#333333`. Secondary:
-    white with border; Ghost: transparent, muted text.
-- **No emojis or decorative icon fonts.** Use plain labels, `+`/`-`, simple
-  geometric marks (a 2px selection bar, a 1px bracket, a small dot) and
-  physical keycaps (`<kbd>` style) for shortcuts.
-- **Motion:** minimal; hover/press feedback on controls, selection brackets
-  and click ring on the game, nothing pulsing in the chrome. `--calm` removes
-  non-essential motion in the headless HUD and Live View.
+- **Shell:** ink-blue top bar (`#132A46`) with registration-mark logo
+  (outlined square + solid centre), `GENFLUST` DIN-style wordmark, surface and
+  project crumb, monospaced resolution/revision/schema meta, and right-aligned
+  controls. Primary bar action is pegbar gold (`#F5B942`) with ink text;
+  secondary bar actions are outlined on ink. Left rails are ink blue
+  (`#183252`) with pale labels, gold section squares, gold-bordered selected
+  rows and monospaced meta; right inspectors and the Live View feed are white
+  film cells. Footer is a quiet light bar with a square status lamp plus text
+  and physical keycaps.
+- **Work ground:** cool cel paper (`#EDF2F5`), white panels (`#FFFFFF`) with
+  1px cool hairlines (`#CFDBE3`), 4-6px radii, no gradients, no glass, no
+  serif display, no heavy shadows and no pill-shaped tags.
+- **Ink and tones:** graphite ink `#102133`, muted `#455C70`, faint `#52697D`.
+  Signal orange (`#C84516`) marks primary actions, active tools, active frame
+  cells and selected timeline cells. Semantic states use cool tinted stamps
+  with matching ink and hairline border: ok `#1F6B4A` on `#DFF2E8`, error
+  `#B0323C` on `#FBE3E6`, change/warn `#855600` on `#FCEFCB`, new/info
+  `#1B5E9C` on `#DDEBFA`. Status is never color alone; every stamp carries a
+  word (`LIVE`, `PAUSED`, `OK`, `ERROR`, verb labels). Cel cyan (`#66D9F2`)
+  is reserved for entity brackets and click rings over the dark stage.
+- **Typography:** Bahnschrift / Avenir Next Condensed / DejaVu Sans
+  (`font_display`) for brand, surface labels, stamps, buttons and metric
+  values; platform system UI for body and controls; Consolas / Menlo /
+  DejaVu Sans Mono (`font_mono`) only for real technical data: ticks, frame
+  holds, revisions, coordinates, paths and values.
+- **Signature frame rail:** Live View's timeline is an exposure-sheet ruler
+  (12px ticks, 48px major ticks) with tone-stamped event cells, matching tick
+  stamps and an orange-framed selected cell; the VFX header is one white
+  metric strip divided by hairlines; sprite frame thumbnails are numbered
+  cells with an orange active border; the Live View stage sits on a deep-ink
+  mat with registration crop marks around the nearest-neighbour game frame.
+- **Copy and controls:** English UI copy with ASCII punctuation (`|`, `->`,
+  `x`), plain labels, no icon fonts or emoji. Buttons are 26px high, 4px
+  radius, consistent kinds: Primary (signal orange), Secondary (bordered
+  white), Ghost (quiet), OnDark (outlined on ink), OnDarkPrimary (gold).
+
+### Sprite editor (`engine edit sprite`)
+
+Ink-blue programme bar with `New / Import`, `Guide`, `Commands` + `Ctrl K`,
+`Validate`, `Save`; the command ribbon opens directly under the bar. Left
+ink-blue rail holds Assets, Layers and Files with numbered cells and compact
+Show/Hide and `+ layer` controls. The cel-paper center has a compact title
+block (name, layers/frames/project meta, relative asset path) and one white
+card with the tool strip (orange active tool, current colour swatch) and a
+640x320 canvas viewport with the inline `1x` preview beside the status line.
+The white inspector scrolls workflow hint, Frames/animations, Palette, Sprite
+metadata and Diagnostics as a single non-shrinking sheet column.
+
+### VFX editor (`engine edit vfx`)
+
+Ink-blue programme bar with `Commands` + `Ctrl K`, `Reload`, `Save`; command
+ribbon under the bar. Left ink-blue rail contains Effects, Composition delay
+order, Dependencies and Diagnostics. Center: compact title block, a single
+white metric strip (Duration, Particles, Emitters, Domain, Deps) and the
+preview card with transport row (Fire primary, Step, Reset, Loop, domain and
+fixed-seed stamps), dark ink preview stage with crosshair, usage/dropped
+stats and deterministic filmstrip. Right white inspector scrolls emitter
+cards, life-curve tabs with the folded 240x64 curve canvas and key rows,
+gradient steps, screen/tween/sound sections; the canvas keeps a non-shrinking
+64px height while the sheet scrolls.
+
+### Live View (`engine live --window`)
+
+Ink-blue programme bar carries the menu-mark, `LIVE / <project>`, LIVE/PAUSED
+stamp, boxed tick readout and Pause/Step/Restart controls. Left ink-blue rail:
+Scene entity index (gold selected cell, mono preset/tags), Components drag
+palette (outlined chips) and Entity inspector with mono labels and compact
+`- / value / +` steppers (drag the value to scrub). Center: white Stage card
+(`STAGE`, resolution/nearest/click meta) over a deep-ink mat with the real
+game framebuffer, cyan selection brackets and gold click ring, then the
+Timeline exposure sheet (ruler, event cells, selected detail strip). Right
+white rail: Agent header with event count, tinted "now" cue block, and
+clickable feed rows with tone square, DIN verb, tick, target and detail.
+Footer shows status and keyboard hints. Edits still write the same scene TOML
+through `core::Scene` validation; observation never changes simulation.
 
 ### Shared GPUI design system
 
-`crates/editor-gpui/src/design.rs` is the single source for every editor and
-Live View surface: tokens above, `button` (Primary/Secondary/Ghost),
-`tag`/`badge` (pastel tone + text), `section_header`, `panel` (1px border),
-`keycap`, `divider`, `field_row`, `empty_state`, `meter`, `font_ui`,
-`font_mono`, `font_serif`. No screen invents its own palette.
-
-### Sprite & VFX editor cleanup
-
-- Flat white top bar: `Genflust / Sprites / name`, metadata as quiet mono
-  text, `Commands` ghost, `Validate` secondary, `Save` primary. No colored
-  gradient rail, no logo tile gradient, no decorative badges.
-- Workspace rail: plain lists with 2px ink selection bar and hover wash.
-  Canvas centered in a single bordered white frame; toolbar above it, status
-  in mono below; no nested cards.
-- Inspector: plain label/value rows separated by hairlines, metadata and
-  palette as compact rows, diagnostics as a small semantic tone block.
-- VFX: dark charcoal preview stage only (a stage is meaningful for particle
-  preview), neutral filmstrip and curve widgets, flat grouped inspector rows.
-  Remove colorful hero KPI strip, neon preview grid, equalizer-style noise.
-- All interface strings English, ASCII punctuation, no corrupted glyphs.
-
-### Headless HUD (`engine live --out`)
-
-`crates/live/src/{palette,theme,render*}.rs` moves to the same warm
-monochrome palette: bone canvas, white panels, ink typography, semantic
-pastes only for ok/error/change/new. Keep the 32-colour indexed output,
-deterministic 640x360 and 320x180 compact fallback, and all existing contracts
-(theme validation, calm, sound, metrics, timeline, session package). Remove
-neon gradient rail/equalizer/hero-streak styling in favor of calm editorial
-sections: header, feed, counters, timeline, panels, next action.
-
+Tokens and widgets above are the only visual source. Type lives in
+`design.rs`/`design_shell.rs`/`design_widgets.rs`; each surface uses standard
+workbench patterns (top programme bar, left index rail, center work object,
+right inspector/feed, footer status) so the world shows through palette,
+type, density and the frame-rail signature, never through costume.
 ## 3. Agent trace contract
 
 Two sources, both read-only for the UI:
@@ -243,3 +281,33 @@ Using `examples/bomberman` (copied to a scratch dir for edits):
   per-frame hold ticks, onion skin overlay drawn on canvas, runtime-timed
   Play preview, and named animations with fps/loop controls. Guide and workflow
   hint explain Draw -> Frames -> Play -> Save.
+
+## 8. Exposure Sheet redesign (2026-12-19)
+
+- Replaces the warm-monochrome editorial pass with the **Exposure Sheet**
+  world: ink-blue programme bars and rails, cel-paper ground, white film
+  cells, signal-orange action colour, pegbar-gold shell highlights, cel-cyan
+  stage markers and monospaced frame metrics (`font_display` + system UI +
+  `font_mono`; no serif). Tokens and rules: `DESIGN.md`, `PRODUCT.md`, and
+  `.impeccable/surfaces/editor-gpui.md` (direction seed
+  `8ebb7d6f8673bba0`).
+- New shell widgets (`app_bar`, `footer_bar`, `rail_panel`, `rail_header`,
+  `brand_mark`, `keycap_dark`, `metric_strip`/`metric_cell`) live in
+  `design_shell.rs` / `design_widgets.rs`; all three surfaces rebuilt on
+  them (Live View programme bar + dark stage with crop marks + exposure-sheet
+  timeline + aligned agent feed; Sprite ink-blue workspace rail + compact
+  title + inline 1x preview + scroll-safe inspector; VFX ink-blue rail +
+  metric strip + dark preview card + scroll-safe inspector).
+- Window sizing: preferred `1280x760` logical is clamped at open to the
+  primary display bounds (`fitted_bounds`), fixing clipped content on
+  1366x768 / 125%-scaled desktops. Canvas default viewport changed to
+  `640x320` (editor-core) and the `1x` preview moved beside the status line so
+  the sprite workbench fits without cropping the inspector.
+- Headless HUD palette (`crates/live/src/palette.rs`) keeps the same 32
+  index roles with the new cool paper / ink-blue frame / signal-orange accent
+  RGB values; deterministic layout and theme contracts are unchanged.
+- Visual verification (local screenshots, 2026-12-19): Bomberman Live View
+  with live agent trace events (selected entity brackets, timeline cells,
+  feed rows), Sprite editor `tiles`, VFX editor `explosion` with zero
+  diagnostics; `phase7`, `phase7_runtime`, `phase8` app tests, editor-core
+  and live suites, clippy and `arch-check` green.

@@ -70,7 +70,7 @@ pub(super) fn section(view: &EditorView, cx: &mut Context<EditorView>) -> Div {
         .w_full()
         .child(design::section_header(
             "Palette",
-            Some(format!("{palette_len} / 255 · click a swatch")),
+            Some(format!("{palette_len} / 255 | click a swatch")),
         ))
         .child(
             div()

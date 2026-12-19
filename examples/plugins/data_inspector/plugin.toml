@@ -1,0 +1,16 @@
+schema = 1
+name = "data_inspector"
+version = "1.0.0"
+api = "^0.1"
+optional = true
+l0 = "llms.txt"
+
+# Small reference extension (ENG-09-07-S02): a Live View data-inspection panel
+# declared through public contracts only. Copy this folder into
+# <project>/plugins/ and enable "data_inspector" in engine.toml; removing it
+# never breaks the project.
+[[live]]
+kind = "panel"
+id = "game_data"
+title = "Game data"
+role = "ok"

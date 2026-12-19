@@ -164,7 +164,7 @@ impl EditorView {
         self.setup_open = true;
         self.text_focus = None;
         self.shell.status = format!(
-            "file ready to import: {} — adjust name/frames and click Import",
+            "file ready to import: {} | adjust name/frames and click Import",
             path.display()
         );
         self.shell.last_error = None;

@@ -30,6 +30,23 @@ const fn kit(
 }
 
 /// Resolve um preset pelo nome canônico; `None` = nome desconhecido (E033).
+/// Canonical preset names (stable order for editor catalogs/tests).
+pub const NAMES: &[&str] = &[
+    "player",
+    "enemy",
+    "npc",
+    "wall",
+    "brick",
+    "bomb",
+    "explosion",
+    "powerup",
+    "exit",
+    "static",
+    "speaker",
+    "empty",
+    "relay",
+];
+
 pub fn preset(name: &str) -> Option<Preset> {
     let p = match name {
         "player" => Preset {
@@ -147,6 +164,7 @@ pub(crate) fn merge_entity(entity: &mut crate::scene::SceneEntity, p: &Preset) {
         entity.controller = p.controller.map(|module| crate::scene::SceneController {
             module: module.to_string(),
             events: p.events.iter().map(|s| s.to_string()).collect(),
+            state: Default::default(),
         });
     }
 }

@@ -656,8 +656,8 @@ engine map | status | resume
 engine scaffold system|entity|controller|scene <nome>
 engine mcp [install <agente>]
 engine telemetry on|off|export
-engine edit sprite|vfx <nome>
-engine build [--target linux|windows]   # bytecode Luau + .pak
+engine edit sprite|vfx|scene <nome>
+engine build                   # valida e grava out/build/manifest.toon (pacote na fase 10)
 engine profile [--frames N]    # ms por sistema, FFI, alocações
 engine bench [--frames N]      # headless determinístico
 
