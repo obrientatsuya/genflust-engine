@@ -5,6 +5,7 @@ use crate::components::COMPONENTS;
 use crate::functions::GFX;
 use crate::functions_game::GAME;
 use crate::functions_juice::JUICE_AUDIO;
+use crate::functions_nav::NAV;
 use crate::version::Version;
 
 pub const ENGINE_API_VERSION: Version = Version::new(0, 1, 0);
@@ -133,7 +134,13 @@ impl SchemaRegistry {
     pub fn builtin() -> Self {
         Self {
             components: COMPONENTS.to_vec(),
-            functions: GFX.iter().chain(GAME).chain(JUICE_AUDIO).cloned().collect(),
+            functions: GFX
+                .iter()
+                .chain(GAME)
+                .chain(JUICE_AUDIO)
+                .chain(NAV)
+                .cloned()
+                .collect(),
             payload: vec![
                 Field::new("key", FieldType::String, "chave do payload").optional("—"),
                 Field::new("value", FieldType::Table, "valor escalar serializável").optional("—"),

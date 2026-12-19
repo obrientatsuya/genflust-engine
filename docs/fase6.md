@@ -73,3 +73,65 @@ Resultado observado localmente (2026-12-14): workspace tests verdes; `phase6`
 4/4; `phase4_why`/`evidence` preservados; `perf-budget` ok; `engine assets`
 expõe sidecar; `engine art todo`/`scaffold`/`new --template` geram arquivos e
 `engine cycle: ok`.
+
+## Complemento 2026-12-19 (ENG-06-01/02/03/04/05/06/07/08/09/10/14/16/17)
+
+- **ENG-06-01 buffer de comandos:** `ecs::CommandBuffer` (registros fixos de
+  24 bytes, duas fases) valida tamanho/versão/opcode/reservados e handles
+  vivos antes de mutar; lote malformado ou obsoleto devolve E172 sem corromper
+  o mundo. `PositionBuffer` continua a leitura SoA; ADR 0006 revisado.
+- **ENG-06-02 memória/GC:** `[script] memory_limit_kib` (padrão 65536 KiB,
+  mínimo 512 KiB) aplica limite de heap Luau; estouro vira E171 com fix e o
+  projeto recupera após corrigir o script. `gc_step` 4 KiB e `PositionBuffer`
+  reutilizado seguem cobertos.
+- **ENG-06-03 perf-budget/report:** `perf/baselines.toml` declara
+  `warmup_frames`, `sample_frames`, `profile`, `hardware`, `tier`;
+  `cargo xtask perf-budget --machine <nome>` roda warm-up + 2 amostras e
+  reporta spread/fps/piso; `--report [--out docs/perf-report.md]` mede boot,
+  tamanho do binário release e RSS idle contra 100 ms/5 MB/30 MB. Perfil
+  `low-end` declarado com baseline conservadora.
+- **ENG-06-04 física:** `SpatialHash` incremental (células 32 px) usado por
+  `Physics::step`, `can_sweep` e `query_overlaps`; `raycast_all`/`raycast`
+  ordenam por distância e empate por handle; `phys.raycast`/`phys.tile_solid`
+  no contrato; `Physics::set_broadphase(false)` permite medir/desligar a
+  capacidade e projetos sem colisores/velocity pulam o system.
+- **ENG-06-05 animação:** `Registry::reload_metadata` recarrega sidecars
+  atomicamente no `Project::hot_reload`, limpa crops em cache e rejeita
+  metadados inválidos mantendo o registro/VM anterior (sem frame fora do
+  atlas quando a animação encolhe).
+- **ENG-06-06/07 tilemap e navegação:** `TileMap` ganhou `solid` opcional
+  validado, `Registry::tile_solid` responde colisão opcional sem physics no
+  render; `NavGrid` implementa A* determinístico com orçamento (`nav.path`,
+  `nav.path_many`, E153/E173) e roundtrip TOML preservado.
+- **ENG-06-08 áudio:** `Mixer` com canais fixos `sfx|music|voice`, pool de 64
+  slots pré-alocado (sem alloc em `play`), saturação por canal com
+  diagnóstico E146; componente `audio_source` (schema/cena/ECS/snapshot),
+  preset `speaker` e `snd.play_source(e)`; attach/detach preservam
+  sound/volume/channel.
+- **ENG-06-09/10 juice:** `juice.trail` e `juice.number` (tipos/limites/
+  snapshot/decorate), pool de partículas pré-alocado com teste de 0 alocações
+  em regime estável e composição/ordem/clipping golden em framebuffer.
+- **ENG-06-14 kits:** `kits/gameplay` com controllers Luau de inventário,
+  equipamento, câmera e diálogo usando attach/detach/mensagens/escalares,
+  documentação de composição/limites em `kits/gameplay/docs/README.md` e teste
+  integrado com plugin habilitado.
+- **ENG-06-16/17 Luau nativo e raster:** feature Cargo `luau-jit` opt-in
+  (`script/luau-jit`, `app/luau-jit`) com fallback interpretado determinístico
+  e benchmark em `crates/script/tests/luau_jit.rs`; raster com clipping
+  prévio, `fill_rect`, fast path de sprite opaco e LUT de paleta, com teste de
+  equivalência e benchmark `crates/gfx/tests/raster_opt.rs`.
+- Evidências: `crates/app/tests/{phase6_extra,phase6_world,phase6_render}.rs`,
+  `crates/assets/tests/tilemap_nav.rs`, `crates/audio/tests/mixer.rs`,
+  `crates/juice/tests/alloc_budget.rs`, `crates/gfx/tests/raster_opt.rs`,
+  `crates/script/tests/luau_jit.rs`, `kits/gameplay/`, `docs/medicoes.md`.
+### Fronteira do hot path (#385)
+
+- Callbacks Luau `update(dt)`/`draw()` não devem alocar por frame (lints
+  E060/E061 no `check`); controladores usam as mesmas regras.
+- Systems Rust trabalham em buffers reutilizados entre ticks:
+  `PositionBuffer`, `CommandBuffer`, `Physics` (spatial hash/candidatos),
+  pool do `Juice` (partículas/trails/numbers) e pool fixo do `Mixer`.
+- A API pública continua `ent.*`/`gfx.*`/`juice.*`/`snd.*`; FFI por chamada
+  permanece no caminho de script até `engine profile` justificar migrar uma
+  operação quente para buffer (ADR 0006/R19). GC incremental de 4 KiB roda no
+  fim do frame.

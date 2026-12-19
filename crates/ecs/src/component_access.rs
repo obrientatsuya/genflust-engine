@@ -107,6 +107,22 @@ impl World {
             .ok_or(ComponentError::Missing("Collider"))
     }
 
+    pub fn set_audio_source(
+        &mut self,
+        entity: EntityId,
+        source: crate::AudioSource,
+    ) -> Result<(), ComponentError> {
+        self.slot_mut(entity)?.audio_source = Some(source);
+        Ok(())
+    }
+
+    pub fn audio_source(&self, entity: EntityId) -> Result<&crate::AudioSource, ComponentError> {
+        self.slot(entity)?
+            .audio_source
+            .as_ref()
+            .ok_or(ComponentError::Missing("AudioSource"))
+    }
+
     /// Contagens de presença por componente (contiguidade observável).
     pub fn component_counts(&self) -> (usize, usize, usize) {
         (

@@ -3,6 +3,7 @@
 
 mod command;
 mod config;
+mod config_misc;
 pub mod tables;
 
 pub use command::{Cli, Command};

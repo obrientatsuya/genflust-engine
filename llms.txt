@@ -26,6 +26,9 @@
 # Live/telemetria: engine live [--theme default|neon|high_contrast] [--calm] | engine telemetry on|off|export
 # Editor (feature editor/GPUI): engine edit sprite <nome> (sem a feature = E150; asset/projeto inválido = E151)
 # MCP: engine mcp (stdio JSON-RPC) | engine mcp install claude-code|cursor|codex (tools: cycle, observe, why, eval, docs, snapshot, art_todo)
+# Editor: engine edit sprite|vfx|scene <nome> (feature editor; E150/E151/E153)
+# MCP: engine mcp [install|uninstall <claude-code|cursor|codex>] | fluxo local: engine board [--out kanban.md] (Backlog.md/tasks ou BACKLOG.md)
+# LSP/tipos: engine new gera types/engine.d.luau, .luaurc e luau-lsp.json; engine plugin add projeta types/plugins/<nome>.d.luau
 # Saída: --format toon|json|text; TOON padrão. Determinismo: mesma seed = mesmo hash.
 
 gfx.clear(c)                      limpa a tela com cor 0..31
@@ -46,7 +49,7 @@ ent.set_vel(e,vx,vy)              intenção de velocidade (exige Transform; E01
 ent.set_pos(e,x,y)                move a posição (barreira não; uso em controlador)
 ent.get(e,chave)                  estado persistente escalar (nil se ausente)
 ent.set(e,chave,valor)            grava número/texto/boolean; tabela/função = E020
-ent.has(e,componente)             transform|sprite|velocity|collider|controller
+ent.has(e,componente) transform|sprite|velocity|collider|controller|audio_source
 ent.alive(e)                      true enquanto o handle está ativo
 ent.attach(filho,pai,[socket],[{align=true}])  relação espacial; ciclo = E017; socket = E018
 ent.detach(filho)                 vira raiz mantendo a posição mundial
@@ -55,7 +58,11 @@ ent.controller(e,nome,[eventos])  troca controlador em runtime (barreira)
 msg.send(destino,"nome",{...})    entrega única no início do próximo tick
 evt.emit("nome",{...})            evento de gameplay para interessados da cena
 scene.load("nome")                carrega scenes/<nome>.toml na barreira; falha mantém a atual
-snd.play(nome,[vol])             som pelo Mixer (features=["audio"]; volume 0..1)
+snd.play(nome,[vol],[canal]) som pelo Mixer (features=["audio"]; sfx|music|voice)
+snd.play_source(e) toca o AudioSource da entidade (features=["audio"])
+juice.trail(e,cor,t) rastro visual; juice.number(x,y,texto,[cor]) número flutuante (features=["juice"])
+nav.path(map,sx,sy,tx,ty,[max_nodes]) -> {{x,y},...}; nav.path_many(map,requests,[max_nodes]) (A* opcional)
+phys.raycast(x,y,dx,dy,max_dist) -> {e,...} sólidos ordenados por distância; phys.tile_solid(map,x,y) -> bool
 juice.shake(amp,t) juice.hitstop(t) juice.tween(e,chave,alvo,t,ease)
 juice.squash(e,sx,sy) juice.burst(x,y,kind,n) juice.fx(nome,x,y) (features=["juice"])
 phys.overlap(a,b) -> bool         consulta AABB pura
@@ -87,3 +94,4 @@ input.axis(neg,pos)               -1/0/1 (ações ou teclas; opostas = 0)
 # E150 editor/GUI · E151 asset/referência do editor · E152 canvas/atalho (editor)
 # Docs: docs/estado.md · docs/fase4.md · docs/nucleo-howto.md · docs/adr · docs/ambiente.md
 # Fonte de verdade: ENGINE_VISION2.md (§N) · Regras: AGENTS.md (R1–R21, em conflito o doc vence)
+# E053 tipos/LSP divergentes | E171 limite de memória do script | E172 command buffer inválido | E173 pathfinding

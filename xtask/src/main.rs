@@ -5,6 +5,7 @@ use std::env;
 use std::path::{Path, PathBuf};
 use std::process::ExitCode;
 
+mod agent_bench;
 mod arch;
 mod perf_budget;
 mod search;
@@ -16,6 +17,7 @@ fn main() -> ExitCode {
         Some("arch-check") => arch::run(&root()),
         Some("token-budget") => token_budget::run(&root()),
         Some("perf-budget") => perf_budget::run(&root(), &args.collect::<Vec<String>>()),
+        Some("agent-bench") => agent_bench::run(&root(), &args.collect::<Vec<String>>()),
         Some("search") => search::run(&args.collect::<Vec<String>>(), &root()),
         Some(other) => {
             eprintln!("comando desconhecido: {other}\n");
@@ -30,7 +32,7 @@ fn main() -> ExitCode {
 }
 
 fn usage() {
-    eprintln!("uso: cargo xtask <arch-check|token-budget|perf-budget|search>");
+    eprintln!("uso: cargo xtask <arch-check|token-budget|perf-budget|agent-bench|search>");
 }
 
 /// Raiz do workspace: o diretório que contém o Cargo.toml raiz (pai do xtask).

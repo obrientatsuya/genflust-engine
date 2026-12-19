@@ -1,0 +1,6 @@
+schema = 1
+name = "gameplay"
+version = "0.1.0"
+api = "^0.1"
+l0 = "llms.txt"
+optional = true

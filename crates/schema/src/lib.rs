@@ -7,6 +7,7 @@ pub mod emit;
 pub mod functions;
 pub mod functions_game;
 pub mod functions_juice;
+pub mod functions_nav;
 pub mod registry;
 pub mod scene_check;
 pub mod version;

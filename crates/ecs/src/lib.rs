@@ -2,6 +2,7 @@
 //! com barreiras e componentes opcionais em armazenamento contíguo (SoA).
 
 mod bridge;
+mod command_buffer;
 mod component_access;
 mod components;
 mod entity;
@@ -14,10 +15,11 @@ mod soa;
 mod world;
 
 pub use bridge::{PositionBuffer, RECORD_BYTES};
+pub use command_buffer::{COMMAND_RECORD_BYTES, CommandBuffer};
 pub use components::{Sprite, Transform, Velocity};
 pub use entity::{EntityId, Lifecycle};
 pub use error::to_engine_error;
-pub use extras::{Attach, Collider, ControllerConfig, PropValue, Props, RemovePolicy};
+pub use extras::{Attach, AudioSource, Collider, ControllerConfig, PropValue, Props, RemovePolicy};
 pub use snapshot::{EntitySnapshot, Snapshot};
 pub use world::{ComponentError, Op, World};
 

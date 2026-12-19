@@ -63,3 +63,12 @@ o resultado. Não congelar antes de medir ([R19](../../AGENTS.md#1-regras-duras-
 - **Experimento:** linkar o workspace com/sem mold na máquina do Taylor.
 - **Critério:** ganho de tempo no link dev; opcional — nunca no CI de golden
   hashes (não muda o binário, mas não arriscar variância).
+
+## Revisão fase 6 (2026-12-19)
+
+- Suporte real via feature Cargo opt-in `luau-jit` em `script`/`app` (mlua
+  `luau-jit`, desligada por padrão) com fallback interpretado determinístico.
+- Medição local (`cargo test -p script --test luau_jit -- --ignored --nocapture`):
+  interpretador 19,40 ms vs `luau-jit` 15,39 ms em 5× loop de 200k iterações
+  (~1,26x, abaixo do critério de 1,5x). Decisão: manter desligado por padrão;
+  reavaliar com `engine profile` no jogo de referência (R19).

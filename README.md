@@ -652,12 +652,13 @@ engine api
 engine live [--theme <t>] [--calm]
 engine plugin add|rm|list|info <nome>
 engine snapshot save|restore <nome> | rewind <frames>
-engine map | status | resume
+engine map | status | resume | board [--out out/kanban.md]
 engine scaffold system|entity|controller|scene <nome>
-engine mcp [install <agente>]
+engine mcp [install|uninstall <agente>]
 engine telemetry on|off|export
 engine edit sprite|vfx|scene <nome>
 engine build                   # valida e grava out/build/manifest.toon (pacote na fase 10)
+cargo xtask agent-bench --out docs/agent-bench.md  # benchmark reproduzível de agente (TOON x JSON)
 engine profile [--frames N]    # ms por sistema, FFI, alocações
 engine bench [--frames N]      # headless determinístico
 

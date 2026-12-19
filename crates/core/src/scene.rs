@@ -60,7 +60,26 @@ pub struct SceneComponents {
     pub velocity: Option<SceneVelocity>,
     pub collider: Option<SceneCollider>,
     #[serde(default)]
+    pub audio_source: Option<SceneAudioSource>,
+    #[serde(default)]
     pub props: BTreeMap<String, PropValue>,
+}
+
+#[derive(Debug, Clone, Deserialize)]
+pub struct SceneAudioSource {
+    pub sound: String,
+    #[serde(default = "default_audio_volume")]
+    pub volume: f32,
+    #[serde(default = "default_audio_channel")]
+    pub channel: String,
+}
+
+fn default_audio_volume() -> f32 {
+    1.0
+}
+
+fn default_audio_channel() -> String {
+    "sfx".into()
 }
 
 #[derive(Debug, Default, Deserialize)]

@@ -7,7 +7,14 @@ use crate::{Field, FieldType, SchemaRegistry};
 
 /// Components allowed under `[entities.components.*]` (controller lives at
 /// `[entities.controller]`; props is an open scalar map).
-pub const SCENE_COMPONENTS: &[&str] = &["transform", "sprite", "velocity", "collider", "props"];
+pub const SCENE_COMPONENTS: &[&str] = &[
+    "transform",
+    "sprite",
+    "velocity",
+    "collider",
+    "audio_source",
+    "props",
+];
 
 pub fn schema_errors(rel: &str, doc: &toml::Value) -> Vec<EngineError> {
     let registry = SchemaRegistry::builtin();

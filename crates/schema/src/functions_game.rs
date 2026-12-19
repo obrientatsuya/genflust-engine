@@ -89,6 +89,28 @@ pub const GAME: &[FunctionSchema] = &[
         "0.3",
     ),
     f(
+        "phys",
+        "raycast",
+        &[
+            ("x", N, true),
+            ("y", N, true),
+            ("dx", N, true),
+            ("dy", N, true),
+            ("max_dist", N, true),
+        ],
+        "EntityId[]",
+        "entidades sólidas atingidas em ordem de distância",
+        "0.9",
+    ),
+    f(
+        "phys",
+        "tile_solid",
+        &[("map", T, true), ("x", N, true), ("y", N, true)],
+        "boolean",
+        "tile sólido do mapa em coordenadas de pixel (opcional)",
+        "0.9",
+    ),
+    f(
         "input",
         "down",
         &[("nome", T, true)],

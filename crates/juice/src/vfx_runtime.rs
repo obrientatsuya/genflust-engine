@@ -258,6 +258,31 @@ pub(crate) fn step_mode(juice: &mut Juice, dt: f32, world: &mut World) -> JuiceS
     }
     juice.squash.retain(|s| s.remaining > 0.0);
 
+    for trail in &mut juice.trails {
+        trail.remaining = (trail.remaining - dt).max(0.0);
+        if let Ok(transform) = world.transform(ecs::EntityId::from_raw(trail.entity)) {
+            if trail.points.len() >= crate::MAX_TRAIL_POINTS {
+                trail.points.remove(0);
+            }
+            trail.points.push(crate::TrailPoint {
+                x: transform.x.to_f32(),
+                y: transform.y.to_f32(),
+                remaining: trail.remaining.max(0.05),
+            });
+        }
+        for point in &mut trail.points {
+            point.remaining = (point.remaining - dt).max(0.0);
+        }
+        trail.points.retain(|p| p.remaining > 0.0);
+    }
+    juice
+        .trails
+        .retain(|t| t.remaining > 0.0 && !t.points.is_empty());
+    for number in &mut juice.numbers {
+        number.remaining = (number.remaining - dt).max(0.0);
+    }
+    juice.numbers.retain(|n| n.remaining > 0.0);
+
     JuiceStep {
         hitstop: juice.hitstop_active(),
         slowmo_skip,

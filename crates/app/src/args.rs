@@ -186,6 +186,7 @@ pub fn parse(mut iter: impl Iterator<Item = String>) -> Result<cli::Cli, ExitCod
         "edit" => cli::Command::Edit,
         "record" => cli::Command::Record,
         "build" => cli::Command::Build,
+        "board" => cli::Command::Board,
         "screenshot" => cli::Command::Screenshot,
         other => return Err(usage_error(&format!("unknown command: {other}"))),
     };

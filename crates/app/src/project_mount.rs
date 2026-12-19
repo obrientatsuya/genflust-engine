@@ -142,7 +142,15 @@ pub(crate) fn wire_tick(
         tick.set_systems(Box::new(move || {
             let mut world = world.lock().expect("poisoned");
             let mut bus = bus.lock().expect("poisoned");
-            physics.step_default(&mut world, &mut bus)?;
+            // Projects without colliders/velocity never pay the physics pass
+            // (ENG-06-04-S04: decorative maps run without physics records).
+            let needs_physics = world
+                .active()
+                .iter()
+                .any(|e| world.collider(*e).is_ok() || world.velocity(*e).is_ok());
+            if needs_physics {
+                physics.step_default(&mut world, &mut bus)?;
+            }
             world.apply_hierarchy();
             Ok(())
         }));

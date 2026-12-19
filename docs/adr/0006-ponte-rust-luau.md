@@ -78,3 +78,13 @@ revela.
 - `ent.pos`/`ent.set_vel` continuam FFI por chamada: não há perfil do jogo de
   referência que justifique mover o caminho quente para buffer (R19). A decisão
   pode ser revista quando `engine profile` apontar o custo.
+## Revisão fase 6 (2026-12-19)
+
+- Leitura em lote: `ecs::PositionBuffer` continua o buffer SoA contíguo de
+  leitura reutilizado entre frames.
+- Comandos em lote: `ecs::CommandBuffer` agrupa mutações em registros fixos
+  de 24 bytes (set_pos/set_vel/kill), com versão/bytes reservados e validação
+  em duas fases no host: qualquer registro malformado ou handle obsoleto
+  rejeita o lote inteiro (E172) sem tocar o mundo.
+- A API pública continua `ent.*`; o agente nunca vê buffers. O caminho quente
+  por chamada permanece FFI até `engine profile` justificar a migração (R19).

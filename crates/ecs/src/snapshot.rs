@@ -28,6 +28,8 @@ pub struct EntitySnapshot {
     pub collider: Option<Collider>,
     #[serde(skip_serializing_if = "Option::is_none", default)]
     pub controller: Option<ControllerConfig>,
+    #[serde(skip_serializing_if = "Option::is_none", default)]
+    pub audio_source: Option<crate::AudioSource>,
     #[serde(skip_serializing_if = "BTreeMap::is_empty", default)]
     pub props: BTreeMap<String, PropValue>,
     #[serde(skip_serializing_if = "Option::is_none", default)]
@@ -96,6 +98,11 @@ impl Snapshot {
             if let Some(controller) = &entity.controller {
                 world.set_controller(id, controller.clone());
             }
+            if let Some(source) = &entity.audio_source {
+                world
+                    .set_audio_source(id, source.clone())
+                    .map_err(|e| format!("{e:?}"))?;
+            }
             for (key, value) in &entity.props {
                 world.set_prop(id, key, value.clone());
             }
@@ -144,6 +151,7 @@ impl World {
                 velocity: self.velocities.get(idx).map(|v| [v.x, v.y]),
                 collider: self.colliders.get(idx).copied(),
                 controller: slot.controller.clone(),
+                audio_source: slot.audio_source.clone(),
                 props: slot.props.0.clone(),
                 parent: slot.attach.and_then(|a| {
                     self.slots

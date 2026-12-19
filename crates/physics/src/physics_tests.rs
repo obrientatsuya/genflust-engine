@@ -132,3 +132,121 @@ fn workspace_is_reused_across_ticks() {
         "buffers são reutilizados"
     );
 }
+
+#[test]
+fn spatial_hash_updates_only_moved_solids_and_dedups_queries() {
+    let mut w = World::new();
+    let a = body(&mut w, "wall", 20.0, 0.0, true);
+    let _b = body(&mut w, "wall", 80.0, 0.0, true);
+    w.barrier();
+    let mut hash = SpatialHash::from_world(&w);
+    assert_eq!(hash.len(), 2);
+    assert_eq!(hash.sync(&w), 0, "unchanged solids are not re-indexed");
+    w.set_transform(
+        a,
+        Transform {
+            x: fx(24.0),
+            y: fx(0.0),
+        },
+    )
+    .unwrap();
+    assert_eq!(hash.sync(&w), 1, "only the moved solid is re-indexed");
+    let mut out = Vec::new();
+    hash.query(fx(0.0), fx(0.0), fx(100.0), fx(20.0), &mut out);
+    assert_eq!(out, vec![a, w.by_tag("wall")[1]]);
+    let overlap = query_overlaps(&w, fx(23.0), fx(1.0), fx(2.0), fx(2.0));
+    assert_eq!(overlap, vec![a]);
+}
+
+#[test]
+fn raycast_is_sorted_stable_and_ignores_invalid_handles() {
+    let mut w = World::new();
+    let near = body(&mut w, "wall", 10.0, 0.0, true);
+    let tie = body(&mut w, "wall", 10.0, 0.0, true);
+    let far = body(&mut w, "wall", 40.0, 0.0, true);
+    w.barrier();
+    let hits = raycast_all(&w, fx(0.0), fx(5.0), fx(1.0), fx(0.0), fx(100.0));
+    let expected = if near.raw() < tie.raw() {
+        vec![near, tie]
+    } else {
+        vec![tie, near]
+    };
+    assert_eq!(hits[0].entity, expected[0]);
+    assert_eq!(hits[1].entity, expected[1]);
+    assert_eq!(hits[0].distance, fx(10.0));
+    assert!(
+        hits.iter()
+            .all(|h| h.entity != far || h.distance >= fx(40.0))
+    );
+    let nearest = raycast(&w, fx(0.0), fx(5.0), fx(1.0), fx(0.0), fx(100.0)).unwrap();
+    assert_eq!(nearest.entity, expected[0]);
+    assert!(raycast(&w, fx(0.0), fx(50.0), fx(1.0), fx(0.0), fx(100.0)).is_none());
+}
+
+#[test]
+fn physics_without_broadphase_matches_broadphase() {
+    let mut a = World::new();
+    let mut b = World::new();
+    for w in [&mut a, &mut b] {
+        body(w, "wall", 5.0, 0.0, true);
+        let p = body(w, "player", 0.0, 0.0, false);
+        w.set_velocity(p, fx(60.0), Fixed::ZERO).unwrap();
+        w.barrier();
+    }
+    let mut bus = GameBus::default();
+    let mut indexed = Physics::new();
+    indexed
+        .step(&mut a, TICK_DT, Fixed::ZERO, &mut bus)
+        .unwrap();
+    let mut brute = Physics::new();
+    brute.set_broadphase(false);
+    brute.step(&mut b, TICK_DT, Fixed::ZERO, &mut bus).unwrap();
+    let pa = a.by_tag("player")[0];
+    let pb = b.by_tag("player")[0];
+    assert_eq!(a.transform(pa).unwrap(), b.transform(pb).unwrap());
+}
+
+#[test]
+#[ignore]
+fn bench_broadphase_many_entities() {
+    use std::time::Instant;
+    fn setup() -> (World, GameBus) {
+        let mut w = World::new();
+        for gy in 0..20 {
+            for gx in 0..20 {
+                body(
+                    &mut w,
+                    "wall",
+                    (gx * 40 + 100) as f32,
+                    (gy * 40) as f32,
+                    true,
+                );
+            }
+        }
+        for i in 0..100 {
+            let p = body(&mut w, "player", (i % 10) as f32, (i / 10) as f32, false);
+            w.set_velocity(p, fx(30.0), fx(10.0)).unwrap();
+        }
+        w.barrier();
+        (w, GameBus::default())
+    }
+    let (mut w1, mut bus1) = setup();
+    let mut indexed = Physics::new();
+    let start = Instant::now();
+    for _ in 0..60 {
+        indexed.step_default(&mut w1, &mut bus1).unwrap();
+    }
+    let indexed_ms = start.elapsed().as_secs_f64() * 1000.0;
+    let (mut w2, mut bus2) = setup();
+    let mut brute = Physics::new();
+    brute.set_broadphase(false);
+    let start = Instant::now();
+    for _ in 0..60 {
+        brute.step_default(&mut w2, &mut bus2).unwrap();
+    }
+    let brute_ms = start.elapsed().as_secs_f64() * 1000.0;
+    println!(
+        "physics-bench entities=100 solids=400 ticks=60 broadphase_ms={indexed_ms:.2} brute_ms={brute_ms:.2}"
+    );
+    assert_eq!(indexed.workspace_capacity(), indexed.workspace_capacity());
+}

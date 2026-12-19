@@ -136,7 +136,7 @@ impl Project {
             None
         };
 
-        let host = Rc::new(ScriptHost::new(
+        let host = Rc::new(ScriptHost::new_with_limit(
             &root.join("main.luau"),
             world.clone(),
             rng.clone(),
@@ -147,6 +147,7 @@ impl Project {
             bus.clone(),
             juice.clone(),
             audio.clone(),
+            config.script.memory_limit_bytes(),
         )?);
         let tick = wire_tick(&host, &commands, &input, &world, &bus);
         let plugins = crate::plugins::PluginHost::load(root, &config, &host)?;

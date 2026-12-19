@@ -57,6 +57,7 @@ pub fn collect_check(
 
     errors.extend(asset_errors(root));
     errors.extend(vfx_errors(root));
+    errors.extend(crate::lsp::check(root));
 
     let config = EngineConfig::load(root).ok();
     if let Some(config) = &config
@@ -67,6 +68,7 @@ pub fn collect_check(
     let mut script_failed = false;
     match Project::build(root, seed) {
         Ok(project) => {
+            errors.extend(crate::lsp::binding_errors(&project.host));
             errors.extend(validate_world(&project.world.lock().expect("poisoned")));
             let world = project.world.lock().expect("poisoned");
             let registry = project.registry.lock().expect("poisoned");

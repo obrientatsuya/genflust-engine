@@ -9,7 +9,10 @@ mod protocol;
 mod resources;
 mod tools;
 
-pub use install::{SUPPORTED_AGENTS, install_files, merge_json_config};
+pub use install::{
+    SUPPORTED_AGENTS, game_agents, install_files, merge_codex_config, merge_json_config,
+    remove_codex_config, remove_json_config, uninstall_plan,
+};
 pub use prompts::{prompt_text, prompts_json, validate_prompt_contract};
 pub use protocol::serve;
 pub use resources::{resources_json, resources_json_for};

@@ -21,6 +21,7 @@ pub(crate) fn run(cli: Cli, root: &Path, fmt: &dyn Formatter) -> Result<i32, Eng
     match cli.command {
         Command::Check => crate::check::run(root, fmt),
         Command::Build => crate::build_cmd::run(root, fmt),
+        Command::Board => crate::board::run(root, fmt, cli.out_set.then_some(cli.out.as_path())),
         Command::Test => crate::testcmd::run(
             root,
             fmt,

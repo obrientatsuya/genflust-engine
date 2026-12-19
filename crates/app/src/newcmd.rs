@@ -48,8 +48,8 @@ TOON: `chave: valor`; listas `nome[N]{campos}:` + 1 linha por item.
 Input: `input.down/pressed/released/axis` com ações do `engine.toml [input]`.
 Entidades: `ent.new(tag,x,y)`, `ent.each(tag)`, `ent.pos`, `ent.set_pos`, `ent.set_vel`, `ent.kill`.
 Mensagens/eventos: `msg.send(e,"name",{...})`, `evt.emit("name",{...})` (próximo tick).
-Física: `phys.overlap(a,b)`, `phys.sweep(e,dx,dy)`.
-Opcionais: `juice.shake/hitstop/tween/burst/fx` e `snd.play` exigem `features = [\"juice\",\"audio\"]`.
+Fisica: `phys.overlap(a,b)`, `phys.sweep(e,dx,dy)`, `phys.raycast(x,y,dx,dy,max)`, `phys.tile_solid(map,x,y)`; `nav.path` opcional.
+Opcionais: `juice.shake/hitstop/tween/burst/fx/trail/number` e `snd.play/play_source` exigem `features=["juice","audio"]`.
 Assets: sidecar `<nome>.toml`; `engine assets`; `engine art todo`; kits via `engine new --template`.
 Teste: `engine test --expect "player.pos.x>0 @frame 10"`.
 "#;
@@ -143,14 +143,7 @@ pub fn run(
     }
     write(&dir, "AGENTS.md", AGENTS)?;
     write(&dir, "llms.txt", LLMS)?;
-    let registry = schema::SchemaRegistry::builtin();
-    let types_dir = dir.join("types");
-    std::fs::create_dir_all(&types_dir).map_err(io_error("criar types"))?;
-    write(
-        &types_dir,
-        "engine.d.luau",
-        &schema::emit::d_luau(&registry),
-    )?;
+    crate::lsp::sync(&dir)?;
     std::fs::create_dir_all(dir.join("assets")).map_err(io_error("criar assets"))?;
     write(
         &dir.join("assets"),

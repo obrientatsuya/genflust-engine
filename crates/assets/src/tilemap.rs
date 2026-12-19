@@ -22,6 +22,9 @@ pub struct TileMap {
     pub height: u32,
     #[serde(default)]
     pub tiles: Vec<u32>,
+    /// Tile ids (1-based k) treated as solid by optional collision queries.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub solid: Vec<u32>,
     #[serde(default)]
     pub autotile: Vec<Autotile>,
 }
@@ -71,6 +74,12 @@ pub fn validate_tilemap(map: &TileMap) -> Result<(), EngineError> {
             map.height
         )));
     }
+    let mut solid_ids = std::collections::BTreeSet::new();
+    for &tile in &map.solid {
+        if tile == 0 || !solid_ids.insert(tile) {
+            return Err(map_err("solid lista tile 0 ou id repetido"));
+        }
+    }
     let mut names = std::collections::BTreeSet::new();
     for autotile in &map.autotile {
         if !valid_name(&autotile.name) || !names.insert(autotile.name.as_str()) {
@@ -114,6 +123,13 @@ pub fn validate_against_tileset(
             )));
         }
     }
+    for &tile in &map.solid {
+        if tile > count {
+            return Err(map_err(&format!(
+                "solid referencia tile {tile}, mas o tileset tem {count} tile(s)"
+            )));
+        }
+    }
     let mut warnings = Vec::new();
     for autotile in &map.autotile {
         if autotile.base == 0 || autotile.base > count {
@@ -133,6 +149,16 @@ pub fn validate_against_tileset(
         warnings.extend(rule_warnings(autotile));
     }
     Ok(warnings)
+}
+
+impl TileMap {
+    pub fn is_solid(&self, cx: i32, cy: i32) -> bool {
+        if cx < 0 || cy < 0 || cx as u32 >= self.width || cy as u32 >= self.height {
+            return false;
+        }
+        let tile = self.tiles[(cy as u32 * self.width + cx as u32) as usize];
+        tile != 0 && self.solid.contains(&tile)
+    }
 }
 
 pub fn load_tilemap(path: &Path) -> Result<TileMap, EngineError> {

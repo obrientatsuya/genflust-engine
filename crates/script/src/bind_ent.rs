@@ -175,6 +175,7 @@ pub(crate) fn table(lua: &Lua, shared: &Shared) -> Result<Table> {
                 "velocity" => world.velocity(id).is_ok(),
                 "collider" => world.collider(id).is_ok(),
                 "controller" => world.controller(id).is_some(),
+                "audio_source" => world.audio_source(id).is_ok(),
                 _ => false,
             };
             Ok(present)

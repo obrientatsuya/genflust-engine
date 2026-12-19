@@ -28,11 +28,16 @@ pub fn run(
         "d.luau" => schema::emit::d_luau(&registry),
         "editor" => schema::emit::editor_toml(&registry),
         "docs" => schema::emit::docs_markdown(&registry),
+        "luaurc" => crate::lsp::luaurc(&registry),
+        "lsp" => {
+            let config = cli::EngineConfig::load(root).unwrap_or_default();
+            crate::lsp::lsp_config(root, &config, &registry)
+        }
         other => {
             return Err(EngineError::new(
                 "E134",
                 format!("--emit inválido: {other}"),
-                "use --emit api|d.luau|editor|docs",
+                "use --emit api|d.luau|editor|docs|luaurc|lsp",
             )
             .at("cli", 0));
         }

@@ -72,6 +72,7 @@ impl TileMapSession {
                 width,
                 height,
                 tiles: vec![0; len],
+                solid: Vec::new(),
                 autotile: Vec::new(),
             },
             warnings: Vec::new(),

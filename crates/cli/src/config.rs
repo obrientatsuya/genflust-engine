@@ -45,31 +45,12 @@ pub struct EngineConfig {
     /// Telemetria local opt-in (`engine telemetry on|off|export`).
     #[serde(default)]
     pub telemetry: TelemetryConfig,
-}
-
-#[derive(Debug, Default, Deserialize)]
-pub struct TelemetryConfig {
+    /// Limite de memória do heap Luau (`[script] memory_limit_kib`, padrão 64 MiB).
     #[serde(default)]
-    pub enabled: bool,
+    pub script: ScriptConfig,
 }
 
-#[derive(Debug, Deserialize)]
-pub struct AutoConfig {
-    #[serde(default = "default_auto_checkpoint")]
-    pub checkpoint: bool,
-}
-
-impl Default for AutoConfig {
-    fn default() -> Self {
-        Self {
-            checkpoint: default_auto_checkpoint(),
-        }
-    }
-}
-
-fn default_auto_checkpoint() -> bool {
-    true
-}
+pub use crate::config_misc::{AutoConfig, ScriptConfig, TelemetryConfig};
 
 #[derive(Debug, Default, Deserialize)]
 pub struct PluginsConfig {
