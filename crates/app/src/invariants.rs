@@ -62,12 +62,17 @@ impl InvariantSet {
         let text = std::fs::read_to_string(&path).map_err(|e| {
             EngineError::new(
                 "E124",
-                format!("não consegui ler invariants.toml: {e}"),
-                "verifique permissões do arquivo",
+                format!("nao consegui ler invariants.toml: {e}"),
+                "verifique permissoes do arquivo",
             )
             .at("invariants.toml", 0)
         })?;
-        let raw: RawFile = toml::from_str(&text).map_err(|e| {
+        Self::from_toml(&text)
+    }
+
+    /// Parses invariants TOML text (packaged runtime reads it from the .pak).
+    pub fn from_toml(text: &str) -> Result<Self, EngineError> {
+        let raw: RawFile = toml::from_str(text).map_err(|e| {
             EngineError::new(
                 "E124",
                 format!("invariants.toml inválido: {e}"),

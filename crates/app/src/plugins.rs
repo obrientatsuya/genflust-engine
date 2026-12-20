@@ -9,6 +9,8 @@ use api::EngineError;
 
 #[path = "plugins_manifest.rs"]
 mod manifest;
+#[path = "plugins_pak.rs"]
+mod pak_impl;
 
 pub use manifest::{PluginManifest, scan_manifests, validate_manifest};
 

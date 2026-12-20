@@ -146,6 +146,63 @@ impl Palette {
             .unwrap_or(Rgba::rgb(0, 0, 0))
     }
 
+    /// Binary palette for packaged runtime (`GPAL` v1 + count + RGBA entries).
+    pub fn to_bytes(&self) -> Vec<u8> {
+        let mut out = Vec::with_capacity(10 + self.colors.len() * 4);
+        out.extend_from_slice(b"GPAL");
+        out.extend_from_slice(&1u16.to_le_bytes());
+        out.extend_from_slice(&(self.colors.len() as u32).to_le_bytes());
+        for c in &self.colors {
+            out.extend_from_slice(&[c.r, c.g, c.b, c.a]);
+        }
+        out
+    }
+
+    /// Decodes a palette from `to_bytes`, rejecting bad magic/version/limits.
+    pub fn from_bytes(bytes: &[u8]) -> Result<Self, EngineError> {
+        let bad = |msg: &str| {
+            EngineError::new(
+                "E178",
+                format!("paleta binária inválida: {msg}"),
+                "reconstrua o pak com engine build",
+            )
+        };
+        if bytes.len() < 10 || &bytes[..4] != b"GPAL" {
+            return Err(bad("magic ausente"));
+        }
+        let version = u16::from_le_bytes([bytes[4], bytes[5]]);
+        if version != 1 {
+            return Err(bad(&format!("versão {version}")));
+        }
+        let count = u32::from_le_bytes([bytes[6], bytes[7], bytes[8], bytes[9]]) as usize;
+        if count == 0 || count > MAX_PALETTE_COLORS {
+            return Err(bad("quantidade de cores fora de 1..255"));
+        }
+        if bytes.len() != 10 + count * 4 {
+            return Err(bad("tamanho não bate com a contagem"));
+        }
+        let mut colors = Vec::with_capacity(count);
+        for chunk in bytes[10..].as_chunks::<4>().0 {
+            colors.push(Rgba {
+                r: chunk[0],
+                g: chunk[1],
+                b: chunk[2],
+                a: chunk[3],
+            });
+        }
+        Ok(Self { colors })
+    }
+
+    /// Deterministic project content hash (FNV-1a over colors, hex 16).
+    pub fn content_hash(&self) -> u64 {
+        let mut hash = 0xcbf29ce484222325u64;
+        for byte in self.to_bytes() {
+            hash ^= u64::from(byte);
+            hash = hash.wrapping_mul(0x100000001b3);
+        }
+        hash
+    }
+
     /// Exact palette index for a color, if present.
     pub fn exact_index(&self, c: Rgba) -> Option<u8> {
         self.colors

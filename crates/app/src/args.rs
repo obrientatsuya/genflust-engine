@@ -146,6 +146,11 @@ pub fn parse(mut iter: impl Iterator<Item = String>) -> Result<cli::Cli, ExitCod
             "--resolution is only valid with engine new <name>",
         ));
     }
+    if (raw.target.is_some() || raw.profile.is_some()) && cmd != "build" {
+        return Err(usage_error(
+            "--target/--profile are only valid with engine build",
+        ));
+    }
     if raw.select.is_some() && !raw.overlay {
         return Err(usage_error("--select requires --overlay"));
     }
@@ -238,6 +243,8 @@ pub fn parse(mut iter: impl Iterator<Item = String>) -> Result<cli::Cli, ExitCod
         size: raw.size,
         import: raw.import,
         resolution: raw.resolution,
+        target: raw.target,
+        profile: raw.profile,
         command: parsed,
     })
 }

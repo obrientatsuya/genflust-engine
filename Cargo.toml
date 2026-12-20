@@ -8,6 +8,7 @@ members = [
   "crates/ecs",
   "crates/core",
   "crates/gfx",
+  "crates/pak",
   "crates/assets",
   "crates/input",
   "crates/window",
@@ -43,6 +44,8 @@ ecs = { path = "crates/ecs" }
 core = { path = "crates/core" }
 gfx = { path = "crates/gfx" }
 assets = { path = "crates/assets" }
+pak = { path = "crates/pak" }
+memmap2 = "0.9"
 input = { path = "crates/input" }
 window = { path = "crates/window" }
 events = { path = "crates/events" }

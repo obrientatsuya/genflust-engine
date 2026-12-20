@@ -14,6 +14,7 @@ ecs = { workspace = true }
 core = { workspace = true }
 gfx = { workspace = true }
 assets = { workspace = true }
+pak = { workspace = true }
 input = { workspace = true }
 physics = { workspace = true }
 juice = { workspace = true }

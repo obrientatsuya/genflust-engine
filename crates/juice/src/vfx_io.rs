@@ -29,6 +29,22 @@ pub fn load_vfx_file(path: &Path) -> Result<VfxDoc, EngineError> {
     Ok(doc)
 }
 
+/// Parses and validates effect TOML text (packaged runtime reads from .pak).
+pub fn load_vfx_text(name: &str, text: &str) -> Result<VfxDoc, EngineError> {
+    let doc: VfxDoc = toml::from_str(text).map_err(|e| {
+        vfx_err(format!("invalid TOML for vfx/{name}.toml: {e}")).at(format!("vfx/{name}.toml"), 0)
+    })?;
+    doc.validate()
+        .map_err(|e| e.at(format!("vfx/{name}.toml"), 0))?;
+    if doc.name != name {
+        return Err(
+            vfx_err(format!("name '{}' differs from vfx/{name}.toml", doc.name))
+                .at(format!("vfx/{name}.toml"), 0),
+        );
+    }
+    Ok(doc)
+}
+
 pub fn render_vfx(doc: &VfxDoc) -> Result<String, EngineError> {
     doc.validate()?;
     toml::to_string(doc).map_err(|e| vfx_err(format!("failed to serialize TOML: {e}")))

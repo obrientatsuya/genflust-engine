@@ -26,6 +26,7 @@
 # Live/telemetria: engine live [--theme default|neon|high_contrast] [--calm] | engine telemetry on|off|export
 # Editor (feature editor/GPUI): engine edit sprite <nome> (sem a feature = E150; asset/projeto inválido = E151)
 # MCP: engine mcp (stdio JSON-RPC) | engine mcp install claude-code|cursor|codex (tools: cycle, observe, why, eval, docs, snapshot, art_todo)
+# Build/distribuicao: engine build [--target linux|windows] [--profile dev|release] (bytecode + atlas + .pak em out/build/<nome>; instalacao limpa: engine run/test/replay com game.pak)
 # Editor: engine edit sprite|vfx|scene <nome> (feature editor; E150/E151/E153)
 # MCP: engine mcp [install|uninstall <claude-code|cursor|codex>] | fluxo local: engine board [--out kanban.md] (Backlog.md/tasks ou BACKLOG.md)
 # LSP/tipos: engine new gera types/engine.d.luau, .luaurc e luau-lsp.json; engine plugin add projeta types/plugins/<nome>.d.luau
@@ -95,3 +96,4 @@ input.axis(neg,pos)               -1/0/1 (ações ou teclas; opostas = 0)
 # Docs: docs/estado.md · docs/fase4.md · docs/nucleo-howto.md · docs/adr · docs/ambiente.md
 # Fonte de verdade: ENGINE_VISION2.md (§N) · Regras: AGENTS.md (R1–R21, em conflito o doc vence)
 # E053 tipos/LSP divergentes | E171 limite de memória do script | E172 command buffer inválido | E173 pathfinding
+# Distribuicao (fase 10): E174 pak invalido/ausente | E176 bytecode/versao incompativel | E177 target/profile invalido | E178 atlas/paleta binaria | E179 proveniencia

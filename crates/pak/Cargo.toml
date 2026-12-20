@@ -1,0 +1,9 @@
+[package]
+name = "pak"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+
+[dependencies]
+api = { workspace = true }
+memmap2 = { workspace = true }
