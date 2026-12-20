@@ -225,3 +225,12 @@ voltam por buffer separado com versao/epoch.
 - **Perf release:** `cargo xtask perf-budget --machine release-windows` **17.491,0 fps** (runs 17.739,3/17.491,0, spread 248,3; baseline 12.000, piso 11.400); `docs/perf-report.md`: binario 5,00 MiB, boot 21,83 ms, RSS idle 6,05 MB; `examples/hello bench --frames 300` 17.715,4 fps / 0,056 ms hash `e18cc9764c1547b1`; `bomberman bench --frames 300` 5.279,1 fps / 0,189 ms.
 - **Metas de entidades (release):** cena 1000 entidades (transform+sprite) `bench --frames 120` 0,067 ms/frame (tick 0,008 ms); cena 10k entidades com velocity `bench --frames 120` 0,260 ms/frame com system tick 0,182 ms ? ambas <2 ms.
 - **Pacote empacotado:** `phase10_package` 3/3 (hash fonte=pacote em hello/bomberman/tileset/template/VFX; atlas carregado so no primeiro sprite; mmap; E176/E025/E177; plugin opcional fora do pak quando desabilitado e carregando quando habilitado; instalacao limpa run/test/cycle/replay).
+
+## Fase 11 ? pesquisas futuras (2026-12-19)
+
+- **Maquina/build:** AMD Ryzen 5 5600GT / Windows 11; rustc 1.99.1; release para benchmarks ignorados.
+- **Software limit:** 2000x2000 (4M px) com 1000 sprites 160x160 = **17,41 ms/frame** (>16,6 ms); 320x180 = 0,20 ms; 1920x1080 = 15,40 ms (160x160) / 10,90 ms (128x128).
+- **Raster paralelo:** 1920x1080 faixas disjuntas hashes identicos; 1 thread 2,100 ms vs 2/4/8 threads 2,258/2,244/2,299 ms (0,91-0,94x). Pipeline 320x180 0,0553 -> 0,0547 ms (1,01x), hashes iguais, **latencia +1 frame**.
+- **Rede/rollback (Bomberman seed 42):** snapshot 22.853 bytes (~1.339 KiB/s a 60 Hz); restore+4 ticks 3,886 ms vs tick 0,176 ms; janela 8 frames ~183 KB; rollback diverge com estado mutavel de controlador/VM (`rollback_hash_equal=false`), enquanto projeto com estado escalar via `ent.get/set` restaura deterministico.
+- **Cenas:** montar cena de 1000 entidades = 0,518 ms; snapshot 105.522 bytes; 0 assets compartilhados recarregados.
+- **WASM proto:** 5.000 chamadas allowlist = 5,66 ns/chamada (modelo de fronteira, nao runtime real).
