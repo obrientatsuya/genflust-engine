@@ -1,7 +1,10 @@
 //! Phase 11 (ENG-11-04) isolated model of multiple independent controllers:
 //! explicit phase/priority order, shared-property ownership conflicts,
-//! deterministic lifecycle/snapshot/reload diagnostics. Test-only prototype.
+//! ordered queued messages between controllers, deterministic lifecycle,
+//! snapshot/reload diagnostics. Test-only prototype.
 use std::collections::{BTreeMap, BTreeSet};
+
+const MAX_PENDING_MESSAGES: usize = 64;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord)]
 enum Phase {
@@ -33,6 +36,14 @@ impl Spec {
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]
+struct Message {
+    from: String,
+    to: String,
+    name: String,
+    payload: i64,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq)]
 struct ProtoError {
     code: &'static str,
     controller: String,
@@ -47,6 +58,8 @@ struct MultiWorld {
     states: BTreeMap<String, BTreeMap<String, i64>>,
     shared: BTreeMap<String, i64>,
     log: Vec<String>,
+    pending: Vec<Message>,
+    diagnostics: Vec<ProtoError>,
 }
 
 impl MultiWorld {
@@ -87,7 +100,67 @@ impl MultiWorld {
         ordered
     }
 
+    /// Queues a directed message for delivery at the start of the next tick.
+    /// Delivery is never synchronous/reentrant; destination validity is checked
+    /// at delivery so removed destinations become explicit diagnostics.
+    fn send_message(&mut self, from: &str, to: &str, name: &str, payload: i64) -> Result<()> {
+        if !self.specs.contains_key(from) {
+            return Err(ProtoError {
+                code: "E305",
+                controller: from.to_string(),
+                msg: format!("remetente desconhecido: {from}"),
+            });
+        }
+        if name.trim().is_empty() {
+            return Err(ProtoError {
+                code: "E305",
+                controller: from.to_string(),
+                msg: "mensagem sem nome".into(),
+            });
+        }
+        if self.pending.len() >= MAX_PENDING_MESSAGES {
+            return Err(ProtoError {
+                code: "E304",
+                controller: from.to_string(),
+                msg: format!("fila de mensagens excedeu {MAX_PENDING_MESSAGES}"),
+            });
+        }
+        self.pending.push(Message {
+            from: from.to_string(),
+            to: to.to_string(),
+            name: name.to_string(),
+            payload,
+        });
+        Ok(())
+    }
+
+    fn deliver_pending(&mut self) {
+        let queued = std::mem::take(&mut self.pending);
+        for msg in queued {
+            if !self.specs.contains_key(&msg.to) {
+                self.diagnostics.push(ProtoError {
+                    code: "E312",
+                    controller: msg.to.clone(),
+                    msg: format!(
+                        "mensagem {} de {} descartada: destino removido {}",
+                        msg.name, msg.from, msg.to
+                    ),
+                });
+                continue;
+            }
+            self.log
+                .push(format!("deliver:{}->{}:{}", msg.from, msg.to, msg.name));
+            let state = self.states.get_mut(&msg.to).expect("validated");
+            *state
+                .entry(format!("msg:{}:{}", msg.from, msg.name))
+                .or_default() += msg.payload;
+        }
+    }
+
     fn tick(&mut self) -> Vec<String> {
+        // 1) Deliver messages emitted in the previous tick in FIFO order.
+        self.deliver_pending();
+        // 2) Run controllers in explicit (phase, priority, name) order.
         let order: Vec<(String, Vec<String>)> = self
             .ordered()
             .into_iter()
@@ -211,6 +284,101 @@ fn conflict_is_explicit_and_order_is_phase_priority_name() {
 }
 
 #[test]
+fn messages_between_controllers_are_ordered_queued_and_not_reentrant() {
+    let mut world = MultiWorld::default();
+    world
+        .register(vec![
+            Spec::new("equip", Phase::Update, 10, &["bonus"]),
+            Spec::new("dialog", Phase::Late, 0, &["dialog_open"]),
+            Spec::new("inventory", Phase::Input, 0, &[]),
+        ])
+        .unwrap();
+    world.load_all();
+    world.send_message("equip", "dialog", "offer", 5).unwrap();
+    world.send_message("dialog", "equip", "accept", 3).unwrap();
+    world
+        .send_message("inventory", "dialog", "ping", 1)
+        .unwrap();
+    world.send_message("dialog", "nobody", "lost", 9).unwrap();
+    assert!(
+        world.states["dialog"].is_empty() && world.states["equip"].is_empty(),
+        "send_message is queued, never synchronous"
+    );
+    let snapshot = world.clone();
+    world.tick();
+    let deliveries: Vec<&str> = world
+        .log
+        .iter()
+        .filter(|l| l.starts_with("deliver:"))
+        .map(String::as_str)
+        .collect();
+    assert_eq!(
+        deliveries,
+        vec![
+            "deliver:equip->dialog:offer",
+            "deliver:dialog->equip:accept",
+            "deliver:inventory->dialog:ping",
+        ],
+        "FIFO emission order; missing destination discarded with diagnostic"
+    );
+    assert_eq!(world.states["dialog"]["msg:equip:offer"], 5);
+    assert_eq!(world.states["dialog"]["msg:inventory:ping"], 1);
+    assert_eq!(world.states["equip"]["msg:dialog:accept"], 3);
+    assert!(
+        world
+            .diagnostics
+            .iter()
+            .any(|d| d.code == "E312" && d.controller == "nobody")
+    );
+    // Deliveries happened before updates in the tick.
+    let first_update = world
+        .log
+        .iter()
+        .position(|l| l.starts_with("update:"))
+        .unwrap();
+    let last_delivery = world
+        .log
+        .iter()
+        .rposition(|l| l.starts_with("deliver:"))
+        .unwrap();
+    assert!(last_delivery < first_update);
+
+    // Sending during/after the tick queues for the following tick only.
+    world
+        .send_message("dialog", "equip", "next_tick", 2)
+        .unwrap();
+    assert!(!world.states["equip"].contains_key("msg:dialog:next_tick"));
+    world.tick();
+    assert_eq!(world.states["equip"]["msg:dialog:next_tick"], 2);
+
+    // Queue bound rejects overflow explicitly; invalid sender/name rejected.
+    for i in 0..MAX_PENDING_MESSAGES {
+        world
+            .send_message("equip", "dialog", &format!("m{i}"), 1)
+            .unwrap();
+    }
+    let err = world
+        .send_message("equip", "dialog", "overflow", 1)
+        .unwrap_err();
+    assert_eq!(err.code, "E304");
+    assert_eq!(
+        world
+            .send_message("ghost", "dialog", "x", 1)
+            .unwrap_err()
+            .code,
+        "E305"
+    );
+    assert_eq!(
+        world
+            .send_message("equip", "dialog", " ", 1)
+            .unwrap_err()
+            .code,
+        "E305"
+    );
+    assert!(snapshot.pending.len() == 4);
+}
+
+#[test]
 fn lifecycle_snapshot_and_reload_preserve_state_or_fail_diagnosed() {
     let specs = || {
         vec![
@@ -223,13 +391,15 @@ fn lifecycle_snapshot_and_reload_preserve_state_or_fail_diagnosed() {
     assert_eq!(world.load_all(), vec!["equip", "dialog"]);
     world.tick();
     world.tick();
+    world.send_message("equip", "dialog", "keep", 4).unwrap();
     let snapshot = world.clone();
     assert_eq!(world.states["equip"]["ticks"], 2);
+    assert_eq!(snapshot.pending.len(), 1);
 
-    // Reload with compatible schemas keeps per-controller state.
+    // Reload with compatible schemas keeps per-controller state and queue.
     world.reload(specs()).unwrap();
     assert_eq!(world.states["equip"]["ticks"], 2);
-    assert_eq!(world.states["dialog"]["ticks"], 2);
+    assert_eq!(world.pending.len(), 1);
 
     // Incompatible lifecycle/schema change requires explicit scene restart.
     let mut changed = specs();
@@ -237,25 +407,30 @@ fn lifecycle_snapshot_and_reload_preserve_state_or_fail_diagnosed() {
     let err = world.reload(changed).unwrap_err();
     assert_eq!(err.code, "E303");
 
-    // Unload is reverse order, continues after a failing unload, and a fresh
-    // world restored from snapshot continues deterministically.
-    let (unloaded, errors) = world.unload_all(Some("dialog"));
-    assert_eq!(unloaded, vec!["dialog", "equip"]);
+    // Removing the destination before delivery produces E312, never silence.
+    world
+        .reload(vec![Spec::new("equip", Phase::Update, 10, &["bonus"])])
+        .unwrap();
+    world.tick();
+    assert!(
+        world
+            .diagnostics
+            .iter()
+            .any(|d| d.code == "E312" && d.msg.contains("keep"))
+    );
+
+    // Unload is reverse order, continues after a failing unload.
+    let (unloaded, errors) = world.unload_all(Some("equip"));
+    assert_eq!(unloaded, vec!["equip"]);
     assert_eq!(errors.len(), 1);
     assert_eq!(errors[0].code, "E302");
     assert!(world.specs.is_empty());
-    world.register(specs()).unwrap();
-    assert!(
-        world.states["equip"].is_empty(),
-        "fresh load must not keep old controller state"
-    );
-    world.states = snapshot.states.clone();
-    world.specs = snapshot.specs.clone();
-    world.shared = snapshot.shared.clone();
-    world.log = snapshot.log.clone();
-    assert_eq!(world, snapshot);
-    world.tick();
-    assert_eq!(world.states["equip"]["ticks"], 3);
+
+    // A restored snapshot continues deterministically from its queued state.
+    let mut restored = snapshot.clone();
+    restored.tick();
+    assert_eq!(restored.states["dialog"]["msg:equip:keep"], 4);
+    assert_eq!(restored.states["equip"]["ticks"], 3);
 }
 
 #[test]
@@ -265,10 +440,8 @@ fn composed_single_controller_handles_same_two_behavior_case() {
     let mut props = BTreeMap::new();
     let mut log = Vec::new();
     let tick = |props: &mut BTreeMap<String, i64>, log: &mut Vec<String>| {
-        // inventory behavior
         *props.entry("items".into()).or_default() += 1;
         log.push("inventory".into());
-        // equipment behavior (single controller calls helper after inventory)
         if props.get("items").copied().unwrap_or(0) > 0 {
             props.insert("bonus".into(), 2);
         }

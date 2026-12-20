@@ -19,8 +19,11 @@ regras de prioridade, ownership de escrita, snapshot e migração.
   identidade de controlador, fase `Input/Update/Late`, prioridade e desempate
   por nome; escrita em propriedade compartilhada exige ownership declarado;
   conflito é erro antes do load (`E300`), escrita sem ownership é erro (`E301`),
-  nunca last-writer; unload inverso continua após falha (`E302`); reload compatível
-  preserva estado e mudança de schema exige reinício (`E303`).
+  nunca last-writer; mensagens entre controladores são enfileiradas (limite 64,
+  `E304`; remetente/nome inválidos `E305`) e entregues em ordem FIFO no início
+  do próximo tick, sem reentrância; destino removido gera diagnóstico `E312`;
+  unload inverso continua após falha (`E302`); reload compatível preserva
+  estado/fila e mudança de schema exige reinício (`E303`).
 - Qualquer proposta futura deve ser aditiva e preservar projetos existentes.
 
 ## Consequências

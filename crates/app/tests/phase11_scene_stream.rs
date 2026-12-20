@@ -2,7 +2,12 @@
 //! cross-scene reference ownership, barrier transition, snapshot determinism
 //! and a real core scene-mount benchmark. Test-only prototype.
 use std::collections::{BTreeMap, BTreeSet};
+use std::path::PathBuf;
+use std::sync::Arc;
 use std::time::Instant;
+
+use app::Project;
+use gfx::{Palette, write_indexed_png};
 
 #[derive(Debug, Clone, PartialEq, Eq, Hash)]
 struct EntityRef {
@@ -384,4 +389,124 @@ fn measure_core_scene_mount_for_incremental_transition() {
         toml.len()
     );
     assert_eq!(entities.len(), 1000);
+}
+
+fn stream_project(entities: usize) -> PathBuf {
+    let dir = std::env::temp_dir().join(format!(
+        "genflust-p11-stream-{}-{}",
+        std::process::id(),
+        std::time::SystemTime::now()
+            .duration_since(std::time::UNIX_EPOCH)
+            .unwrap()
+            .as_nanos()
+    ));
+    std::fs::create_dir_all(dir.join("scenes")).unwrap();
+    std::fs::create_dir_all(dir.join("assets")).unwrap();
+    // Real shared indexed sprite loaded once by assets::Registry.
+    let pixels: Vec<u8> = (0..64 * 64).map(|i| ((i * 7) % 16) as u8).collect();
+    write_indexed_png(
+        64,
+        64,
+        &pixels,
+        &Palette::default(),
+        &dir.join("assets/shared.png"),
+    )
+    .unwrap();
+    std::fs::write(
+        dir.join("engine.toml"),
+        "name = \"stream\"\nscene = \"scenes/a.toml\"\n",
+    )
+    .unwrap();
+    std::fs::write(
+        dir.join("main.luau"),
+        "--!strict\nfunction load() end\nfunction update(dt: number) end\nfunction draw()\n  gfx.clear(0)\n  for _, e in ipairs(ent.each(\"stream\")) do\n    local x, y = ent.pos(e)\n    if x < 320 then gfx.spr(\"shared\", math.floor(x), math.floor(y)) end\n  end\nend\n",
+    )
+    .unwrap();
+    for scene in ["a", "b"] {
+        let mut toml = String::from("schema = 1\n");
+        for i in 0..entities {
+            toml.push_str(&format!(
+                "[[entities]]\nkey = \"e{i}\"\ntags = [\"stream\"]\n[entities.components.transform]\nx = {}\ny = {}\n[entities.components.sprite]\nasset = \"shared\"\n",
+                i % 320,
+                i / 320
+            ));
+        }
+        std::fs::write(dir.join(format!("scenes/{scene}.toml")), toml).unwrap();
+    }
+    dir
+}
+
+fn registry_metrics(project: &Project) -> (usize, usize, usize, usize, usize) {
+    let registry = project.registry.lock().unwrap();
+    let arc_ptr = Arc::as_ptr(&project.registry) as usize;
+    let sprites_ptr = registry.sprites().as_ptr() as usize;
+    let pixel_bytes: usize = registry.sprites().iter().map(|s| s.pixels.len()).sum();
+    (
+        arc_ptr,
+        sprites_ptr,
+        registry.sprites().len(),
+        pixel_bytes,
+        registry.names().len(),
+    )
+}
+
+#[test]
+fn incremental_transition_reuses_real_shared_registry_and_stays_deterministic() {
+    let dir = stream_project(20);
+    let run = || {
+        let mut project = Project::build(&dir, 42).unwrap();
+        project.run_frames(3).unwrap();
+        let before = registry_metrics(&project);
+        project.load_scene("b").unwrap();
+        let after = registry_metrics(&project);
+        assert_eq!(
+            before, after,
+            "same Arc/Registry storage, no asset reload/duplication"
+        );
+        assert_eq!(project.world.lock().unwrap().active().len(), 20);
+        project.run_frames(3).unwrap();
+        (
+            project.frame_hash,
+            project.state_hash().unwrap(),
+            project.snapshot().unwrap().to_toml().len(),
+        )
+    };
+    let first = run();
+    let second = run();
+    assert_eq!(first, second, "transition replay/snapshot deterministic");
+    std::fs::remove_dir_all(dir).ok();
+}
+
+#[test]
+#[ignore = "study measurement; run with --release --ignored --nocapture"]
+fn measure_real_shared_registry_transition() {
+    let dir = stream_project(1000);
+    let mut project = Project::build(&dir, 42).unwrap();
+    project.run_frames(5).unwrap();
+    let before = registry_metrics(&project);
+    let start = Instant::now();
+    project.load_scene("b").unwrap();
+    let transition_ms = start.elapsed().as_secs_f64() * 1000.0;
+    let after = registry_metrics(&project);
+    let snapshot_bytes = project.snapshot().unwrap().to_toml().len();
+    project.run_frames(5).unwrap();
+    let hash = project.frame_hash;
+    let state = project.state_hash().unwrap();
+
+    let mut fresh = Project::build(&dir, 42).unwrap();
+    fresh.run_frames(5).unwrap();
+    fresh.load_scene("b").unwrap();
+    fresh.run_frames(5).unwrap();
+    let deterministic = fresh.frame_hash == hash && fresh.state_hash().unwrap() == state;
+    println!(
+        "scene_stream_real_registry entities=1000 transition_ms={transition_ms:.3} shared_asset_pixels={} arc_same={} storage_ptr_same={} sprite_count={} assets_loaded_once={} snapshot_bytes={snapshot_bytes} deterministic={deterministic}",
+        before.3,
+        before.0 == after.0,
+        before.1 == after.1,
+        before.2,
+        before.4 == after.4,
+    );
+    assert_eq!(before, after);
+    assert!(deterministic);
+    std::fs::remove_dir_all(dir).ok();
 }

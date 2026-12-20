@@ -13,7 +13,10 @@ e retoma no unload; identidade é `(scene, key)`; rota entre cenas é rejeitada
 (`E311`); cena removida invalida ref (`E310`) e descarta fila com diagnóstico
 (`E312`); sessão escalar persiste; transição incremental é determinística e
 compartilha assets por refcount. Medição real: montar cena de 1000 entidades =
-0,518 ms, snapshot 105.522 bytes, 0 assets compartilhados recarregados.
+0,510 ms, snapshot 105.522 bytes; transição cena A→B com 1000 entidades usando
+`Project` + `assets::Registry` real compartilhado = 6,215 ms, mesmo Arc/storage
+de sprites (1 sprite/4.096 px sem recarga/dup), snapshot 129.860 bytes e
+determinismo de frame_hash/state_hash confirmado.
 
 ## Decisão
 

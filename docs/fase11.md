@@ -14,10 +14,10 @@ Fontes: `ENGINE_VISION2.md` §3.4/3.5/3.6/3.7/3.8/6.1/6.3/13.2.
 | Task | Decisão registrada | Evidência/protótipo | ADR |
 |---|---|---|---|
 | ENG-11-01 GPU opcional | Renderer software permanece único/referência; GPU adiado; hash indexado é golden, backend GPU futuro teria golden próprio se rasterizar | cenário real 2000×2000/1000 sprites 160×160 = **17,41 ms** (>16,6 ms); contrato alternativo passa, RGB igual no subset, hash RGBA difere e `Text` ausente; release 5,00 MiB sem folga | [0009](adr/0009-gpu-backend-futuro.md) |
-| ENG-11-02 Host WASM | Manter Rust estático + Luau; WASM adiado; sem dependência | protótipo de fronteira: memória 64 KiB, fuel 10k, ABI, allowlist; traps sem acesso ao host; 5,66 ns/chamada no modelo; 0 caso real; binário 5,00 MiB | [0010](adr/0010-host-wasm-futuro.md) |
+| ENG-11-02 Host WASM | Manter Rust estático + Luau; WASM adiado; sem dependência no runtime | crate dev-only isolado `studies/wasm-host` com **wasmi 2.0.6 real**: 3/3 testes de sandbox (módulo real, ABI, allowlist `env.log`, memória 128 KiB/grow, fuel/loop, imports proibidos/WASI); host binário **1.519.104 B (1,45 MiB)**, engine+host 6,45 MiB >5 MB; grafo normal 8 crates; `run` ≈**110,8 ns/chamada**, compile ≈7,2 µs, instantiate ≈32,6 µs; Windows executado + Linux cross-check/CI; 0 caso real | [0010](adr/0010-host-wasm-futuro.md) |
 | ENG-11-03 Raster multithread/pipeline | Single-thread padrão; não habilitar; fallback obrigatório | tiles disjuntos hash idêntico 1/2/3/4/8 threads, mas 0,91–0,94x em 1080p; pipeline hash igual, **1 frame latência**, 1,01x | [0011](adr/0011-raster-multithread-pipeline.md) |
-| ENG-11-04 Múltiplos controladores | Manter 1 controlador/entidade; composição interna; regras de conflito/fases documentadas para proposta futura | kit 4 controllers (119 linhas), composição única resolve cenário; conflito E300 não last-writer; lifecycle/snapshot/reload (E302/E303); ~32 arquivos seriam tocados | [0012](adr/0012-multiplos-controladores.md) |
-| ENG-11-05 Pilha/streaming de cenas | Manter cena única + `scene.load`; adiar overlay/streaming | overlay pausa/retoma, refs entre cenas E311/E310/E312; transição incremental determinística/snapshot; cena 1000 entidades mount **0,518 ms**, snapshot 105.522 bytes, 0 assets recarregados | [0013](adr/0013-pilha-streaming-cenas.md) |
+| ENG-11-04 Múltiplos controladores | Manter 1 controlador/entidade; composição interna; regras de conflito/fases/mensagens documentadas para proposta futura | kit 4 controllers (119 linhas), composição única resolve cenário; conflito E300 não last-writer; **mensagens enfileiradas FIFO entregues no início do próximo tick, não reentrantes, fila 64 (E304/E305/E312)**; lifecycle/snapshot/reload (E302/E303) incluindo fila; ~32 arquivos seriam tocados | [0012](adr/0012-multiplos-controladores.md) |
+| ENG-11-05 Pilha/streaming de cenas | Manter cena única + `scene.load`; adiar overlay/streaming | overlay pausa/retoma, refs entre cenas E311/E310/E312; transição incremental determinística/snapshot; cena 1000 entidades mount **0,510 ms**, snapshot 105.522 bytes; **Registry real compartilhado**: transição 1000 entidades **6,215 ms**, mesmo Arc/storage de sprites (4.096 px de asset, 1 sprite, sem recarga/dup), snapshot 129.860 bytes, hash/state determinísticos | [0013](adr/0013-pilha-streaming-cenas.md) |
 | ENG-11-06 Networking | Sem rede de gameplay no v1; decisão de produto para nova fase | snapshot 22.853 bytes (~1.339 KiB/s a 60 Hz); rollback 4 ticks 3,886 ms vs tick 0,176 ms; janela 8 ≈183 KB; rollback do Bomberman diverge (estado de VM/controlador fora do snapshot), estado escalar via props é determinístico | [0014](adr/0014-networking.md) |
 | ENG-11-07 Editores adicionais | Fora do v1; se houver demanda, tilemap primeiro via `TileMapSession`/`EditorTool`, depois diálogo/state machine só com schema R14 | tilemap reusa sessão/validador TOML existentes; protótipos diálogo/state machine exigem struct+validador próprios; `dialog.luau` de 31 linhas já atende o caso real | [0015](adr/0015-editores-dados-futuros.md) |
 | ENG-11-08 Arte fora do v1 | Manter exclusão de pincéis complexos, filtros e PSD em camadas/outros formatos; PSD merged 8-bit é exceção limitada | lista fechada de 11 ferramentas; PSD 8-bit RGB importa, 16-bit/CMYK/.ora falham E170; paleta máx. 255 torna import aproximado; `AssetMeta` sem blend/adjustment | [0016](adr/0016-recursos-arte-v1.md) |
@@ -26,14 +26,19 @@ Fontes: `ENGINE_VISION2.md` §3.4/3.5/3.6/3.7/3.8/6.1/6.3/13.2.
 
 - **ENG-11-01:** S01 limitação medida em resolução suportada; S02 Renderer
   alternativo testado atrás do contrato; S03 decisão de goldens/backend.
-- **ENG-11-02:** S01 casos/auditoria de demanda; S02 limites/contratos em
-  protótipo isolado; S03 versionamento/orçamento e decisão adiada.
+- **ENG-11-02:** S01 casos/auditoria de demanda; S02 limites/contratos provados
+  em protótipo isolado com **wasmi 2.0.6 real**; S03 versionamento, orçamento,
+  latência, tamanho de artefato/dependências e compatibilidade Linux/Windows
+  registrados; decisão adiada.
 - **ENG-11-03:** S01 tiles disjuntos com hash igual; S02 pipeline com latência e
   ownership explícitos; S03 política de habilitação registrada.
 - **ENG-11-04:** S01 cenário e custo da composição simples; S02 regras de
-  prioridade/fase/ownership; S03 lifecycle/snapshot/reload/migração em protótipo.
+  prioridade/fase/ownership e entrega ordenada de mensagens entre
+  controladores; S03 lifecycle/snapshot/reload/migração incluindo filas em
+  protótipo.
 - **ENG-11-05:** S01 casos separados; S02 modelo de referências/escopo/limpeza;
-  S03 transição incremental medida/determinística/snapshot.
+  S03 transição incremental medida/determinística/snapshot com Registry real
+  de assets compartilhado.
 - **ENG-11-06:** S01 modelos co-op/competitivo/ferramentas remotas; S02
   comparação lockstep/rollback/replicação com medidas e riscos; S03 critério
   para nova fase.
@@ -62,8 +67,9 @@ cargo test -p gfx --test phase11_renderer_studies
 cargo test -p gfx --test phase11_renderer_studies --release -- --ignored --nocapture
 cargo test -p gfx --test phase11_parallel_raster
 cargo test -p gfx --test phase11_parallel_raster --release -- --ignored --nocapture
-cargo test -p script --test phase11_wasm_sandbox
-cargo test -p script --test phase11_wasm_sandbox --release -- --ignored --nocapture
+cargo test --manifest-path studies/wasm-host/Cargo.toml --locked
+cargo run --release --locked --manifest-path studies/wasm-host/Cargo.toml --bin report
+cargo check --manifest-path studies/wasm-host/Cargo.toml --target x86_64-unknown-linux-gnu --all-targets
 cargo test -p app --test phase11_controllers
 cargo test -p app --test phase11_scene_stream
 cargo test -p app --test phase11_scene_stream --release -- --ignored --nocapture
@@ -80,9 +86,11 @@ descritas em cada teste. Números locais não são baseline de CI (R19).
 
 ## Limites declarados
 
-- O protótipo WASM é um modelo de fronteira (não um runtime WebAssembly real);
-  tamanho/latência de um `wasmtime`/`wasmi` não foram medidos porque o candidato
-  foi adiado sem caso real e sem dependência adicionada.
+- O protótipo WASM usa runtime real **wasmi 2.0.6** em crate dev-only isolado
+  (`studies/wasm-host`, lock próprio; não entra no workspace/binário da engine);
+  a execução local dos testes foi no Windows e o Linux foi verificado por
+  `cargo check --target x86_64-unknown-linux-gnu --all-targets` + etapa no CI
+  Ubuntu/Windows (não houve WSL/Docker local para executar o binário Linux).
 - O protótipo de Renderer alternativo cobre `Clear/Cam/Rect/RectB/Spr`; não
   renderiza `Text`/labels e não usa GPU real; serve para provar substituibilidade
   do contrato e divergência de hash/armazenamento.
@@ -93,6 +101,9 @@ descritas em cada teste. Números locais não são baseline de CI (R19).
   de VM/controlador Luau (rollback do Bomberman diverge), enquanto estado
   persistente em props é determinístico; isso é pré-requisito de qualquer fase
   de rede/rollback futuro.
+- A medição de streaming em cenas usa o `Project` real com `assets::Registry`
+  compartilhado (`Arc`/ponteiro de sprites estáveis, asset carregado uma vez);
+  a política de refs/escopo/overlay continua modelo de protótipo test-only.
 - Nenhuma promessa de GPU, WASM, networking, múltiplos controladores,
   streaming, editores adicionais, pincéis complexos/filtros/PSD em camadas
   aparece na documentação de release; README/ENGINE_VISION2 continuam a fonte

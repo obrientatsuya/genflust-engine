@@ -38,13 +38,23 @@ sessão, compartilha assets por refcount (asset já carregado não recarrega) e
 produz hash determinístico igual em duas execuções; snapshot restaura stack,
 cenas, filas e sessão.
 
-Medição real (`measure_core_scene_mount_for_incremental_transition`, release,
-Windows/Ryzen 5 5600GT, 2026-12-19): cena TOML com 1000 entidades
-(`template_len=89.521` bytes), `core::Scene::from_toml` + `mount` =
-**0,518 ms**; snapshot do mundo = **105.522 bytes**; assets compartilhados
-recarregados = **0** no modelo de refcount. Custo de carga incremental é baixo
-para 1000 entidades, mas o custo de contrato (referências/escopo/snapshot/
-editor/L0) é o que justifica adiar.
+Medição real (release, Windows/Ryzen 5 5600GT, 2026-12-19):
+- `measure_core_scene_mount_for_incremental_transition`: cena TOML com 1000
+  entidades (`template_len=89.521` bytes), `core::Scene::from_toml` + `mount` =
+  **0,510 ms**; snapshot do mundo = **105.522 bytes**.
+- `measure_real_shared_registry_transition`: projeto real com `assets.shared.png`
+  (64×64 = 4.096 px) carregado pelo `assets::Registry` do `Project`; cena A→B
+  com 1000 entidades cada no mesmo projeto, `Project::load_scene("b")` =
+  **6,215 ms**; `Arc<Mutex<Registry>>` e ponteiro de armazenamento de sprites
+  idênticos antes/depois (`arc_same=true`, `storage_ptr_same=true`,
+  `sprite_count=1`, `assets_loaded_once=true`, `shared_asset_pixels=4096`), sem
+  recarga/duplicação; snapshot pós-transição = **129.860 bytes** e
+  `deterministic=true` (frame_hash + state_hash iguais em duas execuções
+  build→5 frames→load_scene(b)→5 frames). O teste regular
+  `incremental_transition_reuses_real_shared_registry_and_stays_deterministic`
+  cobre o mesmo fluxo em debug.
+Custo de carga incremental é baixo para 1000 entidades, mas o custo de contrato
+(referências/escopo/snapshot/editor/L0) é o que justifica adiar.
 
 ## Decisão
 

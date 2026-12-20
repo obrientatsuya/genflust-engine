@@ -33,10 +33,18 @@ Regras verificáveis no protótipo `MultiWorld` (test-only):
   compartilhada = erro `E300` antes de qualquer load (não "último vence");
   escrever sem declarar = `E301`; leituras são livres;
 - estados privados por controlador são namespaced e não conflitam;
-- mensagens/eventos entregues na ordem dos controladores, com origem
-  identificada.
+- **mensagens entre controladores:** `send_message(from, to, name, payload)`
+  apenas enfileira (`pending`, limite 64 = `E304`; remetente desconhecido/nome
+  vazio = `E305`; entrega nunca síncrona/recursiva); no início do tick seguinte
+  as mensagens são entregues em ordem FIFO de emissão, com log
+  `deliver:from->to:name` e efeito no estado do destinatário; destino removido
+  antes da entrega gera diagnóstico `E312` (nunca descartado em silêncio); o
+  snapshot inclui a fila pendente.
 Testes: ordem determinística com 4 controladores; conflito rejeitado antes do
-load; escrita não autorizada diagnosticada com controlador e chave.
+load; escrita não autorizada diagnosticada com controlador e chave; mensagens
+bidirecionais ordenadas, não reentrantes, fila cheia `E304`, remetente/nome
+inválidos `E305`, destino removido `E312` e retomada determinística por
+snapshot.
 
 ## S03 — Lifecycle, snapshot, reload e migração (protótipo)
 
