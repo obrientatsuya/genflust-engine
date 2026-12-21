@@ -1,0 +1,11 @@
+name = "net_duel"
+scene = "scenes/main.toml"
+
+[input]
+left = ["left", "a"]
+right = ["right", "d"]
+fire = ["space", "z"]
+
+# Para rede local (feature net): adicione features = ["net"] e rode
+# `engine net --player 0 --players 2 --bind 127.0.0.1:40000 --peer 1=127.0.0.1:40001`
+# em cada processo (mesmo projeto/seed). O jogo em si é 100% Luau/TOML.

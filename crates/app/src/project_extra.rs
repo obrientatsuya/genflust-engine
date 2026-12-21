@@ -1,12 +1,30 @@
 //! Métodos de fase 4 do `Project` (hot reload, eval, identidade, plugins):
 //! separados para manter `project.rs` <=300 linhas (R1).
 
-use std::path::Path;
+use std::path::{Path, PathBuf};
 use std::rc::Rc;
 
 use api::{EngineError, Value};
 
 use super::Project;
+
+/// Caminho de arquivo do projeto: relativo, sem escapar da raiz (ENG-01-05-S02).
+/// Absolutos e `..` são rejeitados com diagnóstico.
+pub fn project_path(root: &Path, rel: &str) -> Result<PathBuf, EngineError> {
+    let p = Path::new(rel);
+    let escapes = p.is_absolute()
+        || p.components()
+            .any(|c| matches!(c, std::path::Component::ParentDir));
+    if escapes {
+        return Err(EngineError::new(
+            "E023",
+            format!("caminho fora do projeto: {rel}"),
+            "use caminhos relativos dentro da pasta do projeto (sem .. nem absoluto)",
+        )
+        .at("engine.toml", 0));
+    }
+    Ok(root.join(p))
+}
 
 impl Project {
     /// Hot reload seguro: recompila `main.luau` em VM nova preservando mundo,

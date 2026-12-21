@@ -234,3 +234,11 @@ voltam por buffer separado com versao/epoch.
 - **Rede/rollback (Bomberman seed 42):** snapshot 22.853 bytes (~1.339 KiB/s a 60 Hz); restore+4 ticks 3,886 ms vs tick 0,176 ms; janela 8 frames ~183 KB; rollback diverge com estado mutavel de controlador/VM (`rollback_hash_equal=false`), enquanto projeto com estado escalar via `ent.get/set` restaura deterministico.
 - **Cenas:** montar cena de 1000 entidades = 0,510 ms; snapshot 105.522 bytes; transicao com Registry real compartilhado (asset shared.png 4096 px, mesmo Arc/storage, sem recarga/dup) = 6,215 ms, snapshot 129.860 bytes, deterministico=true.
 - **WASM real (studies/wasm-host, wasmi 2.0.6, crate dev-only):** Windows x86_64, 5 execucoes release: host_binary_bytes=1.519.104 (1,45 MiB), valid_wasm_bytes=126, compile 6,98-7,44 us, instantiate 32,15-33,66 us, run_call 110,5-111,3 ns (com memoria + import env.log, fuel 12/chamada); 3/3 testes de sandbox; grafo normal 8 crates; engine+host 6,76 MB > teto 5 MB; Linux apenas compile-check/CI (sem execucao local).
+
+## Fase 12 ? netcode modular, snapshot completo e math Q32 (2026-12-20)
+- **Maquina/build:** AMD Ryzen 5 5600GT / Windows 11; rustc 1.99.1; testes debug e benchmark release offline.
+- **Rollback Bomberman (release, seed 42):** snapshot 23.128 bytes (~1.355,2 KiB/s a 60 Hz se replicado inteiro), rollback 4 ticks 2,304 ms vs tick 0,1921 ms, janela 8 frames ~185 KB, `rollback_hash_equal=true` (antes divergia por estado self de controlador).
+- **Testes:** `net` 3 unit + 8 integracao (perda/dup/reordenacao/retry/wrap, rollback/predicao, STUN/hole-punch/relay, DHT announce/resolve/revoke, sessao sync/resync/failover/snapshot corrompido); `phase12_state` 4/4; `phase12_net` com feature net 3/3 (2 processos UDP + CLI); `phase12_math` Q16 1/1 e Q32 2/2; math q32 1/1; `arch-check` 402 arquivos/15 traits/50 API/0 gerados.
+- **CLI manual:** 2 processos `engine net` 8 frames (Windows): ambos `frame_hash=e64d5c93f6cd3725`, `state_hash=b2f9a80f29d5f757`, `rollbacks=0`.
+- **Orcamento:** feature opcional `net`/`math-q32` fora do binario default; sem teto rigido de 5 MB para builds com plugins/v1.1+; default segue minimo e medido pelo `perf-budget`.
+- **Limites:** DHT/NAT/relay testados em loopback/local (STUN fake/bootstrap local); sem smoke WAN real, sem anticheat, CLI headless sem teclado/janela.

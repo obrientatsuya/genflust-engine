@@ -1,0 +1,464 @@
+use std::collections::BTreeMap;
+use std::net::{SocketAddr, UdpSocket};
+use std::time::{Duration, Instant};
+
+use net::dht::DhtNode;
+use net::dht_codec::DhtMessage;
+use net::nat::{NatConfig, NatRoute, RelayServer, answer_punch, punch_or_relay, send_via_relay};
+use net::rollback::{PlayerFrame, RollbackError, RollbackSession, RollbackState};
+use net::session::{SessionConfig, SessionCore, validate_handshake};
+use net::stun::{StunError, build_binding_response, parse_binding_response, stun_discover};
+use net::wire::{Handshake, MAX_PAYLOAD, NetMessage, PROTOCOL_VERSION};
+
+#[derive(Debug, Clone, PartialEq, Eq)]
+struct DummySim {
+    held: BTreeMap<u8, Vec<String>>,
+    score: u64,
+    ticks: u64,
+}
+
+impl DummySim {
+    fn new(seed: u64) -> Self {
+        Self {
+            held: BTreeMap::new(),
+            score: seed,
+            ticks: 0,
+        }
+    }
+}
+
+impl RollbackState for DummySim {
+    type Input = PlayerFrame;
+
+    fn snapshot(&self) -> Vec<u8> {
+        let mut out = format!("{};{};", self.score, self.ticks);
+        for (player, keys) in &self.held {
+            out.push_str(&format!("{player}={};", keys.join(",")));
+        }
+        out.into_bytes()
+    }
+
+    fn restore(bytes: &[u8]) -> Result<Self, String> {
+        let text = std::str::from_utf8(bytes).map_err(|_| "utf8".to_string())?;
+        let mut parts = text.split(';');
+        let score = parts.next().ok_or("score")?.parse().map_err(|_| "score")?;
+        let ticks = parts.next().ok_or("ticks")?.parse().map_err(|_| "ticks")?;
+        let mut held = BTreeMap::new();
+        for part in parts {
+            if part.is_empty() {
+                continue;
+            }
+            let (p, keys) = part.split_once('=').ok_or("held")?;
+            let player = p.parse().map_err(|_| "player")?;
+            let list = if keys.is_empty() {
+                Vec::new()
+            } else {
+                keys.split(',').map(str::to_string).collect()
+            };
+            held.insert(player, list);
+        }
+        Ok(Self { held, score, ticks })
+    }
+
+    fn step(&mut self, inputs: &[(u8, PlayerFrame)]) -> Result<(), String> {
+        for (player, frame) in inputs {
+            self.held.insert(*player, frame.held.clone());
+            self.score = self
+                .score
+                .wrapping_mul(31)
+                .wrapping_add(frame.held.len() as u64 + u64::from(*player));
+        }
+        self.ticks += 1;
+        Ok(())
+    }
+
+    fn checksum(&self) -> u64 {
+        let mut hash = 0xcbf2_9ce4_8422_2325u64;
+        for b in self.snapshot() {
+            hash ^= u64::from(b);
+            hash = hash.wrapping_mul(0x100_0000_01b3);
+        }
+        hash
+    }
+
+    fn predict(previous: Option<&PlayerFrame>) -> PlayerFrame {
+        PlayerFrame::predict(previous)
+    }
+}
+
+fn frame(keys: &[&str]) -> PlayerFrame {
+    PlayerFrame {
+        held: keys.iter().map(|s| s.to_string()).collect(),
+        pressed: Vec::new(),
+        released: Vec::new(),
+    }
+}
+
+#[test]
+fn rollback_corrects_late_misprediction_and_respects_window() {
+    let mut session = RollbackSession::new(DummySim::new(0), 2, 4);
+    session.advance(vec![(0, frame(&["a"]))]).unwrap();
+    let before = session.checksum();
+    session.advance(vec![(0, frame(&["a", "b"]))]).unwrap();
+    assert_ne!(session.checksum(), before);
+    // Input real do player 1 no tick 0 (antes previsto vazio) chega atrasado.
+    session.receive_remote_input(1, 0, frame(&["x"]));
+    assert_eq!(session.process_rollbacks().unwrap(), 2);
+    assert_eq!(session.rollback_count, 1);
+    let corrected = session.checksum();
+    // Mesmo histórico aplicado desde o início tem o mesmo checksum final.
+    let mut reference = DummySim::new(0);
+    session.resync_from(2, &reference.snapshot()).unwrap();
+    let _ = &mut reference;
+    let mut fresh = RollbackSession::new(DummySim::new(0), 2, 4);
+    fresh
+        .advance(vec![(0, frame(&["a"])), (1, frame(&["x"]))])
+        .unwrap();
+    fresh.advance(vec![(0, frame(&["a", "b"]))]).unwrap();
+    assert_eq!(fresh.checksum(), corrected);
+
+    // Janela estourada vira erro explícito de horizonte.
+    for _ in 0..8 {
+        session.advance(vec![(0, frame(&["a"]))]).unwrap();
+    }
+    session.receive_remote_input(1, 0, frame(&["z"]));
+    assert!(matches!(
+        session.process_rollbacks(),
+        Err(RollbackError::Horizon { .. })
+    ));
+}
+
+#[test]
+fn stun_roundtrip_and_malformed_rejection() {
+    let txid = [7u8; 12];
+    let mapped: SocketAddr = "203.0.113.9:45678".parse().unwrap();
+    let response = build_binding_response(&txid, mapped);
+    assert_eq!(parse_binding_response(&response, &txid).unwrap(), mapped);
+    assert_eq!(
+        parse_binding_response(&[0u8; 4], &txid),
+        Err(StunError::Malformed)
+    );
+    assert_eq!(
+        parse_binding_response(&response, &[8u8; 12]),
+        Err(StunError::WrongTransaction)
+    );
+
+    let server = UdpSocket::bind("127.0.0.1:0").unwrap();
+    let server_addr = server.local_addr().unwrap();
+    let reply = response.clone();
+    let handle = std::thread::spawn(move || {
+        let mut buf = [0u8; 64];
+        let (_, from) = server.recv_from(&mut buf).unwrap();
+        server.send_to(&reply, from).unwrap();
+    });
+    let client = UdpSocket::bind("127.0.0.1:0").unwrap();
+    client.set_nonblocking(true).unwrap();
+    let got = stun_discover(&client, server_addr, txid, Duration::from_secs(1)).unwrap();
+    handle.join().unwrap();
+    assert_eq!(got, mapped);
+}
+
+#[test]
+fn hole_punch_and_relay_fallback_work() {
+    let a = UdpSocket::bind("127.0.0.1:0").unwrap();
+    let b = UdpSocket::bind("127.0.0.1:0").unwrap();
+    a.set_nonblocking(true).unwrap();
+    b.set_nonblocking(true).unwrap();
+    let b_addr = b.local_addr().unwrap();
+    let stop = std::sync::Arc::new(std::sync::atomic::AtomicBool::new(false));
+    let stop_b = stop.clone();
+    let responder = std::thread::spawn(move || {
+        let mut buf = [0u8; 64];
+        while !stop_b.load(std::sync::atomic::Ordering::Relaxed) {
+            if let Ok((len, from)) = b.recv_from(&mut buf) {
+                let _ = answer_punch(&b, from, &buf[..len]);
+            }
+        }
+    });
+    let config = NatConfig {
+        stun_servers: vec![],
+        relay: None,
+        punch_attempts: 2,
+        probe_timeout: Duration::from_millis(200),
+    };
+    let route = punch_or_relay(&a, &[b_addr], 0xA1B2C3D4, &config).unwrap();
+    assert_eq!(route, NatRoute::Direct(b_addr));
+    stop.store(true, std::sync::atomic::Ordering::Relaxed);
+    responder.join().unwrap();
+
+    // Sem rota direta e sem relay = erro explícito (nunca fallback silencioso).
+    let lonely = UdpSocket::bind("127.0.0.1:0").unwrap();
+    lonely.set_nonblocking(true).unwrap();
+    let blocked = NatConfig {
+        relay: None,
+        punch_attempts: 1,
+        probe_timeout: Duration::from_millis(5),
+        ..NatConfig::default()
+    };
+    assert!(punch_or_relay(&lonely, &[], 1, &blocked).is_err());
+
+    // Relay fallback: registra tokens e encaminha payload.
+    let mut relay = RelayServer::bind("127.0.0.1:0".parse().unwrap()).unwrap();
+    let relay_addr = relay.local_addr().unwrap();
+    let c1 = UdpSocket::bind("127.0.0.1:0").unwrap();
+    let c2 = UdpSocket::bind("127.0.0.1:0").unwrap();
+    c1.send_to(b"GNREG!!\x01\x00\x00\x00", relay_addr).unwrap();
+    c2.send_to(b"GNREG!!\x02\x00\x00\x00", relay_addr).unwrap();
+    for _ in 0..10 {
+        relay.poll_once().unwrap();
+    }
+    assert!(relay.route(1).is_some() && relay.route(2).is_some());
+    send_via_relay(&c2, relay_addr, 1, b"ping").unwrap();
+    let deadline = Instant::now() + Duration::from_secs(1);
+    loop {
+        relay.poll_once().unwrap();
+        let mut buf = [0u8; 64];
+        if let Ok((len, _)) = c1.recv_from(&mut buf) {
+            assert_eq!(&buf[..len], b"ping");
+            break;
+        }
+        assert!(Instant::now() < deadline, "relay não encaminhou");
+        std::thread::yield_now();
+    }
+    let cfg = NatConfig {
+        relay: Some(relay_addr),
+        punch_attempts: 1,
+        probe_timeout: Duration::from_millis(5),
+        ..NatConfig::default()
+    };
+    assert_eq!(
+        punch_or_relay(&lonely, &[], 7, &cfg).unwrap(),
+        NatRoute::Relay(relay_addr)
+    );
+}
+
+#[test]
+fn dht_announce_resolve_revoke_and_malformed() {
+    let room = [0x5a; 32];
+    let b = DhtNode::bind("127.0.0.1:0".parse().unwrap(), 2, vec![]).unwrap();
+    let b_addr = b.local_addr().unwrap();
+    let stop = std::sync::Arc::new(std::sync::atomic::AtomicBool::new(false));
+    let stop_b = stop.clone();
+    let server = std::thread::spawn(move || {
+        let mut b = b;
+        while !stop_b.load(std::sync::atomic::Ordering::Relaxed) {
+            let _ = b.poll_once();
+            std::thread::sleep(Duration::from_millis(1));
+        }
+    });
+    let a_addr: SocketAddr = "127.0.0.1:41001".parse().unwrap();
+    let mut a = DhtNode::bind("127.0.0.1:0".parse().unwrap(), 1, vec![b_addr]).unwrap();
+    a.announce(room, a_addr, 0, Duration::from_secs(5)).unwrap();
+    assert!(matches!(
+        DhtNode::bind("127.0.0.1:0".parse().unwrap(), 9, vec![])
+            .unwrap()
+            .announce(room, a_addr, 0, Duration::from_secs(1)),
+        Err(net::DhtError::Offline)
+    ));
+    std::thread::sleep(Duration::from_millis(20));
+    let mut c = DhtNode::bind("127.0.0.1:0".parse().unwrap(), 3, vec![b_addr]).unwrap();
+    assert_eq!(
+        c.resolve(room, Duration::from_millis(500)).unwrap(),
+        Some(a_addr)
+    );
+    // Malformado não derruba nem vira registro.
+    assert!(
+        c.handle_datagram(&[0, 1, 2], "127.0.0.1:1".parse().unwrap())
+            .is_err()
+    );
+    // Revoke chega ao bootstrap; um nó novo não resolve mais.
+    a.revoke(room).unwrap();
+    std::thread::sleep(Duration::from_millis(20));
+    let mut d = DhtNode::bind("127.0.0.1:0".parse().unwrap(), 4, vec![b_addr]).unwrap();
+    assert_eq!(d.resolve(room, Duration::from_millis(120)).unwrap(), None);
+    stop.store(true, std::sync::atomic::Ordering::Relaxed);
+    server.join().unwrap();
+    // Codec: roundtrip e truncamento.
+    let msg = DhtMessage::Ping { id: 7 };
+    let bytes = msg.encode();
+    assert_eq!(DhtMessage::decode(&bytes).unwrap(), msg);
+    for cut in 0..bytes.len() {
+        assert!(DhtMessage::decode(&bytes[..cut]).is_err());
+    }
+}
+
+fn run_sync_pair(rounds: u64) -> (u64, Vec<SessionCore<DummySim>>) {
+    let mut a = SessionCore::new(SessionConfig::new([9; 32], 0, 2, 42), DummySim::new(0)).unwrap();
+    let mut b = SessionCore::new(SessionConfig::new([9; 32], 1, 2, 42), DummySim::new(0)).unwrap();
+    for round in 0..rounds {
+        let fa = if round % 2 == 0 {
+            frame(&["right"])
+        } else {
+            frame(&["right", "fire"])
+        };
+        let fb = frame(&["left"]);
+        a.tick(vec![(0, fa)]).unwrap();
+        b.tick(vec![(1, fb)]).unwrap();
+        let mut msgs = Vec::new();
+        for (from, s) in [(0u8, &mut a), (1u8, &mut b)] {
+            for (to, m) in s.drain_outbox() {
+                msgs.push((from, to, m));
+            }
+        }
+        // Reordena/atrasa um round ocasionalmente para exercitar rollback.
+        if round % 3 == 0 {
+            msgs.reverse();
+        }
+        for (from, to, m) in msgs {
+            let target = if to == 0 { &mut a } else { &mut b };
+            let _ = target.handle(from, m).or_else(|e| match e {
+                net::SessionError::Snapshot(_) => Ok(()),
+                other => Err(other),
+            });
+        }
+    }
+    let checksum = a.rollback().checksum();
+    assert_eq!(checksum, b.rollback().checksum());
+    assert_eq!(a.sim().held, b.sim().held);
+    (checksum, vec![a, b])
+}
+
+#[test]
+fn session_sync_replay_is_deterministic_and_handshake_rejects_mismatch() {
+    let (c1, _) = run_sync_pair(8);
+    let (c2, _) = run_sync_pair(8);
+    assert_eq!(c1, c2);
+    let local = SessionConfig::new([1; 32], 0, 2, 7).handshake();
+    let mut remote = local.clone();
+    remote.player = 1;
+    assert!(validate_handshake(&local, &remote).is_ok());
+    remote.version = PROTOCOL_VERSION + 1;
+    assert!(validate_handshake(&local, &remote).is_err());
+    remote.version = PROTOCOL_VERSION;
+    remote.math_backend = 2;
+    assert!(validate_handshake(&local, &remote).is_err());
+    remote.math_backend = local.math_backend;
+    remote.room_id = [2; 32];
+    assert!(validate_handshake(&local, &remote).is_err());
+}
+
+#[test]
+fn session_resync_and_corrupt_snapshot_rejection() {
+    let cfg = |id| {
+        let mut c = SessionConfig::new([4; 32], id, 2, 9);
+        c.rollback_window = 2;
+        c.checksum_interval = 1;
+        c.heartbeat_interval = 1;
+        c.timeout_ticks = 20;
+        c
+    };
+    let mut coord = SessionCore::new(cfg(0), DummySim::new(10)).unwrap();
+    let mut peer = SessionCore::new(cfg(1), DummySim::new(999)).unwrap();
+    for _ in 0..6u64 {
+        coord.tick(vec![(0, frame(&["a"]))]).unwrap();
+        peer.tick(vec![(1, frame(&["b"]))]).unwrap();
+        while {
+            let mut any = false;
+            let mut msgs = Vec::new();
+            for (from, s) in [(0u8, &mut coord), (1u8, &mut peer)] {
+                for (to, m) in s.drain_outbox() {
+                    any = true;
+                    msgs.push((from, to, m));
+                }
+            }
+            for (from, to, m) in msgs {
+                let target = if to == 0 { &mut coord } else { &mut peer };
+                let _ = target.handle(from, m);
+            }
+            any
+        } {}
+        if peer.resync_count > 0 {
+            break;
+        }
+    }
+    assert!(
+        peer.resync_count > 0,
+        "resync não ocorreu: {}",
+        peer.resync_count
+    );
+    assert_eq!(coord.rollback().checksum(), peer.rollback().checksum());
+    // Snapshot corrompido não aplica parcialmente.
+    let before = peer.rollback().checksum();
+    let bad = NetMessage::SnapshotChunk {
+        snapshot_id: 99,
+        seq: 0,
+        total: 1,
+        tick: 0,
+        expected_hash: 0xdeadbeef,
+        bytes: b"corrompido".to_vec(),
+    };
+    assert!(peer.handle(0, bad).is_err());
+    assert_eq!(peer.rollback().checksum(), before);
+}
+
+#[test]
+fn session_failover_takeover_and_resync() {
+    let cfg = |id| {
+        let mut c = SessionConfig::new([6; 32], id, 3, 11);
+        c.checksum_interval = 2;
+        c.heartbeat_interval = 1;
+        c.timeout_ticks = 5;
+        c
+    };
+    let mut s: Vec<SessionCore<DummySim>> = (0..3)
+        .map(|id| SessionCore::new(cfg(id), DummySim::new(0)).unwrap())
+        .collect();
+    let route = |sessions: &mut Vec<SessionCore<DummySim>>, active: &[usize]| {
+        let mut msgs = Vec::new();
+        for (from, sess) in sessions.iter_mut().enumerate() {
+            for (to, m) in sess.drain_outbox() {
+                msgs.push((from, to, m));
+            }
+        }
+        for (from, to, m) in msgs {
+            let idx = to as usize;
+            if idx < sessions.len() && active.contains(&idx) {
+                let _ = sessions[idx].handle(from as u8, m);
+            }
+        }
+    };
+    for _ in 0..4 {
+        for (idx, sess) in s.iter_mut().enumerate() {
+            sess.tick(vec![(idx as u8, frame(&["x"]))]).unwrap();
+        }
+        route(&mut s, &[0, 1, 2]);
+    }
+    assert_eq!(s[0].coordinator(), 0);
+    assert_eq!(s[0].shadow(), 1);
+    // Coordenador 0 cai; 1 (shadow) e 2 continuam.
+    for _ in 0..8 {
+        s[1].tick(vec![(1, frame(&["x"]))]).unwrap();
+        s[2].tick(vec![(2, frame(&["x"]))]).unwrap();
+        route(&mut s, &[1, 2]);
+    }
+    assert_eq!(s[1].coordinator(), 1);
+    assert_eq!(s[2].coordinator(), 1);
+    assert!(s[1].failover_count >= 1 && s[2].failover_count >= 1);
+    assert_eq!(s[1].token(), s[2].token());
+}
+
+#[test]
+fn protocol_limits_and_math_backend() {
+    let huge = vec![0u8; MAX_PAYLOAD];
+    let msg = NetMessage::Input {
+        tick: 0,
+        player: 0,
+        data: huge,
+    };
+    let bytes = msg.encode();
+    assert!(bytes.len() > MAX_PAYLOAD);
+    assert!(NetMessage::decode(&bytes).is_err());
+    let h = Handshake {
+        version: PROTOCOL_VERSION,
+        room_id: [0; 32],
+        player: 0,
+        seed: 0,
+        players: 2,
+        code_hash: 0,
+        assets_hash: 0,
+        math_backend: 1,
+    };
+    assert_eq!(h.math_backend, 1);
+    let encoded = frame(&["a"]).encode();
+    assert_eq!(PlayerFrame::decode(&encoded).unwrap(), frame(&["a"]));
+}

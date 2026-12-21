@@ -1,0 +1,97 @@
+//! Helpers binários do DHT (endereço IP/porta e Reader bounds-checked).
+
+use std::net::{IpAddr, Ipv4Addr, Ipv6Addr, SocketAddr};
+
+pub(crate) fn put_addr(out: &mut Vec<u8>, addr: SocketAddr) {
+    match addr.ip() {
+        IpAddr::V4(ip) => {
+            out.push(4);
+            out.extend_from_slice(&ip.octets());
+        }
+        IpAddr::V6(ip) => {
+            out.push(6);
+            out.extend_from_slice(&ip.octets());
+        }
+    }
+    out.extend_from_slice(&addr.port().to_be_bytes());
+}
+
+pub(crate) fn take_addr(r: &mut Reader<'_>) -> Result<SocketAddr, &'static str> {
+    let kind = r.u8()?;
+    let ip = match kind {
+        4 => {
+            let mut b = [0u8; 4];
+            b.copy_from_slice(r.take(4)?);
+            IpAddr::V4(Ipv4Addr::from(b))
+        }
+        6 => {
+            let mut b = [0u8; 16];
+            b.copy_from_slice(r.take(16)?);
+            IpAddr::V6(Ipv6Addr::from(b))
+        }
+        _ => return Err("ip kind"),
+    };
+    let port = u16::from_be_bytes([r.u8()?, r.u8()?]);
+    Ok(SocketAddr::new(ip, port))
+}
+
+pub(crate) struct Reader<'a> {
+    pub(crate) bytes: &'a [u8],
+    pub(crate) pos: usize,
+}
+
+impl Reader<'_> {
+    pub(crate) fn take(&mut self, n: usize) -> Result<&[u8], &'static str> {
+        let end = self.pos.checked_add(n).ok_or("size")?;
+        if end > self.bytes.len() {
+            return Err("truncated");
+        }
+        let out = &self.bytes[self.pos..end];
+        self.pos = end;
+        Ok(out)
+    }
+    pub(crate) fn u8(&mut self) -> Result<u8, &'static str> {
+        Ok(self.take(1)?[0])
+    }
+    pub(crate) fn u64(&mut self) -> Result<u64, &'static str> {
+        let mut b = [0u8; 8];
+        b.copy_from_slice(self.take(8)?);
+        Ok(u64::from_le_bytes(b))
+    }
+    pub(crate) fn room(&mut self) -> Result<[u8; 32], &'static str> {
+        let mut room = [0u8; 32];
+        room.copy_from_slice(self.take(32)?);
+        Ok(room)
+    }
+    pub(crate) fn record(&mut self) -> Result<crate::dht_codec::RoomRecord, &'static str> {
+        Ok(crate::dht_codec::RoomRecord {
+            addr: take_addr(self)?,
+            player: self.u8()?,
+            ttl_ms: {
+                let t = self.take(4)?;
+                u32::from_le_bytes([t[0], t[1], t[2], t[3]])
+            },
+        })
+    }
+}
+
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum DhtError {
+    Io(String),
+    Offline,
+    Malformed(String),
+}
+
+impl std::fmt::Display for DhtError {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        write!(f, "{self:?}")
+    }
+}
+
+impl std::error::Error for DhtError {}
+
+impl From<std::io::Error> for DhtError {
+    fn from(value: std::io::Error) -> Self {
+        Self::Io(value.to_string())
+    }
+}

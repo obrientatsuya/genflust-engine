@@ -1,0 +1,12 @@
+[package]
+name = "net"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+
+[dependencies]
+
+[features]
+default = []
+# Sincroniza o backend de matemática declarado no handshake com `math/q32`.
+q32 = []

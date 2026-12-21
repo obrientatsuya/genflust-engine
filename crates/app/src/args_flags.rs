@@ -6,6 +6,9 @@ use std::process::ExitCode;
 
 use core::DEFAULT_SEED;
 
+#[path = "args_net.rs"]
+mod net_args;
+
 pub(crate) fn usage() {
     eprintln!(
         "engine <run|state|log|replay|filmstrip|ascii|profile|bench|diff|check|screenshot|test|cycle|new|snapshot|api|eval|dev|rewind|playtest|why|plugin|map|status|resume|docs|examples|search|telemetry|mcp|live|assets|art|scaffold|edit|record|build|board> [flags] [args]"
@@ -18,20 +21,7 @@ pub(crate) fn usage_error(msg: &str) -> ExitCode {
     ExitCode::from(2)
 }
 
-fn parse_frame_list(value: &str) -> Result<Vec<u64>, String> {
-    let mut frames = Vec::new();
-    for part in value.split(',') {
-        let frame = part
-            .trim()
-            .parse::<u64>()
-            .map_err(|_| format!("invalid frame: {part}"))?;
-        frames.push(frame);
-    }
-    if frames.is_empty() {
-        return Err("empty frame list".to_string());
-    }
-    Ok(frames)
-}
+use net_args::parse_frame_list;
 
 pub(crate) struct Raw {
     pub(crate) format: String,
@@ -72,6 +62,10 @@ pub(crate) struct Raw {
     pub(crate) resolution: Option<String>,
     pub(crate) target: Option<String>,
     pub(crate) profile: Option<String>,
+    pub(crate) net_player: u8,
+    pub(crate) net_players: u8,
+    pub(crate) net_bind: Option<String>,
+    pub(crate) net_peers: Vec<String>,
     pub(crate) positionals: Vec<String>,
 }
 
@@ -116,6 +110,10 @@ impl Raw {
             resolution: None,
             target: None,
             profile: None,
+            net_player: 0,
+            net_players: 2,
+            net_bind: None,
+            net_peers: Vec::new(),
             positionals: Vec::new(),
         }
     }
@@ -141,7 +139,9 @@ pub(crate) fn parse_flag(
         | "diff" | "check" | "screenshot" | "test" | "cycle" | "new" | "snapshot" | "api"
         | "eval" | "dev" | "rewind" | "playtest" | "why" | "plugin" | "map" | "status"
         | "resume" | "docs" | "examples" | "search" | "telemetry" | "mcp" | "live" | "assets"
-        | "art" | "scaffold" | "edit" | "record" | "build" | "board" => *command = Some(arg),
+        | "art" | "scaffold" | "edit" | "record" | "build" | "board" | "net" => {
+            *command = Some(arg)
+        }
         "--window" => raw.window = true,
         "--calm" => raw.calm = true,
         "--sound" => raw.sound = true,
@@ -222,6 +222,9 @@ pub(crate) fn parse_flag(
                 "api" | "d.luau" | "editor" | "docs" => Some(v),
                 other => return Err(usage_error(&format!("invalid --emit: {other}"))),
             };
+        }
+        other @ ("--player" | "--players" | "--bind" | "--peer") => {
+            net_args::parse(raw, other, args)?;
         }
         "--seed" => {
             let v = next_value(args, "--seed", "a value")?;

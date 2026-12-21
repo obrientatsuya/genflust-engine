@@ -17,23 +17,22 @@ use cli::EngineConfig;
 
 use crate::project::project_path;
 
-/// Capacidades opcionais compiladas neste binário (features Cargo).
-#[cfg(feature = "desktop")]
+/// Capacidades opcionais compiladas neste bin?rio (features Cargo).
 pub(crate) fn available_features() -> Vec<&'static str> {
-    vec![
-        "window",
-        "mcp",
-        "live",
-        "juice",
-        "audio",
-        "tilemap",
-        "animation",
-    ]
-}
-
-#[cfg(not(feature = "desktop"))]
-pub(crate) fn available_features() -> Vec<&'static str> {
-    vec!["mcp", "live", "juice", "audio", "tilemap", "animation"]
+    let mut v = vec!["mcp", "live", "juice", "audio", "tilemap", "animation"];
+    if cfg!(feature = "desktop") {
+        v.push("window");
+    }
+    if cfg!(feature = "editor") {
+        v.push("editor");
+    }
+    if cfg!(feature = "net") {
+        v.push("net");
+    }
+    if cfg!(feature = "math-q32") {
+        v.push("math-q32");
+    }
+    v
 }
 
 /// Carrega a cena (se houver) ANTES do primeiro tick; sem cena = implícita.

@@ -9,10 +9,16 @@ use api::EngineError;
 
 #[path = "plugins_manifest.rs"]
 mod manifest;
+#[path = "plugins_native.rs"]
+mod native;
 #[path = "plugins_pak.rs"]
 mod pak_impl;
 
 pub use manifest::{PluginManifest, scan_manifests, validate_manifest};
+pub use native::{
+    find_desc as find_native, statuses as native_statuses, validate_native,
+    write_feature as write_native_feature,
+};
 
 #[derive(Debug, Clone)]
 pub struct PluginStatus {

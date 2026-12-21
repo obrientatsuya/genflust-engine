@@ -120,6 +120,7 @@ dependencies = [
  "juice",
  "live",
  "mcp",
+ "net",
  "pak",
  "physics",
  "png 0.18.1",
@@ -2975,6 +2976,7 @@ version = "0.1.0"
 dependencies = [
  "api",
  "contract-suite",
+ "serde",
 ]
 
 [[package]]
@@ -3688,6 +3690,10 @@ checksum = "ee6cda3051665f1fb8d9e08fc35c96d5a244fb1be711a03b71118828afc9a873"
 dependencies = [
  "jni-sys 0.3.1",
 ]
+
+[[package]]
+name = "net"
+version = "0.1.0"
 
 [[package]]
 name = "new_debug_unreachable"

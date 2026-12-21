@@ -52,6 +52,11 @@ mod mcp_tools;
 mod mcp_tools_extra;
 mod mcp_tools_util;
 mod mcp_workflow;
+#[cfg(feature = "net")]
+mod net_adapter;
+mod net_cli;
+#[cfg(feature = "net")]
+mod net_runtime;
 mod newcmd;
 mod observe;
 mod overlay;
@@ -90,6 +95,10 @@ mod why_view;
 pub use check::collect_check;
 pub use commands::execute;
 pub use live_scrub::{MAX_SCRUB_CHECKPOINTS, ScrubReport, Scrubber};
+#[cfg(feature = "net")]
+pub use net_adapter::ProjectSim;
+#[cfg(feature = "net")]
+pub use net_runtime::NetRuntime;
 pub use playtest::{PlaytestResult, Symptom, execute as playtest_execute};
 pub use project::Project;
 pub use record::{RecordFormat, RecordOptions, RecordedClip, run_options};

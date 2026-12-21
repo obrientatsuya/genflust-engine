@@ -16,7 +16,7 @@ o resultado nesta página; não alterar contratos durante a revisão sem issue.
 3. **Tamanho/arquitetura:** `cargo xtask arch-check` (arquivos <=300 linhas,
    traits <=5 métodos, R4 sem ciclos, membros do workspace no mapa de deps).
 4. **Performance:** `cargo xtask perf-budget --machine <nome>` (piso 95% do fps,
-   boot <=100ms, binário <=5MB, RSS idle <=30MB); revisar perfis declarados e
+   boot <=100ms, binario <=5MB como meta do build base/default, RSS idle <=30MB; builds com plugins/net/math-q32 e >= v1.1 sem teto rigido de 5 MB (ADR 0017)); revisar perfis declarados e
    decisões de PGO/SIMD em `docs/medicoes.md`/`docs/fase10.md`.
 5. **Dependências/licenças:** revisar `Cargo.lock`, novas crates (licença e
    manutenção), ferramentas vendorizadas (`tools/luau-analyze/VERSION` e
