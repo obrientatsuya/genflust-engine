@@ -73,4 +73,97 @@ impl DhtNode {
     pub fn rejected_packets(&self) -> u64 {
         self.rejected
     }
+
+    /// Anuncia sala com credenciais ICE assinadas no registro.
+    pub fn announce_with_ice(
+        &mut self,
+        room: [u8; 32],
+        addr: SocketAddr,
+        player: u8,
+        ttl: Duration,
+        ice_ufrag: &str,
+        ice_pwd: &str,
+    ) -> Result<(), DhtError> {
+        if self.known.is_empty() && self.bootstrap.is_empty() {
+            return Err(DhtError::Offline);
+        }
+        let ttl_ms = (ttl.as_millis().min(u128::from(MAX_ROOM_TTL_MS))) as u32;
+        if ttl_ms == 0 {
+            return Err(DhtError::Malformed("ttl zero".into()));
+        }
+        let record = crate::dht_codec::sign_record_with_ice(
+            self.signing_seed,
+            room,
+            addr,
+            player,
+            ttl_ms,
+            ice_ufrag,
+            ice_pwd,
+        );
+        self.store_local(room, record.clone(), self.node_id);
+        let msg = DhtMessage::Store {
+            id: self.node_id,
+            room,
+            record,
+        };
+        self.send_to_peers(&msg);
+        Ok(())
+    }
+
+    /// Resolve a sala e devolve o registro assinado (com credenciais ICE).
+    pub fn resolve_record(
+        &mut self,
+        room: [u8; 32],
+        timeout: Duration,
+    ) -> Result<Option<RoomRecord>, DhtError> {
+        self.expire(Instant::now());
+        if let Some(record) = self.records.get(&room) {
+            return Ok(Some(record.record.clone()));
+        }
+        if self.known.is_empty() && self.bootstrap.is_empty() {
+            return Err(DhtError::Offline);
+        }
+        let deadline = Instant::now() + timeout;
+        let mut queried = BTreeSet::new();
+        let find_value = DhtMessage::FindValue {
+            id: self.node_id,
+            room,
+        };
+        let find_node = DhtMessage::FindNode {
+            id: self.node_id,
+            target: self.node_id,
+        };
+        loop {
+            let targets: Vec<SocketAddr> = self
+                .known
+                .values()
+                .chain(self.bootstrap.iter())
+                .copied()
+                .filter(|addr| !queried.contains(addr))
+                .collect();
+            for addr in targets {
+                queried.insert(addr);
+                let _ = self.send(&find_value, addr);
+                if queried.len() <= K_BUCKET {
+                    let _ = self.send(&find_node, addr);
+                }
+            }
+            self.poll_once()?;
+            if let Some(record) = self.records.get(&room) {
+                return Ok(Some(record.record.clone()));
+            }
+            if Instant::now() >= deadline {
+                return Ok(None);
+            }
+            std::thread::yield_now();
+        }
+    }
+
+    pub fn resolve(
+        &mut self,
+        room: [u8; 32],
+        timeout: Duration,
+    ) -> Result<Option<SocketAddr>, DhtError> {
+        Ok(self.resolve_record(room, timeout)?.map(|r| r.addr))
+    }
 }

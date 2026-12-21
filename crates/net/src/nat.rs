@@ -18,6 +18,8 @@ pub enum NatError {
     NoRoute,
     Stun(StunError),
     Io(String),
+    Credentials,
+    Protocol(String),
 }
 
 impl std::fmt::Display for NatError {

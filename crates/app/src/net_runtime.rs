@@ -18,7 +18,7 @@ pub struct NetRuntime {
     by_addr: BTreeMap<SocketAddr, u8>,
     hello_peers: BTreeSet<u8>,
     dht: Option<DhtNode>,
-    dht_announce: Option<([u8; 32], SocketAddr, u8, Duration)>,
+    dht_announce: Option<([u8; 32], SocketAddr, u8, Duration, String, String)>,
     dht_ticks: u64,
 }
 
@@ -73,7 +73,7 @@ impl NetRuntime {
         transport: UdpTransport,
         peers: BTreeMap<u8, SocketAddr>,
         dht: Option<DhtNode>,
-        dht_announce: Option<([u8; 32], SocketAddr, u8, Duration)>,
+        dht_announce: Option<([u8; 32], SocketAddr, u8, Duration, String, String)>,
     ) -> Self {
         let mut by_addr = BTreeMap::new();
         for (id, addr) in &peers {
@@ -154,12 +154,13 @@ impl NetRuntime {
         }
         self.dht_ticks += 1;
         if self.dht_ticks.is_multiple_of(600)
-            && let Some((room, addr, player, ttl)) = self.dht_announce
+            && let Some((room, addr, player, ttl, ufrag, pwd)) = self.dht_announce.clone()
             && let Some(dht) = self.dht.as_mut()
         {
-            dht.announce(room, addr, player, ttl).map_err(|e| {
-                cfg_err("E190", e, "confira o bootstrap DHT para refresh do an?ncio")
-            })?;
+            dht.announce_with_ice(room, addr, player, ttl, &ufrag, &pwd)
+                .map_err(|e| {
+                    cfg_err("E190", e, "confira o bootstrap DHT para refresh do an?ncio")
+                })?;
         }
         let local_id = self.session.config().local_id;
         let frame = self.session.sim_mut().take_local_frame(local_id);

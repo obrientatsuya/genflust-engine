@@ -7,8 +7,8 @@ use std::time::{Duration, Instant};
 
 use api::EngineError;
 use net::{
-    CandidateKind, DhtNode, IceAgent, NatConfig, NatRoute, SessionConfig, SessionCore,
-    UdpTransport, relay_peer_addr,
+    CandidateKind, DhtNode, IceAgent, IceCredentials, IceRole, NatConfig, NatRoute, SessionConfig,
+    SessionCore, UdpTransport, relay_peer_addr,
 };
 
 use crate::net_adapter::ProjectSim;
@@ -64,6 +64,17 @@ fn fnv_bytes(chunks: &[&[u8]]) -> [u8; 32] {
 /// Deriva a chave de slot DHT de um jogador (evita colisão entre players).
 fn slot_room(room: &[u8; 32], player: u8) -> [u8; 32] {
     fnv_bytes(&[b"genflust-slot-v1", room, &[player]])
+}
+
+fn fnv_u64(chunks: &[&[u8]]) -> u64 {
+    let mut state = 0xcbf2_9ce4_8422_2325u64;
+    for chunk in chunks {
+        for b in *chunk {
+            state ^= u64::from(*b);
+            state = state.wrapping_mul(0x100_0000_01b3);
+        }
+    }
+    state
 }
 
 fn node_id_for(room: &[u8; 32], player: u8) -> u64 {
@@ -129,10 +140,16 @@ pub fn bind_p2p(
         }
     };
 
-    // 2. DHT: anuncia nosso slot e resolve os demais jogadores.
+    // 2. DHT: credenciais ICE + slot assinado; resolve registros dos peers.
+    let ice_local = IceCredentials::random().map_err(|e| {
+        e190(
+            format!("credenciais ICE falharam: {e}"),
+            "verifique o gerador aleatorio do SO",
+        )
+    })?;
     let bind = p2p
         .dht_bind
-        .unwrap_or_else(|| "127.0.0.1:0".parse().expect("addr válido"));
+        .unwrap_or_else(|| "127.0.0.1:0".parse().expect("addr valido"));
     let own_slot = slot_room(&p2p.room, local_id);
     let node_id = node_id_for(&p2p.room, local_id);
     let mut dht = DhtNode::bind_with_seed(
@@ -142,15 +159,22 @@ pub fn bind_p2p(
         seed_for(&p2p.room, local_id),
     )
     .map_err(|e| e190(format!("DHT bind falhou: {e}"), "use --dht-bind livre"))?;
-    dht.announce(own_slot, advertised, local_id, p2p.ttl)
-        .map_err(|e| {
-            e190(
-                format!("DHT announce falhou: {e}"),
-                "confira o bootstrap DHT",
-            )
-        })?;
+    dht.announce_with_ice(
+        own_slot,
+        advertised,
+        local_id,
+        p2p.ttl,
+        &ice_local.ufrag,
+        &ice_local.pwd,
+    )
+    .map_err(|e| {
+        e190(
+            format!("DHT announce falhou: {e}"),
+            "confira o bootstrap DHT",
+        )
+    })?;
 
-    let mut found: BTreeMap<u8, SocketAddr> = BTreeMap::new();
+    let mut found: BTreeMap<u8, net::dht_codec::RoomRecord> = BTreeMap::new();
     let deadline = Instant::now() + p2p.discovery_timeout;
     while found.len() < (players.saturating_sub(1)) as usize && Instant::now() < deadline {
         for peer in 0..players {
@@ -162,8 +186,8 @@ pub fn bind_p2p(
                 break;
             }
             let slice = remaining.min(Duration::from_millis(200));
-            if let Ok(Some(addr)) = dht.resolve(slot_room(&p2p.room, peer), slice) {
-                found.insert(peer, addr);
+            if let Ok(Some(record)) = dht.resolve_record(slot_room(&p2p.room, peer), slice) {
+                found.insert(peer, record);
             }
         }
     }
@@ -174,15 +198,36 @@ pub fn bind_p2p(
                 found.len(),
                 players.saturating_sub(1)
             ),
-            "confira --dht-bootstrap, --room/--players e o TTL do anúncio",
+            "confira --dht-bootstrap, --room/--players e o TTL do anuncio",
         ));
     }
 
-    // 3. ICE-lite/STUN/hole-punch/relay por peer, no mesmo socket de jogo.
+    // 3. ICE/STUN/checklist/MESSAGE-INTEGRITY/relay por peer, mesmo socket.
     let token = u32::from(local_id) + 1;
     let mut routes: BTreeMap<u8, NatRoute> = BTreeMap::new();
-    for (peer, peer_addr) in &found {
-        let mut ice = IceAgent::new();
+    let tie = fnv_u64(&[
+        b"genflust-ice-tie",
+        &p2p.room,
+        &[local_id],
+        local_addr.to_string().as_bytes(),
+    ]);
+    for (peer, record) in &found {
+        if record.ice_ufrag.is_empty() || record.ice_pwd.is_empty() {
+            return Err(e190(
+                format!("peer {peer} anunciou sem credenciais ICE"),
+                "atualize o peer/engine para anunciar ufrag/pwd",
+            ));
+        }
+        let role = if local_id < *peer {
+            IceRole::Controlling
+        } else {
+            IceRole::Controlled
+        };
+        let mut ice = IceAgent::new(role, ice_local.clone(), tie);
+        ice.set_remote_credentials(IceCredentials {
+            ufrag: record.ice_ufrag.clone(),
+            pwd: record.ice_pwd.clone(),
+        });
         ice.add_local(CandidateKind::Host, local_addr);
         if advertised != local_addr {
             ice.add_local(CandidateKind::ServerReflexive, advertised);
@@ -192,11 +237,11 @@ pub fn bind_p2p(
         } else {
             CandidateKind::ServerReflexive
         };
-        ice.add_remote(kind, *peer_addr);
+        ice.add_remote(kind, record.addr);
         let route = ice.connect(&socket, token, &p2p.nat).map_err(|e| {
             e190(
-                format!("NAT/ICE falhou para peer {peer} ({peer_addr}): {e}"),
-                "use --stun/--relay válidos ou mesma LAN/porta acessível",
+                format!("NAT/ICE falhou para peer {peer} ({}): {e}", record.addr),
+                "use --stun/--relay validos ou mesma LAN/porta acessivel",
             )
         })?;
         routes.insert(*peer, route);
@@ -238,6 +283,13 @@ pub fn bind_p2p(
         transport,
         peers,
         Some(dht),
-        Some((own_slot, advertised, local_id, p2p.ttl)),
+        Some((
+            own_slot,
+            advertised,
+            local_id,
+            p2p.ttl,
+            ice_local.ufrag.clone(),
+            ice_local.pwd.clone(),
+        )),
     ))
 }

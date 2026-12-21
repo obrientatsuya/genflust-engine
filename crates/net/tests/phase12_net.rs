@@ -574,36 +574,46 @@ fn simulated_restricted_nat_requires_simultaneous_hole_punch() {
 
 #[test]
 fn ice_connect_selects_prioritized_direct_pair_and_relay_fallback() {
+    use net::ice::{IceCredentials, IceRole};
     let a = UdpSocket::bind("127.0.0.1:0").unwrap();
     let b = UdpSocket::bind("127.0.0.1:0").unwrap();
     a.set_nonblocking(true).unwrap();
     b.set_nonblocking(true).unwrap();
     let a_addr = a.local_addr().unwrap();
     let b_addr = b.local_addr().unwrap();
-    let stop = std::sync::Arc::new(std::sync::atomic::AtomicBool::new(false));
-    let stop_b = stop.clone();
-    let responder = std::thread::spawn(move || {
-        let mut buf = [0u8; 64];
-        while !stop_b.load(std::sync::atomic::Ordering::Relaxed) {
-            if let Ok((len, from)) = b.recv_from(&mut buf) {
-                let _ = answer_punch(&b, from, &buf[..len]);
-            }
-        }
-    });
+    let ca = IceCredentials::from_seed(b"ice-a");
+    let cb = IceCredentials::from_seed(b"ice-b");
     let cfg = NatConfig {
         stun_servers: vec![],
         relay: None,
-        punch_attempts: 2,
-        probe_timeout: Duration::from_millis(200),
+        punch_attempts: 4,
+        probe_timeout: Duration::from_millis(800),
     };
-    let mut ice = IceAgent::new();
-    ice.add_local(CandidateKind::Host, a_addr);
-    ice.add_remote(CandidateKind::Host, b_addr);
-    let route = ice.connect(&a, 0x55, &cfg).unwrap();
-    assert_eq!(route, NatRoute::Direct(b_addr));
-    assert_eq!(ice.selected.unwrap().state, PairState::Succeeded);
-    stop.store(true, std::sync::atomic::Ordering::Relaxed);
-    responder.join().unwrap();
+    let mut agent_a = IceAgent::new(IceRole::Controlling, ca.clone(), 100);
+    agent_a.set_remote_credentials(cb.clone());
+    agent_a.add_local(CandidateKind::Host, a_addr);
+    agent_a.add_remote(CandidateKind::Host, b_addr);
+    let mut agent_b = IceAgent::new(IceRole::Controlled, cb.clone(), 200);
+    agent_b.set_remote_credentials(ca.clone());
+    agent_b.add_local(CandidateKind::Host, b_addr);
+    agent_b.add_remote(CandidateKind::Host, a_addr);
+    let cfg_b = cfg.clone();
+    let peer_b = std::thread::spawn(move || {
+        let route = agent_b.connect(&b, 2, &cfg_b).unwrap();
+        (route, agent_b.selected)
+    });
+    let route_a = agent_a.connect(&a, 1, &cfg).unwrap();
+    assert_eq!(route_a, NatRoute::Direct(b_addr));
+    let sel_a = agent_a.selected.expect("controlling selecionou par");
+    assert_eq!(sel_a.state, PairState::Succeeded);
+    assert!(sel_a.nominated);
+    let (route_b, sel_b) = peer_b.join().unwrap();
+    assert_eq!(route_b, NatRoute::Direct(a_addr));
+    assert!(sel_b.unwrap().nominated);
+    assert!(
+        agent_a.checks_sent >= 2,
+        "check inicial + nomination USE-CANDIDATE"
+    );
 
     // Sem resposta direta: relay fallback expl?cito, nunca silencioso.
     let quiet = UdpSocket::bind("127.0.0.1:0").unwrap();
@@ -614,19 +624,25 @@ fn ice_connect_selects_prioritized_direct_pair_and_relay_fallback() {
     let no_route = NatConfig {
         relay: None,
         punch_attempts: 1,
-        probe_timeout: Duration::from_millis(5),
+        probe_timeout: Duration::from_millis(20),
         ..NatConfig::default()
     };
-    let mut ice_fail = IceAgent::new();
+    let c = IceCredentials::from_seed(b"ice-c");
+    let r = IceCredentials::from_seed(b"ice-r");
+    let mut ice_fail = IceAgent::new(IceRole::Controlling, c.clone(), 1);
+    ice_fail.set_remote_credentials(r.clone());
     ice_fail.add_local(CandidateKind::Host, quiet.local_addr().unwrap());
     ice_fail.add_remote(CandidateKind::Host, dead);
-    assert!(ice_fail.connect(&quiet, 1, &no_route).is_err());
-
+    assert!(matches!(
+        ice_fail.connect(&quiet, 1, &no_route),
+        Err(net::NatError::NoRoute)
+    ));
     let relay_cfg = NatConfig {
         relay: Some(relay_server),
         ..no_route
     };
-    let mut ice_relay = IceAgent::new();
+    let mut ice_relay = IceAgent::new(IceRole::Controlling, c, 2);
+    ice_relay.set_remote_credentials(r);
     ice_relay.add_local(CandidateKind::Host, quiet.local_addr().unwrap());
     ice_relay.add_remote(CandidateKind::Host, dead);
     assert_eq!(
@@ -682,4 +698,100 @@ fn udp_transport_relay_path_roundtrips_and_filters_malformed() {
     let reply = reply.expect("relay deve entregar volta");
     assert_eq!(reply.payload, b"pong");
     assert_eq!(reply.from, net::relay_peer_addr(2));
+}
+
+#[derive(Default)]
+struct SimProxyNet {
+    allowed: BTreeMap<SocketAddr, BTreeSet<SocketAddr>>,
+    queues: BTreeMap<SocketAddr, std::collections::VecDeque<(Vec<u8>, SocketAddr)>>,
+}
+
+struct SimNatSocket {
+    internal: SocketAddr,
+    external: SocketAddr,
+    net: std::sync::Arc<std::sync::Mutex<SimProxyNet>>,
+}
+
+impl net::PacketSocket for SimNatSocket {
+    fn send_to(&self, buf: &[u8], dst: SocketAddr) -> std::io::Result<usize> {
+        let mut net = self.net.lock().unwrap();
+        net.allowed.entry(self.external).or_default().insert(dst);
+        if let Some(q) = net.queues.get_mut(&dst) {
+            q.push_back((buf.to_vec(), self.external));
+        }
+        Ok(buf.len())
+    }
+    fn recv_from(&self, buf: &mut [u8]) -> std::io::Result<(usize, SocketAddr)> {
+        let mut net = self.net.lock().unwrap();
+        let allowed = net.allowed.get(&self.external).cloned().unwrap_or_default();
+        let queue = net.queues.entry(self.external).or_default();
+        while let Some((data, from)) = queue.pop_front() {
+            if allowed.contains(&from) {
+                let n = data.len().min(buf.len());
+                buf[..n].copy_from_slice(&data[..n]);
+                return Ok((n, from));
+            }
+        }
+        Err(std::io::Error::new(std::io::ErrorKind::WouldBlock, "empty"))
+    }
+    fn local_addr(&self) -> std::io::Result<SocketAddr> {
+        Ok(self.internal)
+    }
+}
+
+#[test]
+fn ice_full_handshake_over_simulated_nat_proxy_sockets() {
+    use net::ice::{IceCredentials, IceRole};
+    let a_in: SocketAddr = "10.0.0.1:5000".parse().unwrap();
+    let a_ext: SocketAddr = "203.0.113.1:40001".parse().unwrap();
+    let b_in: SocketAddr = "10.0.0.2:5000".parse().unwrap();
+    let b_ext: SocketAddr = "203.0.113.2:40002".parse().unwrap();
+    let mut net = SimProxyNet::default();
+    net.queues.insert(a_ext, Default::default());
+    net.queues.insert(b_ext, Default::default());
+    let net = std::sync::Arc::new(std::sync::Mutex::new(net));
+    let sock_a = SimNatSocket {
+        internal: a_in,
+        external: a_ext,
+        net: net.clone(),
+    };
+    let sock_b = SimNatSocket {
+        internal: b_in,
+        external: b_ext,
+        net: net.clone(),
+    };
+    let ca = IceCredentials::from_seed(b"proxy-a");
+    let cb = IceCredentials::from_seed(b"proxy-b");
+    let cfg = NatConfig {
+        stun_servers: vec![],
+        relay: None,
+        punch_attempts: 4,
+        probe_timeout: Duration::from_millis(1200),
+    };
+    let mut a = IceAgent::new(IceRole::Controlling, ca.clone(), 11);
+    a.set_remote_credentials(cb.clone());
+    a.add_local(CandidateKind::Host, a_in);
+    a.add_local(CandidateKind::ServerReflexive, a_ext);
+    a.add_remote(CandidateKind::ServerReflexive, b_ext);
+    let mut b = IceAgent::new(IceRole::Controlled, cb, 22);
+    b.set_remote_credentials(ca);
+    b.add_local(CandidateKind::Host, b_in);
+    b.add_local(CandidateKind::ServerReflexive, b_ext);
+    b.add_remote(CandidateKind::ServerReflexive, a_ext);
+    let cfg_b = cfg.clone();
+    let tb = std::thread::spawn(move || {
+        let r = b.connect(&sock_b, 2, &cfg_b);
+        (r, b.selected, b.checks_received)
+    });
+    let ra = a
+        .connect(&sock_a, 1, &cfg)
+        .expect("A atravessou NAT simulado");
+    let (rb, sel_b, b_recv) = tb.join().unwrap();
+    let rb = rb.expect("B atravessou NAT simulado");
+    assert_eq!(ra, NatRoute::Direct(b_ext));
+    assert_eq!(rb, NatRoute::Direct(a_ext));
+    assert!(a.checks_sent >= 2 && a.checks_received >= 1);
+    assert!(b_recv >= 1);
+    assert!(a.selected.unwrap().nominated);
+    assert!(sel_b.unwrap().nominated);
 }

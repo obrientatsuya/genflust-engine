@@ -19,12 +19,16 @@ pub mod session;
 pub mod session_config;
 pub mod session_snapshot;
 pub mod stun;
+pub mod stun_ice;
 pub mod transport;
 pub mod wire;
 pub mod wire_codec;
 
 pub use dht::{DhtError, DhtNode};
-pub use ice::{Candidate, CandidateKind, CandidatePair, IceAgent, PairState};
+pub use ice::{
+    Candidate, CandidateKind, CandidatePair, IceAgent, IceCredentials, IceRole, PacketSocket,
+    PairState,
+};
 pub use nat::{NatConfig, NatError, NatRoute, RelayServer};
 pub use player_frame::PlayerFrame;
 pub use rollback::RollbackSession;

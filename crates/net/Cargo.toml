@@ -6,6 +6,9 @@ rust-version.workspace = true
 
 [dependencies]
 ed25519-dalek = { version = "2", default-features = false, features = ["std", "fast"] }
+getrandom = "0.2"
+hmac = "0.12"
+sha1 = "0.10"
 
 [features]
 default = []

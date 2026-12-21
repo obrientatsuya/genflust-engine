@@ -79,19 +79,30 @@ expõem plugins ativos. Grafo/requires/feature usam `E025/E194/E195/E196/E198`.
 Plugins Luau (`plugins/<nome>/plugin.toml`) continuam para conteúdo/ferramentas;
 não carregam rede/sockets. Dylib nativa continua proibida; WASM segue adiado.
 
-## DHT assinado e NAT/ICE-lite
+## DHT assinado e ICE/relay
 
-- Registros de sala incluem `public_key` Ed25519 (32B) e `signature` (64B)
-  sobre domínio+room+addr+player+ttl+pubkey; `DhtNode::announce` assina com a
-  seed do nó e `Store`/`Value` rejeitam assinatura inválida/adulterada
-  (`DhtError::Malformed`, contador `rejected_packets`), sem armazenar.
-- `IceAgent` prioriza candidatos Host > ServerReflexive > Relay, monta pares
-  ordenados por prioridade ICE, executa `punch_peers` simultâneo (responde
-  PUNCH, casa PONG por endereço/token), seleciona par direto quando possível e
-  cai para Relay explicitamente; relay UDP encaminha com prefixo do token de
-  origem e `UdpTransport::from_socket_relay` fala relay para peers lógicos.
-- Simulação de NAT restrito (teste): sem hole aberto o NAT descarta inbound;
-  com probes simultâneos ambos abrem mapeamento e completam PUNCH/PONG.
+- Registros de sala incluem credenciais ICE (`ice_ufrag`/`ice_pwd`), pubkey
+  Ed25519 (32B) e assinatura (64B) sobre dom?nio+room+addr+player+ttl+pubkey+
+  credenciais; `DhtNode::announce_with_ice`/`resolve_record` transportam isso e
+  `Store`/`Value` rejeitam assinatura inv?lida/adulterada sem armazenar.
+- ICE (`net::ice`): pap?is `Controlling`/`Controlled` com tie-breaker,
+  credenciais curtas aleat?rias (getrandom) ou determin?sticas em teste,
+  STUN Binding request/success/error com USERNAME, PRIORITY,
+  ICE-CONTROLLING/ICE-CONTROLLED, USE-CANDIDATE, XOR-MAPPED-ADDRESS e
+  MESSAGE-INTEGRITY HMAC-SHA1 (senha curta do peer; resposta com senha local).
+- Checklist de pares ordenada por prioridade ICE (Host > PeerReflexive >
+  ServerReflexive > Relay), timers de 50 ms, retries limitados, cria??o de
+  candidato peer-reflexive na chegada de check v?lido, nomina??o regular
+  (controlling envia USE-CANDIDATE ap?s par `Succeeded`; controlled seleciona
+  ao receber USE-CANDIDATE e responde) e fallback relay UDP expl?cito quando
+  n?o h? par direto.
+- Relay UDP: `RelayServer` registra token->endere?o, encaminha com prefixo do
+  token de origem e `UdpTransport::from_socket_relay` transporta a sess?o por
+  relay (usado quando o NAT sim?trico bloqueia o punch).
+- Testes: NAT restrito simulado por sockets/proxy (`PacketSocket`) com
+  handshake ICE completo (roles/creds/MI/checklist/nomina??o) atravessando o
+  NAT; STUN/MI/atributos roundtrip e rejei??o de assinatura/tamper; relay
+  roundtrip e fallback direto/relay do runtime.
 
 ## Snapshot, input e matemática
 
@@ -108,11 +119,12 @@ não carregam rede/sockets. Dylib nativa continua proibida; WASM segue adiado.
 
 ## Limites conhecidos
 
-DHT/NAT/relay têm testes locais/loopback (bootstrap local, STUN fake, NAT
-restrito simulado, relay UDP, CLI com dois processos); smoke WAN real (NAT
-simétrico/internet) é manual e não é gate de CI. ICE é um subset operacional
-(candidatos/prioridade/pares/checks/nominação), sem MESH completo RFC 8445,
-MESSAGE-INTEGRITY/TURN. Não há anti-cheat prometido (confiança P2P).
-Matchmaking público automático/`pixm://` e integração de teclado na janela
-ficam para evolução própria; `engine net` é headless e o exemplo `net_duel`
-serve de base.
+ICE cobre o control-plane 1:1 (roles, credenciais curtas, MESSAGE-INTEGRITY,
+checklist com timers/retries, peer-reflexive, nomina??o regular e relay UDP
+fallback), testado com NAT simulado via proxy sockets; n?o ? MESH RFC 8445
+multi-componente/RTCP, n?o usa MESSAGE-INTEGRITY-SHA256/FINGERPRINT e o relay ?
+um protocolo UDP pr?prio (n?o um servidor TURN RFC 5766 completo com long-term
+auth/ChannelData). Smoke WAN real (NAT sim?trico/internet) ? manual. N?o h?
+anti-cheat prometido (confian?a P2P). Matchmaking p?blico autom?tico/`pixm://`
+e integra??o de teclado na janela ficam para evolu??o pr?pria; `engine net` ?
+headless e o exemplo `net_duel` serve de base.

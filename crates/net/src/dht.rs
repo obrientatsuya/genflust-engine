@@ -7,7 +7,7 @@ use std::io;
 use std::net::{SocketAddr, UdpSocket};
 use std::time::{Duration, Instant};
 
-use crate::dht_codec::{DhtMessage, K_BUCKET, MAX_DHT_PACKET, RoomRecord, sign_record};
+use crate::dht_codec::{DhtMessage, K_BUCKET, MAX_DHT_PACKET, RoomRecord};
 
 const MAX_ROOM_TTL_MS: u32 = 300_000;
 const MAX_RECORDS: usize = 256;
@@ -96,72 +96,7 @@ impl DhtNode {
         player: u8,
         ttl: Duration,
     ) -> Result<(), DhtError> {
-        if self.known.is_empty() && self.bootstrap.is_empty() {
-            return Err(DhtError::Offline);
-        }
-        let ttl_ms = (ttl.as_millis().min(u128::from(MAX_ROOM_TTL_MS))) as u32;
-        if ttl_ms == 0 {
-            return Err(DhtError::Malformed("ttl zero".into()));
-        }
-        let record = sign_record(self.signing_seed, room, addr, player, ttl_ms);
-        self.store_local(room, record.clone(), self.node_id);
-        let msg = DhtMessage::Store {
-            id: self.node_id,
-            room,
-            record,
-        };
-        self.send_to_peers(&msg);
-        Ok(())
-    }
-
-    /// Resolve a sala: local primeiro; senão consulta bootstrap/peers (e peers
-    /// devolvidos por FIND_NODE) até o timeout; ausência devolve `Ok(None)`.
-    pub fn resolve(
-        &mut self,
-        room: [u8; 32],
-        timeout: Duration,
-    ) -> Result<Option<SocketAddr>, DhtError> {
-        self.expire(Instant::now());
-        if let Some(record) = self.records.get(&room) {
-            return Ok(Some(record.record.addr));
-        }
-        if self.known.is_empty() && self.bootstrap.is_empty() {
-            return Err(DhtError::Offline);
-        }
-        let deadline = Instant::now() + timeout;
-        let mut queried = BTreeSet::new();
-        let find_value = DhtMessage::FindValue {
-            id: self.node_id,
-            room,
-        };
-        let find_node = DhtMessage::FindNode {
-            id: self.node_id,
-            target: self.node_id,
-        };
-        loop {
-            let targets: Vec<SocketAddr> = self
-                .known
-                .values()
-                .chain(self.bootstrap.iter())
-                .copied()
-                .filter(|addr| !queried.contains(addr))
-                .collect();
-            for addr in targets {
-                queried.insert(addr);
-                let _ = self.send(&find_value, addr);
-                if queried.len() <= K_BUCKET {
-                    let _ = self.send(&find_node, addr);
-                }
-            }
-            self.poll_once()?;
-            if let Some(record) = self.records.get(&room) {
-                return Ok(Some(record.record.addr));
-            }
-            if Instant::now() >= deadline {
-                return Ok(None);
-            }
-            std::thread::yield_now();
-        }
+        self.announce_with_ice(room, addr, player, ttl, "", "")
     }
 
     /// Remove anúncio local e propaga REVOKE aos peers conhecidos.

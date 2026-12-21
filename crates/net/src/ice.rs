@@ -1,87 +1,64 @@
-//! ICE-lite (ENG-12-09): candidatos host/server-reflexive/relay, prioridade
-//! determinística, pares ordenados, connectivity checks simultâneos via
-//! `punch_peers` e seleção explícita do par (sem MESSAGE-INTEGRITY/TURN full).
+//! ICE (RFC 8445 subset operacional, ENG-12-09): papéis controlling/controlled,
+//! credenciais curtas, checks STUN com MESSAGE-INTEGRITY, checklist ordenada
+//! com timers/retries, peer-reflexive, USE-CANDIDATE/nominação regular e
+//! fallback relay explícito. Não implementa TURN completo/MESH.
 
-use std::net::{SocketAddr, UdpSocket};
+use crate::stun_ice::IceRoleAttr;
+use std::net::SocketAddr;
+use std::time::Duration;
 
-use crate::nat::{NatConfig, NatError, NatRoute, punch_peers};
+#[path = "ice_types.rs"]
+mod types;
+pub use types::*;
+#[path = "ice_handle.rs"]
+mod handle;
+#[path = "ice_ops.rs"]
+mod ops;
 
-#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord)]
-pub enum CandidateKind {
-    Host,
-    ServerReflexive,
-    Relay,
-}
+const CHECK_INTERVAL: Duration = Duration::from_millis(50);
 
-impl CandidateKind {
-    fn type_preference(self) -> u32 {
-        match self {
-            Self::Host => 126,
-            Self::ServerReflexive => 100,
-            Self::Relay => 0,
-        }
-    }
-
-    fn rank(self) -> u8 {
-        match self {
-            Self::Host => 0,
-            Self::ServerReflexive => 1,
-            Self::Relay => 2,
-        }
-    }
-}
-
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub struct Candidate {
-    pub kind: CandidateKind,
-    pub addr: SocketAddr,
-}
-
-impl Candidate {
-    pub fn new(kind: CandidateKind, addr: SocketAddr) -> Self {
-        Self { kind, addr }
-    }
-
-    /// Fórmula ICE: type_pref<<24 | local_pref<<8 | (256-component).
-    pub fn priority(&self, component: u16, local_pref: u16) -> u32 {
-        (self.kind.type_preference() << 24)
-            | ((u32::from(local_pref) & 0xffff) << 8)
-            | (256u32.saturating_sub(u32::from(component)) & 0xff)
-    }
-}
-
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum PairState {
-    Waiting,
-    Succeeded,
-    Failed,
-}
-
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub struct CandidatePair {
-    pub local: Candidate,
-    pub remote: Candidate,
-    pub priority: u64,
-    pub state: PairState,
-}
-
-fn pair_priority(local: &Candidate, remote: &Candidate) -> u64 {
-    let g = u64::from(local.priority(1, 65535));
-    let d = u64::from(remote.priority(1, 65535));
-    (g.min(d) << 32) | g.max(d)
-}
-
-#[derive(Debug, Default)]
+#[derive(Debug)]
 pub struct IceAgent {
+    pub role: IceRole,
+    pub tie_breaker: u64,
+    pub local_creds: IceCredentials,
+    pub remote_creds: Option<IceCredentials>,
     pub local: Vec<Candidate>,
     pub remote: Vec<Candidate>,
     pub pairs: Vec<CandidatePair>,
     pub selected: Option<CandidatePair>,
+    pub checks_sent: u32,
+    pub checks_received: u32,
+    pub retries: u32,
+    pub rejected: u32,
+    next_txid: u64,
 }
 
 impl IceAgent {
-    pub fn new() -> Self {
-        Self::default()
+    pub fn new(role: IceRole, local_creds: IceCredentials, tie_breaker: u64) -> Self {
+        Self {
+            role,
+            tie_breaker,
+            local_creds,
+            remote_creds: None,
+            local: Vec::new(),
+            remote: Vec::new(),
+            pairs: Vec::new(),
+            selected: None,
+            checks_sent: 0,
+            checks_received: 0,
+            retries: 0,
+            rejected: 0,
+            next_txid: 1,
+        }
+    }
+
+    pub fn local_credentials(&self) -> &IceCredentials {
+        &self.local_creds
+    }
+
+    pub fn set_remote_credentials(&mut self, creds: IceCredentials) {
+        self.remote_creds = Some(creds);
     }
 
     pub fn add_local(&mut self, kind: CandidateKind, addr: SocketAddr) {
@@ -96,8 +73,6 @@ impl IceAgent {
         }
     }
 
-    /// Reconstrói pares ordenados por prioridade ICE (maior primeiro; empate
-    /// estável por kind/endereço).
     pub fn ordered_pairs(&mut self) -> Vec<CandidatePair> {
         let mut pairs = Vec::new();
         let mut locals = self.local.clone();
@@ -111,6 +86,11 @@ impl IceAgent {
                     remote: *remote,
                     priority: pair_priority(local, remote),
                     state: PairState::Waiting,
+                    nominated: false,
+                    attempts: 0,
+                    last_sent: None,
+                    txid: None,
+                    nomination_sent: false,
                 });
             }
         }
@@ -136,101 +116,62 @@ impl IceAgent {
         out
     }
 
-    /// Executa connectivity checks simultâneos nos candidatos remotos em
-    /// ordem de prioridade; grava estado dos pares e seleciona Direct ou Relay.
-    pub fn connect(
-        &mut self,
-        socket: &UdpSocket,
-        token: u32,
-        config: &NatConfig,
-    ) -> Result<NatRoute, NatError> {
-        if self.local.is_empty() {
-            self.add_local(
-                CandidateKind::Host,
-                socket
-                    .local_addr()
-                    .map_err(|e| NatError::Io(e.to_string()))?,
-            );
+    fn next_txid(&mut self) -> [u8; 12] {
+        let mut txid = [0u8; 12];
+        let mut state = self
+            .tie_breaker
+            .wrapping_add(self.next_txid.wrapping_mul(0x9e37_79b9_7f4a_7c15))
+            ^ 0xcbf2_9ce4_8422_2325;
+        for chunk in txid.chunks_mut(4) {
+            state ^= state << 13;
+            state ^= state >> 7;
+            state ^= state << 17;
+            chunk.copy_from_slice(&(state as u32).to_be_bytes());
         }
-        let pairs = self.ordered_pairs();
-        if pairs.is_empty() {
-            return Err(NatError::NoRoute);
+        self.next_txid = self.next_txid.wrapping_add(1);
+        txid
+    }
+
+    fn role_attr(&self) -> IceRoleAttr {
+        match self.role {
+            IceRole::Controlling => IceRoleAttr::Controlling(self.tie_breaker),
+            IceRole::Controlled => IceRoleAttr::Controlled(self.tie_breaker),
         }
-        let peers: Vec<(u8, SocketAddr)> = pairs
+    }
+
+    fn pair_index(&mut self, addr: SocketAddr) -> usize {
+        if let Some(i) = self.pairs.iter().position(|p| p.remote.addr == addr) {
+            return i;
+        }
+        let local = self
+            .local
+            .first()
+            .copied()
+            .unwrap_or(Candidate::new(CandidateKind::Host, addr));
+        let remote = self
+            .remote
             .iter()
-            .enumerate()
-            .map(|(i, p)| (i as u8, p.remote.addr))
-            .collect();
-        let result = punch_peers(socket, &peers, token, config);
-        let routes = match result {
-            Ok(r) => r,
-            Err(e) => {
-                for pair in &mut self.pairs {
-                    pair.state = PairState::Failed;
-                }
-                return Err(e);
-            }
-        };
-        if self.pairs.len() > 255 {
-            return Err(NatError::NoRoute);
+            .find(|c| c.addr == addr)
+            .copied()
+            .unwrap_or(Candidate::new(CandidateKind::PeerReflexive, addr));
+        if !self.remote.iter().any(|c| c.addr == addr) {
+            self.remote.push(remote);
         }
-        let mut chosen_direct: Option<(NatRoute, usize)> = None;
-        let mut chosen_relay: Option<(NatRoute, usize)> = None;
-        for i in 0..self.pairs.len() {
-            let remote_addr = self.pairs[i].remote.addr;
-            let route = routes.get(&(i as u8)).copied();
-            let state = match route {
-                Some(NatRoute::Direct(addr)) => {
-                    if addr == remote_addr {
-                        chosen_direct.get_or_insert((NatRoute::Direct(addr), i));
-                        PairState::Succeeded
-                    } else {
-                        PairState::Failed
-                    }
-                }
-                Some(NatRoute::Relay(relay)) => {
-                    if config.relay == Some(relay) {
-                        chosen_relay.get_or_insert((NatRoute::Relay(relay), i));
-                        PairState::Succeeded
-                    } else {
-                        PairState::Failed
-                    }
-                }
-                None => PairState::Failed,
-            };
-            self.pairs[i].state = state;
-        }
-        let Some((route, idx)) = chosen_direct.or(chosen_relay) else {
-            return Err(NatError::NoRoute);
-        };
-        self.selected = self.pairs.get(idx).copied();
-        Ok(route)
+        self.pairs.push(CandidatePair {
+            local,
+            remote,
+            priority: pair_priority(&local, &remote),
+            state: PairState::Waiting,
+            nominated: false,
+            attempts: 0,
+            last_sent: None,
+            txid: None,
+            nomination_sent: false,
+        });
+        self.pairs.len() - 1
     }
 }
 
 #[cfg(test)]
-mod tests {
-    use super::*;
-
-    #[test]
-    fn candidate_priorities_and_pair_order_are_stable() {
-        let host: SocketAddr = "127.0.0.1:1000".parse().unwrap();
-        let srflx: SocketAddr = "203.0.113.5:2000".parse().unwrap();
-        let relay: SocketAddr = "203.0.113.9:3000".parse().unwrap();
-        let h = Candidate::new(CandidateKind::Host, host);
-        let s = Candidate::new(CandidateKind::ServerReflexive, srflx);
-        let r = Candidate::new(CandidateKind::Relay, relay);
-        assert!(h.priority(1, 65535) > s.priority(1, 65535));
-        assert!(s.priority(1, 65535) > r.priority(1, 65535));
-        let mut agent = IceAgent::new();
-        agent.add_local(CandidateKind::Host, host);
-        agent.add_remote(CandidateKind::Relay, relay);
-        agent.add_remote(CandidateKind::ServerReflexive, srflx);
-        let pairs = agent.ordered_pairs();
-        assert_eq!(pairs[0].remote.addr, srflx);
-        assert_eq!(pairs[1].remote.addr, relay);
-        assert_eq!(pairs[0].state, PairState::Waiting);
-        let order = agent.ordered_remote_addrs();
-        assert_eq!(order, vec![srflx, relay]);
-    }
-}
+#[path = "ice_tests.rs"]
+mod tests;

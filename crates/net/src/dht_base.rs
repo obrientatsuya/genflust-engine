@@ -66,6 +66,15 @@ impl Reader<'_> {
     pub(crate) fn room(&mut self) -> Result<[u8; 32], &'static str> {
         self.array::<32>()
     }
+    pub(crate) fn small_str(&mut self) -> Result<String, &'static str> {
+        let len = self.u8()? as usize;
+        if len > 64 {
+            return Err("string dht longa");
+        }
+        Ok(std::str::from_utf8(self.take(len)?)
+            .map_err(|_| "utf8 dht")?
+            .to_string())
+    }
     pub(crate) fn record(&mut self) -> Result<crate::dht_codec::RoomRecord, &'static str> {
         Ok(crate::dht_codec::RoomRecord {
             addr: take_addr(self)?,
@@ -76,6 +85,8 @@ impl Reader<'_> {
             },
             public_key: self.array::<32>()?,
             signature: self.array::<64>()?,
+            ice_ufrag: self.small_str()?,
+            ice_pwd: self.small_str()?,
         })
     }
 }
