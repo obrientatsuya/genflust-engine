@@ -84,6 +84,21 @@ impl DhtNode {
         ice_ufrag: &str,
         ice_pwd: &str,
     ) -> Result<(), DhtError> {
+        self.announce_full(room, addr, player, ttl, ice_ufrag, ice_pwd, None)
+    }
+
+    /// Anuncia sala com credenciais ICE e endere?o relay TURN opcional.
+    #[allow(clippy::too_many_arguments)]
+    pub fn announce_full(
+        &mut self,
+        room: [u8; 32],
+        addr: SocketAddr,
+        player: u8,
+        ttl: Duration,
+        ice_ufrag: &str,
+        ice_pwd: &str,
+        relay_addr: Option<SocketAddr>,
+    ) -> Result<(), DhtError> {
         if self.known.is_empty() && self.bootstrap.is_empty() {
             return Err(DhtError::Offline);
         }
@@ -91,7 +106,7 @@ impl DhtNode {
         if ttl_ms == 0 {
             return Err(DhtError::Malformed("ttl zero".into()));
         }
-        let record = crate::dht_codec::sign_record_with_ice(
+        let record = crate::dht_codec::sign_record_full(
             self.signing_seed,
             room,
             addr,
@@ -99,6 +114,7 @@ impl DhtNode {
             ttl_ms,
             ice_ufrag,
             ice_pwd,
+            relay_addr,
         );
         self.store_local(room, record.clone(), self.node_id);
         let msg = DhtMessage::Store {

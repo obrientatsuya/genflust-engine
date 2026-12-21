@@ -2,6 +2,23 @@
 
 use std::net::{IpAddr, Ipv4Addr, Ipv6Addr, SocketAddr};
 
+pub(crate) fn put_opt_addr(out: &mut Vec<u8>, addr: Option<SocketAddr>) {
+    match addr {
+        Some(addr) => {
+            out.push(1);
+            put_addr(out, addr);
+        }
+        None => out.push(0),
+    }
+}
+
+pub(crate) fn put_short_str(out: &mut Vec<u8>, value: &str) {
+    let bytes = value.as_bytes();
+    let len = bytes.len().min(64);
+    out.push(len as u8);
+    out.extend_from_slice(&bytes[..len]);
+}
+
 pub(crate) fn put_addr(out: &mut Vec<u8>, addr: SocketAddr) {
     match addr.ip() {
         IpAddr::V4(ip) => {
@@ -75,6 +92,13 @@ impl Reader<'_> {
             .map_err(|_| "utf8 dht")?
             .to_string())
     }
+    pub(crate) fn opt_addr(&mut self) -> Result<Option<SocketAddr>, &'static str> {
+        match self.u8()? {
+            0 => Ok(None),
+            1 => Ok(Some(take_addr(self)?)),
+            _ => Err("flag relay"),
+        }
+    }
     pub(crate) fn record(&mut self) -> Result<crate::dht_codec::RoomRecord, &'static str> {
         Ok(crate::dht_codec::RoomRecord {
             addr: take_addr(self)?,
@@ -87,6 +111,7 @@ impl Reader<'_> {
             signature: self.array::<64>()?,
             ice_ufrag: self.small_str()?,
             ice_pwd: self.small_str()?,
+            relay_addr: self.opt_addr()?,
         })
     }
 }

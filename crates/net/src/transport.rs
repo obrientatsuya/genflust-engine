@@ -9,11 +9,13 @@ use std::time::{Duration, Instant};
 
 use crate::ack::PeerAckState;
 use crate::nat::{RELAY_DATA, RELAY_REG};
+use crate::turn_client::TurnClient;
 use crate::wire::MAX_PAYLOAD;
 
 pub const HEADER_SIZE: usize = 7;
 pub const MAX_PACKET_SIZE: usize = HEADER_SIZE + MAX_PAYLOAD;
 const DEFAULT_RETRY: Duration = Duration::from_millis(50);
+const TURN_IO_TIMEOUT: Duration = Duration::from_millis(300);
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum PacketKind {
@@ -86,6 +88,7 @@ pub struct UdpTransport {
     peers: BTreeMap<SocketAddr, PeerAckState>,
     recv_buf: Box<[u8; MAX_PACKET_SIZE]>,
     relay: Option<RelayLink>,
+    turn: Option<TurnClient>,
     pub retry_interval: Duration,
     pub dropped_packets: u64,
 }
@@ -108,23 +111,10 @@ impl UdpTransport {
             peers: BTreeMap::new(),
             recv_buf: Box::new([0u8; MAX_PACKET_SIZE]),
             relay: None,
+            turn: None,
             retry_interval: DEFAULT_RETRY,
             dropped_packets: 0,
         }
-    }
-
-    /// Transporta o socket do jogo via relay UDP expl?cito (registra token).
-    pub fn from_socket_relay(
-        socket: UdpSocket,
-        server: SocketAddr,
-        local_token: u32,
-    ) -> io::Result<Self> {
-        let mut reg = Vec::from(&RELAY_REG[..]);
-        reg.extend_from_slice(&local_token.to_le_bytes());
-        socket.send_to(&reg, server)?;
-        let mut transport = Self::from_socket(socket);
-        transport.relay = Some(RelayLink { server });
-        Ok(transport)
     }
 
     pub fn with_retry(mut self, retry: Duration) -> Self {
@@ -170,23 +160,10 @@ impl UdpTransport {
         Ok(())
     }
 
-    fn send_logical(&self, peer: SocketAddr, packet: &[u8]) -> io::Result<()> {
-        if let Some(relay) = &self.relay
-            && peer.ip().is_unspecified()
-        {
-            let dest = u32::from(peer.port());
-            let mut out = Vec::with_capacity(11 + packet.len());
-            out.extend_from_slice(RELAY_DATA);
-            out.extend_from_slice(&dest.to_le_bytes());
-            out.extend_from_slice(packet);
-            self.socket.send_to(&out, relay.server)?;
-            return Ok(());
-        }
-        self.socket.send_to(packet, peer)?;
-        Ok(())
-    }
-
     pub fn poll(&mut self) -> io::Result<Vec<InboundPacket>> {
+        if let Some(turn) = &mut self.turn {
+            let _ = turn.refresh_if_needed(&self.socket, TURN_IO_TIMEOUT);
+        }
         let mut inbound = Vec::new();
         loop {
             match self.socket.recv_from(self.recv_buf.as_mut()) {
@@ -197,6 +174,7 @@ impl UdpTransport {
                     }
                     let mut buf: &[u8] = &self.recv_buf[..len];
                     let mut logical_from = from;
+                    let mut turn_payload: Option<Vec<u8>> = None;
                     if let Some(relay) = &self.relay
                         && from == relay.server
                     {
@@ -207,6 +185,19 @@ impl UdpTransport {
                         let token = u32::from_le_bytes([buf[0], buf[1], buf[2], buf[3]]);
                         logical_from = relay_peer_addr(token);
                         buf = &buf[4..];
+                    }
+                    if let Some(turn) = &self.turn
+                        && from == turn.server_addr()
+                    {
+                        let Some((peer, data)) = turn.decode_from_server(&self.recv_buf[..len])
+                        else {
+                            continue;
+                        };
+                        logical_from = peer;
+                        turn_payload = Some(data);
+                    }
+                    if let Some(data) = &turn_payload {
+                        buf = data;
                     }
                     let Some(header) = PacketHeader::decode(buf) else {
                         self.dropped_packets += 1;
@@ -282,6 +273,9 @@ impl UdpTransport {
         self.peers.get(&peer).map_or(0, PeerAckState::pending_len)
     }
 }
+
+#[path = "transport_turn.rs"]
+mod turn_io;
 
 #[path = "transport_trait.rs"]
 mod trait_impl;

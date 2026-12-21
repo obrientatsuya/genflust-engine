@@ -134,7 +134,8 @@ pub fn register_relay(socket: &UdpSocket, relay: SocketAddr, token: u32) -> Resu
     Ok(())
 }
 
-/// Hole punching simult?neo para v?rios peers (ENG-12-09/ICE-lite):
+/// Hole punching simult?neo legado para v?rios peers (ENG-12-09; o runtime
+/// usa ICE full/mesh em `ice`/`ice_mesh`):
 /// responde PUNCH recebidos, casa PONG por endere?o e cai para relay expl?cito
 /// apenas se o peer n?o responder dentro do timeout.
 pub fn punch_peers(

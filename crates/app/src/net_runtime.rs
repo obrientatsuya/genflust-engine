@@ -11,6 +11,16 @@ use net::{DhtNode, NetMessage, SessionConfig, SessionCore, SessionError, UdpTran
 
 use crate::net_adapter::ProjectSim;
 
+type DhtAnnounce = (
+    [u8; 32],
+    SocketAddr,
+    u8,
+    Duration,
+    String,
+    String,
+    Option<SocketAddr>,
+);
+
 pub struct NetRuntime {
     session: SessionCore<ProjectSim>,
     transport: UdpTransport,
@@ -18,7 +28,7 @@ pub struct NetRuntime {
     by_addr: BTreeMap<SocketAddr, u8>,
     hello_peers: BTreeSet<u8>,
     dht: Option<DhtNode>,
-    dht_announce: Option<([u8; 32], SocketAddr, u8, Duration, String, String)>,
+    dht_announce: Option<DhtAnnounce>,
     dht_ticks: u64,
 }
 
@@ -73,7 +83,7 @@ impl NetRuntime {
         transport: UdpTransport,
         peers: BTreeMap<u8, SocketAddr>,
         dht: Option<DhtNode>,
-        dht_announce: Option<([u8; 32], SocketAddr, u8, Duration, String, String)>,
+        dht_announce: Option<DhtAnnounce>,
     ) -> Self {
         let mut by_addr = BTreeMap::new();
         for (id, addr) in &peers {
@@ -154,10 +164,11 @@ impl NetRuntime {
         }
         self.dht_ticks += 1;
         if self.dht_ticks.is_multiple_of(600)
-            && let Some((room, addr, player, ttl, ufrag, pwd)) = self.dht_announce.clone()
+            && let Some((room, addr, player, ttl, ufrag, pwd, relay_addr)) =
+                self.dht_announce.clone()
             && let Some(dht) = self.dht.as_mut()
         {
-            dht.announce_with_ice(room, addr, player, ttl, &ufrag, &pwd)
+            dht.announce_full(room, addr, player, ttl, &ufrag, &pwd, relay_addr)
                 .map_err(|e| {
                     cfg_err("E190", e, "confira o bootstrap DHT para refresh do an?ncio")
                 })?;

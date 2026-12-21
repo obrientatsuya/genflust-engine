@@ -4,7 +4,7 @@ use std::net::SocketAddr;
 
 use ed25519_dalek::{Signature, Signer, SigningKey, VerifyingKey};
 
-use crate::dht_base::{Reader, put_addr, take_addr};
+use crate::dht_base::{Reader, put_addr, put_opt_addr, put_short_str, take_addr};
 
 pub const DHT_MAGIC: &[u8; 4] = b"GND1";
 pub const MAX_DHT_PACKET: usize = 1200;
@@ -19,6 +19,7 @@ pub struct RoomRecord {
     pub signature: [u8; 64],
     pub ice_ufrag: String,
     pub ice_pwd: String,
+    pub relay_addr: Option<SocketAddr>,
 }
 
 const RECORD_DOMAIN: &[u8] = b"genflust-dht-record-v1";
@@ -33,14 +34,14 @@ fn record_bytes(room: &[u8; 32], record: &RoomRecord) -> Vec<u8> {
     out.extend_from_slice(&record.public_key);
     put_short_str(&mut out, &record.ice_ufrag);
     put_short_str(&mut out, &record.ice_pwd);
+    match record.relay_addr {
+        Some(addr) => {
+            out.push(1);
+            put_addr(&mut out, addr);
+        }
+        None => out.push(0),
+    }
     out
-}
-
-fn put_short_str(out: &mut Vec<u8>, value: &str) {
-    let bytes = value.as_bytes();
-    let len = bytes.len().min(64);
-    out.push(len as u8);
-    out.extend_from_slice(&bytes[..len]);
 }
 
 /// Assina um registro de sala com a chave Ed25519 derivada de `seed`.
@@ -51,7 +52,7 @@ pub fn sign_record(
     player: u8,
     ttl_ms: u32,
 ) -> RoomRecord {
-    sign_record_with_ice(seed, room, addr, player, ttl_ms, "", "")
+    sign_record_full(seed, room, addr, player, ttl_ms, "", "", None)
 }
 
 /// Assina registro incluindo credenciais ICE (ufrag/pwd, curtas).
@@ -64,6 +65,21 @@ pub fn sign_record_with_ice(
     ice_ufrag: &str,
     ice_pwd: &str,
 ) -> RoomRecord {
+    sign_record_full(seed, room, addr, player, ttl_ms, ice_ufrag, ice_pwd, None)
+}
+
+/// Assina registro completo: credenciais ICE e endere?o relay TURN opcional.
+#[allow(clippy::too_many_arguments)]
+pub fn sign_record_full(
+    seed: [u8; 32],
+    room: [u8; 32],
+    addr: SocketAddr,
+    player: u8,
+    ttl_ms: u32,
+    ice_ufrag: &str,
+    ice_pwd: &str,
+    relay_addr: Option<SocketAddr>,
+) -> RoomRecord {
     let signing = SigningKey::from_bytes(&seed);
     let public_key = signing.verifying_key().to_bytes();
     let mut record = RoomRecord {
@@ -74,6 +90,7 @@ pub fn sign_record_with_ice(
         signature: [0u8; 64],
         ice_ufrag: ice_ufrag.chars().take(64).collect(),
         ice_pwd: ice_pwd.chars().take(64).collect(),
+        relay_addr,
     };
     let msg = record_bytes(&room, &record);
     record.signature = signing.sign(&msg).to_bytes();
@@ -157,6 +174,7 @@ impl DhtMessage {
                 out.extend_from_slice(&record.signature);
                 put_short_str(&mut out, &record.ice_ufrag);
                 put_short_str(&mut out, &record.ice_pwd);
+                put_opt_addr(&mut out, record.relay_addr);
             }
             Self::FindValue { id, room } => {
                 out.push(3);
@@ -177,6 +195,7 @@ impl DhtMessage {
                         out.extend_from_slice(&rec.signature);
                         put_short_str(&mut out, &rec.ice_ufrag);
                         put_short_str(&mut out, &rec.ice_pwd);
+                        put_opt_addr(&mut out, rec.relay_addr);
                     }
                     None => out.push(0),
                 }

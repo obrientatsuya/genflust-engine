@@ -51,6 +51,19 @@ pub(super) fn parse(
         }
         "--stun" => raw.net_stun.push(next_value(args, "--stun", "addr:port")?),
         "--relay" => raw.net_relay = Some(next_value(args, "--relay", "addr:port")?),
+        "--turn" => raw.net_turn = Some(next_value(args, "--turn", "addr:port")?),
+        "--turn-user" => {
+            let v = next_value(args, "--turn-user", "usuario")?;
+            raw.net_turn_auth
+                .get_or_insert_with(|| (String::new(), String::new()))
+                .0 = v;
+        }
+        "--turn-pass" => {
+            let v = next_value(args, "--turn-pass", "senha")?;
+            raw.net_turn_auth
+                .get_or_insert_with(|| (String::new(), String::new()))
+                .1 = v;
+        }
         "--room" => raw.net_room = Some(next_value(args, "--room", "hex de 64 caracteres")?),
         _ => return Err(usage_error(&format!("unknown flag: {flag}"))),
     }

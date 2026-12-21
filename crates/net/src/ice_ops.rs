@@ -1,10 +1,11 @@
-//! Envio de checks e loop de connectividade ICE (ENG-12-09).
+//! Envio de checks e loop de conectividade ICE (ENG-12-09).
+
+use std::io;
+use std::time::Instant;
 
 use super::*;
 use crate::nat::{NatConfig, NatError, NatRoute, RELAY_REG};
 use crate::stun_ice::IceMessage;
-use std::io;
-use std::time::Instant;
 
 impl IceAgent {
     pub(super) fn send_request(
@@ -47,13 +48,7 @@ impl IceAgent {
         Ok(())
     }
 
-    pub fn connect(
-        &mut self,
-        socket: &dyn PacketSocket,
-        token: u32,
-        config: &NatConfig,
-    ) -> Result<NatRoute, NatError> {
-        let remote_creds = self.remote_creds.clone().ok_or(NatError::Credentials)?;
+    pub(super) fn ensure_pairs(&mut self, socket: &dyn PacketSocket) -> Result<(), NatError> {
         if self.local.is_empty() {
             self.add_local(
                 CandidateKind::Host,
@@ -68,45 +63,101 @@ impl IceAgent {
         if self.pairs.is_empty() {
             return Err(NatError::NoRoute);
         }
+        Ok(())
+    }
+
+    /// Avança timers/retries/checklist e nominação no instante `now`.
+    pub(super) fn step_checks(
+        &mut self,
+        socket: &dyn PacketSocket,
+        now: Instant,
+        max_attempts: u8,
+    ) -> Result<(), NatError> {
+        for idx in 0..self.pairs.len() {
+            let p = self.pairs[idx];
+            if p.state == PairState::Failed || p.nominated {
+                continue;
+            }
+            if p.state == PairState::Succeeded {
+                if self.role == IceRole::Controlling && !p.nomination_sent {
+                    self.send_request(socket, idx, true)?;
+                } else if p.nomination_sent
+                    && p.attempts < max_attempts
+                    && p.last_sent
+                        .is_some_and(|t| now.duration_since(t) >= CHECK_INTERVAL)
+                {
+                    self.retries += 1;
+                    self.send_request(socket, idx, true)?;
+                }
+                continue;
+            }
+            let due = p
+                .last_sent
+                .is_none_or(|t| now.duration_since(t) >= CHECK_INTERVAL);
+            if !due {
+                continue;
+            }
+            if p.attempts >= max_attempts {
+                self.pairs[idx].state = PairState::Failed;
+                continue;
+            }
+            if p.attempts > 0 {
+                self.retries += 1;
+            }
+            self.send_request(socket, idx, false)?;
+        }
+        Ok(())
+    }
+
+    pub(super) fn relay_route(
+        &mut self,
+        socket: &dyn PacketSocket,
+        token: u32,
+        config: &NatConfig,
+    ) -> Result<NatRoute, NatError> {
+        let Some(relay) = config.relay else {
+            return Err(NatError::NoRoute);
+        };
+        let mut reg = Vec::from(&RELAY_REG[..]);
+        reg.extend_from_slice(&token.to_le_bytes());
+        socket
+            .send_to(&reg, relay)
+            .map_err(|e| NatError::Io(e.to_string()))?;
+        let local = self.local.first().copied().unwrap_or(Candidate::new(
+            CandidateKind::Host,
+            socket
+                .local_addr()
+                .map_err(|e| NatError::Io(e.to_string()))?,
+        ));
+        let remote = Candidate::new(CandidateKind::Relay, relay);
+        self.selected = Some(CandidatePair {
+            local,
+            remote,
+            priority: pair_priority(&local, &remote),
+            state: PairState::Succeeded,
+            nominated: true,
+            attempts: 0,
+            last_sent: None,
+            txid: None,
+            nomination_sent: true,
+        });
+        Ok(NatRoute::Relay(relay))
+    }
+
+    pub fn connect(
+        &mut self,
+        socket: &dyn PacketSocket,
+        token: u32,
+        config: &NatConfig,
+    ) -> Result<NatRoute, NatError> {
+        let remote_creds = self.remote_creds.clone().ok_or(NatError::Credentials)?;
+        self.ensure_pairs(socket)?;
         let deadline = Instant::now() + config.probe_timeout;
         let max_attempts = config.punch_attempts.clamp(1, 4) as u8;
         let mut buf = [0u8; 1500];
         loop {
             let now = Instant::now();
-            // Envia checks iniciais e retries (checklist com timers).
-            for idx in 0..self.pairs.len() {
-                let p = self.pairs[idx];
-                if p.state == PairState::Failed || p.nominated {
-                    continue;
-                }
-                if p.state == PairState::Succeeded {
-                    if self.role == IceRole::Controlling && !p.nomination_sent {
-                        self.send_request(socket, idx, true)?;
-                    } else if p.nomination_sent
-                        && p.attempts < max_attempts
-                        && p.last_sent
-                            .is_some_and(|t| now.duration_since(t) >= CHECK_INTERVAL)
-                    {
-                        self.retries += 1;
-                        self.send_request(socket, idx, true)?;
-                    }
-                    continue;
-                }
-                let due = p
-                    .last_sent
-                    .is_none_or(|t| now.duration_since(t) >= CHECK_INTERVAL);
-                if !due {
-                    continue;
-                }
-                if p.attempts >= max_attempts {
-                    self.pairs[idx].state = PairState::Failed;
-                    continue;
-                }
-                if p.attempts > 0 {
-                    self.retries += 1;
-                }
-                self.send_request(socket, idx, false)?;
-            }
+            self.step_checks(socket, now, max_attempts)?;
             if let Some(sel) = self.selected
                 && sel.nominated
             {
@@ -136,31 +187,6 @@ impl IceAgent {
                 Err(e) => return Err(NatError::Io(e.to_string())),
             }
         }
-        // Sem par direto: relay explícito, se configurado.
-        if let Some(relay) = config.relay {
-            let mut reg = Vec::from(&RELAY_REG[..]);
-            reg.extend_from_slice(&token.to_le_bytes());
-            let _ = socket.send_to(&reg, relay);
-            let local = self.local.first().copied().unwrap_or(Candidate::new(
-                CandidateKind::Host,
-                socket
-                    .local_addr()
-                    .map_err(|e| NatError::Io(e.to_string()))?,
-            ));
-            let remote = Candidate::new(CandidateKind::Relay, relay);
-            self.selected = Some(CandidatePair {
-                local,
-                remote,
-                priority: pair_priority(&local, &remote),
-                state: PairState::Succeeded,
-                nominated: true,
-                attempts: 0,
-                last_sent: None,
-                txid: None,
-                nomination_sent: false,
-            });
-            return Ok(NatRoute::Relay(relay));
-        }
-        Err(NatError::NoRoute)
+        self.relay_route(socket, token, config)
     }
 }

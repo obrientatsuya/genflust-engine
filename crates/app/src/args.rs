@@ -256,6 +256,9 @@ pub fn parse(mut iter: impl Iterator<Item = String>) -> Result<cli::Cli, ExitCod
         net_dht_bootstrap: raw.net_dht_bootstrap,
         net_stun: raw.net_stun,
         net_relay: raw.net_relay,
+        net_turn: raw.net_turn,
+        net_turn_user: raw.net_turn_auth.as_ref().map(|(u, _)| u.clone()),
+        net_turn_pass: raw.net_turn_auth.as_ref().map(|(_, p)| p.clone()),
         net_room: raw.net_room,
         command: parsed,
     })

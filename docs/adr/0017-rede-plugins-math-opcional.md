@@ -29,8 +29,13 @@ Q16.16 (`i32`).
      re-predição após correção e erro explícito de horizonte;
    - DHT Kademlia-lite real sobre UDP (PING/PONG/STORE/FIND_VALUE/FIND_NODE/
      NODES/REVOKE, TTL, tabela limitada por XOR, bootstrap configurável);
-   - NAT: STUN Binding/XOR-MAPPED-ADDRESS, hole punching com token, relay UDP
-     fallback explícito;
+   - NAT/ICE/TURN: STUN Binding/XOR-MAPPED-ADDRESS, ICE full agent (pap?is
+  controlling/controlled, credenciais ufrag/pwd assinadas no DHT,
+  MESSAGE-INTEGRITY HMAC-SHA1, checklist/timers/retries, peer-reflexive,
+  USE-CANDIDATE/nomina??o regular), mesh multi-peer no mesmo socket, fallback
+  relay UDP expl?cito e TURN UDP subset (Allocate/Refresh/CreatePermission/
+  ChannelBind/ChannelData/Send-Data Indication com long-term auth);
+  `relay_addr` TURN no registro DHT assinado;
    - sessão P2P: eleição determinística coordenador/shadow, heartbeat,
      takeover token, checksum de tick assentado via histórico integral,
      `StateSnapshot` chunked validado e resync.
@@ -70,11 +75,12 @@ Q16.16 (`i32`).
 - P2P sem anti-cheat prometido: peers confiam na simulação/checksum; o modelo de
   autoridade é coordenador/shadow para resync/arbitragem, não segurança contra
   peer malicioso.
-- DHT/NAT têm testes locais determinísticos/loopback (bootstrap local, STUN
-  fake, sockets/UDP/relay local); smoke WAN real (NAT simétrico, internet) é
-  manual e não é gate de CI. `engine net` usa peers manuais `--peer id=addr`;
-  descoberta/NAT estão disponíveis como plugins/API, não como matchmaking
-  automático de servidor público.
+- DHT/NAT/ICE/TURN t?m testes locais determin?sticos/loopback (bootstrap
+  local, STUN fake, NAT simulado via proxy sockets, TURN server local, mesh 3
+  peers); smoke WAN real (NAT sim?trico, internet) ? manual e n?o ? gate de CI.
+  ICE/TURN cobrem o data path do jogo (datagrama); n?o h? plano de m?dia
+  RTP/RTCP, ICE-TCP, MESSAGE-INTEGRITY-SHA256/FINGERPRINT, TURN-TCP/TLS,
+  relay IPv6 ou banco multi-usu?rio/rota??o de nonce no servidor TURN.
 - `engine net` é headless e sem integração de teclado/janela; o exemplo
   `examples/net_duel` é 100% Luau/TOML e os testes de integração usam
   `--features net`.

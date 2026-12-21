@@ -1,7 +1,6 @@
-//! ICE (RFC 8445 subset operacional, ENG-12-09): papéis controlling/controlled,
-//! credenciais curtas, checks STUN com MESSAGE-INTEGRITY, checklist ordenada
-//! com timers/retries, peer-reflexive, USE-CANDIDATE/nominação regular e
-//! fallback relay explícito. Não implementa TURN completo/MESH.
+//! ICE full agent (ENG-12-09): pap?is controlling/controlled, credenciais
+//! curtas, MESSAGE-INTEGRITY, checklist com timers/retries, peer-reflexive,
+//! nomina??o regular, mesh multi-peer e fallback relay/TURN expl?cito.
 
 use crate::stun_ice::IceRoleAttr;
 use std::net::SocketAddr;
@@ -12,8 +11,11 @@ mod types;
 pub use types::*;
 #[path = "ice_handle.rs"]
 mod handle;
+#[path = "ice_mesh.rs"]
+mod mesh;
 #[path = "ice_ops.rs"]
 mod ops;
+pub use mesh::connect_mesh;
 
 const CHECK_INTERVAL: Duration = Duration::from_millis(50);
 

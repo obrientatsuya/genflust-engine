@@ -86,6 +86,44 @@ pub fn run(root: &Path, fmt: &dyn Formatter, cli: &Cli) -> Result<i32, EngineErr
         .as_deref()
         .map(|raw| addr(raw, "--relay"))
         .transpose()?;
+    let turn_addr = cli
+        .net_turn
+        .as_deref()
+        .map(|raw| addr(raw, "--turn"))
+        .transpose()?;
+    let turn = match turn_addr {
+        Some(server) => {
+            let (Some(username), Some(password)) =
+                (cli.net_turn_user.clone(), cli.net_turn_pass.clone())
+            else {
+                return Err(bad(
+                    "--turn exige --turn-user e --turn-pass",
+                    "use --turn <addr> --turn-user <usuario> --turn-pass <senha>",
+                ));
+            };
+            Some(net::TurnClientConfig {
+                server,
+                username,
+                password,
+                lifetime_secs: 600,
+            })
+        }
+        None => {
+            if cli.net_turn_user.is_some() || cli.net_turn_pass.is_some() {
+                return Err(bad(
+                    "--turn-user/--turn-pass exigem --turn",
+                    "use --turn <addr> junto com as credenciais",
+                ));
+            }
+            None
+        }
+    };
+    if relay.is_some() && turn.is_some() {
+        return Err(bad(
+            "--relay (UDP) e --turn (RFC 5766) sao mutuamente exclusivos",
+            "use --relay para relay UDP ou --turn para TURN",
+        ));
+    }
     let room = match &cli.net_room {
         Some(hex) => room_id(hex)?,
         None => [0x47; 32],
@@ -109,9 +147,9 @@ pub fn run(root: &Path, fmt: &dyn Formatter, cli: &Cli) -> Result<i32, EngineErr
     config.timeout_ticks = 20;
     let project = Project::build(root, cli.seed)?;
     let mut rt = if bootstrap.is_empty() {
-        if !stun_servers.is_empty() || relay.is_some() {
+        if !stun_servers.is_empty() || relay.is_some() || turn.is_some() {
             return Err(bad(
-                "--stun/--relay exigem o modo --dht-bootstrap",
+                "--stun/--relay/--turn exigem o modo --dht-bootstrap",
                 "use --dht-bootstrap para NAT/ICE ou remova-os no modo manual",
             ));
         }
@@ -132,6 +170,7 @@ pub fn run(root: &Path, fmt: &dyn Formatter, cli: &Cli) -> Result<i32, EngineErr
             bootstrap,
             dht_bind: None,
             nat,
+            turn,
             ttl: Duration::from_secs(60),
             discovery_timeout: Duration::from_secs(4),
         };

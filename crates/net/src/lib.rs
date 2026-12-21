@@ -21,13 +21,16 @@ pub mod session_snapshot;
 pub mod stun;
 pub mod stun_ice;
 pub mod transport;
+pub mod turn_client;
+pub mod turn_server;
+pub mod turn_wire;
 pub mod wire;
 pub mod wire_codec;
 
 pub use dht::{DhtError, DhtNode};
 pub use ice::{
     Candidate, CandidateKind, CandidatePair, IceAgent, IceCredentials, IceRole, PacketSocket,
-    PairState,
+    PairState, connect_mesh,
 };
 pub use nat::{NatConfig, NatError, NatRoute, RelayServer};
 pub use player_frame::PlayerFrame;
@@ -35,4 +38,6 @@ pub use rollback::RollbackSession;
 pub use rollback_types::{RollbackError, RollbackState};
 pub use session::{SessionConfig, SessionCore, SessionError, validate_handshake};
 pub use transport::{DatagramTransport, InboundPacket, UdpTransport, relay_peer_addr};
+pub use turn_client::{TurnClient, TurnClientConfig};
+pub use turn_server::{TurnConfig, TurnServer};
 pub use wire::{Handshake, MathBackend, NetMessage, WireError};

@@ -1,5 +1,5 @@
-//! STUN mínimo (RFC 5389): Binding Request/Response e XOR-MAPPED-ADDRESS
-//! (ENG-12-09). Não é um servidor TURN; NAT traversal usa o socket do jogo.
+//! STUN m?nimo (RFC 5389): Binding Request/Response e XOR-MAPPED-ADDRESS
+//! (ENG-12-09). TURN fica em `turn_wire`/`turn_server`/`turn_client`.
 
 use std::net::{IpAddr, Ipv4Addr, Ipv6Addr, SocketAddr, UdpSocket};
 use std::time::{Duration, Instant};

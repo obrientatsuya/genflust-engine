@@ -321,6 +321,7 @@ fn p2p_dht_bootstrap_discovers_and_connects_two_runtimes() {
                     punch_attempts: 5,
                     probe_timeout: std::time::Duration::from_millis(1000),
                 },
+                turn: None,
                 ttl: std::time::Duration::from_secs(30),
                 discovery_timeout: std::time::Duration::from_secs(3),
             };
@@ -533,6 +534,7 @@ fn p2p_runtime_falls_back_to_relay_when_direct_nat_is_unreachable() {
                     punch_attempts: 2,
                     probe_timeout: std::time::Duration::from_millis(80),
                 },
+                turn: None,
                 ttl: std::time::Duration::from_secs(30),
                 discovery_timeout: std::time::Duration::from_secs(3),
             };
@@ -597,4 +599,372 @@ fn project_native_host_exposes_only_active_plugins_l0() {
     assert!(!l0.iter().any(|(n, _)| n == "math_q32"));
     assert!(l0.iter().all(|(_, text)| !text.trim().is_empty()));
     let _ = std::fs::remove_dir_all(&root);
+}
+
+#[test]
+fn p2p_runtime_falls_back_to_turn_with_long_term_auth() {
+    use app::P2pConfig;
+    use net::stun::{BINDING_REQUEST, build_binding_response};
+    use net::{DhtNode, NatConfig, TurnConfig, TurnServer};
+
+    let root = scratch("p2p-turn");
+    let bootstrap = DhtNode::bind("127.0.0.1:0".parse().unwrap(), 99, vec![]).unwrap();
+    let bs = bootstrap.local_addr().unwrap();
+    let stop = std::sync::Arc::new(std::sync::atomic::AtomicBool::new(false));
+    let stop_t = stop.clone();
+    let dht_server = std::thread::spawn(move || {
+        let mut node = bootstrap;
+        while !stop_t.load(std::sync::atomic::Ordering::Relaxed) {
+            let _ = node.poll_once();
+            std::thread::sleep(std::time::Duration::from_millis(1));
+        }
+    });
+    let turn = TurnServer::bind(
+        "127.0.0.1:0".parse().unwrap(),
+        TurnConfig {
+            realm: "genflust".into(),
+            nonce: "nonce-runtime".into(),
+            username: "peer".into(),
+            password: "segredo".into(),
+            lifetime_secs: 120,
+        },
+    )
+    .unwrap();
+    let turn_addr = turn.local_addr().unwrap();
+    let stop_r = stop.clone();
+    let turn_server = std::thread::spawn(move || {
+        let mut turn = turn;
+        while !stop_r.load(std::sync::atomic::Ordering::Relaxed) {
+            let _ = turn.poll_once();
+            std::thread::sleep(std::time::Duration::from_millis(1));
+        }
+    });
+    // STUN falso devolve mapped inalcan??vel; ICE direto falha e cai no TURN.
+    let stun = std::net::UdpSocket::bind("127.0.0.1:0").unwrap();
+    stun.set_nonblocking(true).unwrap();
+    let stun_addr = stun.local_addr().unwrap();
+    let stop_s = stop.clone();
+    let fake_mapped: SocketAddr = "127.0.0.1:1".parse().unwrap();
+    let stun_server = std::thread::spawn(move || {
+        let mut buf = [0u8; 256];
+        while !stop_s.load(std::sync::atomic::Ordering::Relaxed) {
+            match stun.recv_from(&mut buf) {
+                Ok((len, from))
+                    if len >= 20 && u16::from_be_bytes([buf[0], buf[1]]) == BINDING_REQUEST =>
+                {
+                    let mut txid = [0u8; 12];
+                    txid.copy_from_slice(&buf[8..20]);
+                    let _ = stun.send_to(&build_binding_response(&txid, fake_mapped), from);
+                }
+                _ => {}
+            }
+            std::thread::sleep(std::time::Duration::from_millis(1));
+        }
+    });
+    let room = [0x79u8; 32];
+    let run = |local_id: u8| {
+        let root = root.clone();
+        std::thread::spawn(move || -> Result<(u64, u64), String> {
+            let config = SessionConfig::new(room, local_id, 2, 42);
+            let project = Project::build(&root, 42).map_err(|e| e.msg)?;
+            let p2p = P2pConfig {
+                room,
+                bootstrap: vec![bs],
+                dht_bind: None,
+                nat: NatConfig {
+                    stun_servers: vec![stun_addr],
+                    relay: None,
+                    punch_attempts: 2,
+                    probe_timeout: std::time::Duration::from_millis(80),
+                },
+                turn: Some(net::TurnClientConfig {
+                    server: turn_addr,
+                    username: "peer".into(),
+                    password: "segredo".into(),
+                    lifetime_secs: 120,
+                }),
+                ttl: std::time::Duration::from_secs(30),
+                discovery_timeout: std::time::Duration::from_secs(3),
+            };
+            let mut rt = app::bind_p2p("127.0.0.1:0".parse().unwrap(), config, project, p2p)
+                .map_err(|e| format!("{}: {}", e.code, e.msg))?;
+            rt.send_hello().map_err(|e| e.msg)?;
+            let deadline = Instant::now() + Duration::from_secs(4);
+            while rt.handshaken_peers() < rt.peer_count() {
+                rt.poll_incoming().map_err(|e| e.msg)?;
+                if Instant::now() >= deadline {
+                    return Err("handshake timeout turn".into());
+                }
+                std::thread::sleep(Duration::from_millis(2));
+            }
+            for _ in 0..4 {
+                rt.poll_incoming().map_err(|e| e.msg)?;
+                rt.tick().map_err(|e| e.msg)?;
+                std::thread::sleep(Duration::from_millis(16));
+            }
+            let settle = Instant::now() + Duration::from_millis(120);
+            while Instant::now() < settle {
+                rt.poll_incoming().map_err(|e| e.msg)?;
+                std::thread::sleep(Duration::from_millis(2));
+            }
+            Ok((
+                rt.project().frame_hash,
+                rt.project().state_hash().map_err(|e| e.msg)?,
+            ))
+        })
+    };
+    let a = run(0);
+    let b = run(1);
+    let ra = a.join().unwrap().unwrap();
+    let rb = b.join().unwrap().unwrap();
+    assert_eq!(ra.0, rb.0, "frame_hash turn");
+    assert_eq!(ra.1, rb.1, "state_hash turn");
+    stop.store(true, std::sync::atomic::Ordering::Relaxed);
+    dht_server.join().unwrap();
+    turn_server.join().unwrap();
+    stun_server.join().unwrap();
+    std::fs::remove_dir_all(&root).ok();
+}
+
+#[test]
+fn p2p_three_peer_mesh_over_dht_and_ice_converges() {
+    use app::P2pConfig;
+    use net::{DhtNode, NatConfig};
+
+    let root = scratch("p2p-mesh3");
+    let bootstrap = DhtNode::bind("127.0.0.1:0".parse().unwrap(), 99, vec![]).unwrap();
+    let bs = bootstrap.local_addr().unwrap();
+    let stop = std::sync::Arc::new(std::sync::atomic::AtomicBool::new(false));
+    let stop_t = stop.clone();
+    let server = std::thread::spawn(move || {
+        let mut node = bootstrap;
+        while !stop_t.load(std::sync::atomic::Ordering::Relaxed) {
+            let _ = node.poll_once();
+            std::thread::sleep(std::time::Duration::from_millis(1));
+        }
+    });
+    let room = [0x7au8; 32];
+    let run = |local_id: u8| {
+        let root = root.clone();
+        std::thread::spawn(move || -> Result<(u64, u64), String> {
+            let config = SessionConfig::new(room, local_id, 3, 42);
+            let project = Project::build(&root, 42).map_err(|e| e.msg)?;
+            let p2p = P2pConfig {
+                room,
+                bootstrap: vec![bs],
+                dht_bind: None,
+                nat: NatConfig {
+                    stun_servers: vec![],
+                    relay: None,
+                    punch_attempts: 4,
+                    probe_timeout: std::time::Duration::from_millis(1200),
+                },
+                turn: None,
+                ttl: std::time::Duration::from_secs(30),
+                discovery_timeout: std::time::Duration::from_secs(3),
+            };
+            let mut rt = app::bind_p2p("127.0.0.1:0".parse().unwrap(), config, project, p2p)
+                .map_err(|e| format!("{}: {}", e.code, e.msg))?;
+            rt.send_hello().map_err(|e| e.msg)?;
+            let deadline = Instant::now() + Duration::from_secs(4);
+            while rt.handshaken_peers() < rt.peer_count() {
+                rt.poll_incoming().map_err(|e| e.msg)?;
+                if Instant::now() >= deadline {
+                    return Err(format!(
+                        "handshake timeout mesh3: {}/{}",
+                        rt.handshaken_peers(),
+                        rt.peer_count()
+                    ));
+                }
+                std::thread::sleep(Duration::from_millis(2));
+            }
+            for _ in 0..4 {
+                rt.poll_incoming().map_err(|e| e.msg)?;
+                rt.tick().map_err(|e| e.msg)?;
+                std::thread::sleep(Duration::from_millis(16));
+            }
+            let settle = Instant::now() + Duration::from_millis(120);
+            while Instant::now() < settle {
+                rt.poll_incoming().map_err(|e| e.msg)?;
+                std::thread::sleep(Duration::from_millis(2));
+            }
+            Ok((
+                rt.project().frame_hash,
+                rt.project().state_hash().map_err(|e| e.msg)?,
+            ))
+        })
+    };
+    let handles: Vec<_> = (0..3u8).map(run).collect();
+    let results: Vec<_> = handles
+        .into_iter()
+        .map(|h| h.join().unwrap().unwrap())
+        .collect();
+    assert_eq!(results[0], results[1], "peer 0/1 mesh3");
+    assert_eq!(results[1], results[2], "peer 1/2 mesh3");
+    stop.store(true, std::sync::atomic::Ordering::Relaxed);
+    server.join().unwrap();
+    std::fs::remove_dir_all(&root).ok();
+}
+
+#[test]
+fn engine_net_cli_accepts_turn_flags_and_rejects_missing_credentials() {
+    use net::{DhtNode, TurnConfig, TurnServer};
+    use std::process::Command;
+
+    let root = scratch("cli-turn");
+    std::fs::write(
+        root.join("engine.toml"),
+        "name = \"netdemo\"\nfeatures = [\"net\"]\n",
+    )
+    .unwrap();
+    let bin = env!("CARGO_BIN_EXE_engine");
+    // Sem --turn-user/--turn-pass: erro estruturado (sem fallback silencioso).
+    let bad = Command::new(bin)
+        .current_dir(&root)
+        .args([
+            "net",
+            "--player",
+            "0",
+            "--players",
+            "2",
+            "--dht-bootstrap",
+            "127.0.0.1:9",
+            "--turn",
+            "127.0.0.1:10",
+        ])
+        .output()
+        .unwrap();
+    assert!(!bad.status.success());
+    assert!(String::from_utf8_lossy(&bad.stderr).contains("E190"));
+
+    let bootstrap = DhtNode::bind("127.0.0.1:0".parse().unwrap(), 99, vec![]).unwrap();
+    let bs = bootstrap.local_addr().unwrap();
+    let stop = std::sync::Arc::new(std::sync::atomic::AtomicBool::new(false));
+    let stop_d = stop.clone();
+    let dht_server = std::thread::spawn(move || {
+        let mut node = bootstrap;
+        while !stop_d.load(std::sync::atomic::Ordering::Relaxed) {
+            let _ = node.poll_once();
+            std::thread::sleep(Duration::from_millis(1));
+        }
+    });
+    let turn = TurnServer::bind(
+        "127.0.0.1:0".parse().unwrap(),
+        TurnConfig {
+            realm: "genflust".into(),
+            nonce: "nonce-cli".into(),
+            username: "peer".into(),
+            password: "segredo".into(),
+            lifetime_secs: 120,
+        },
+    )
+    .unwrap();
+    let turn_addr = turn.local_addr().unwrap();
+    let stop_t = stop.clone();
+    let turn_server = std::thread::spawn(move || {
+        let mut turn = turn;
+        while !stop_t.load(std::sync::atomic::Ordering::Relaxed) {
+            let _ = turn.poll_once();
+            std::thread::sleep(Duration::from_millis(1));
+        }
+    });
+    let stun = std::net::UdpSocket::bind("127.0.0.1:0").unwrap();
+    stun.set_nonblocking(true).unwrap();
+    let stun_addr = stun.local_addr().unwrap();
+    let stop_s = stop.clone();
+    let fake_mapped: SocketAddr = "127.0.0.1:1".parse().unwrap();
+    let stun_server = std::thread::spawn(move || {
+        let mut buf = [0u8; 256];
+        while !stop_s.load(std::sync::atomic::Ordering::Relaxed) {
+            if let Ok((len, from)) = stun.recv_from(&mut buf)
+                && len >= 20
+                && u16::from_be_bytes([buf[0], buf[1]]) == net::stun::BINDING_REQUEST
+            {
+                let mut txid = [0u8; 12];
+                txid.copy_from_slice(&buf[8..20]);
+                let _ = stun.send_to(&net::stun::build_binding_response(&txid, fake_mapped), from);
+            }
+            std::thread::sleep(Duration::from_millis(1));
+        }
+    });
+    let mut port0 = 47100u16;
+    while std::net::UdpSocket::bind(("127.0.0.1", port0)).is_err() {
+        port0 += 1;
+    }
+    let mut port1 = port0 + 1;
+    while std::net::UdpSocket::bind(("127.0.0.1", port1)).is_err() {
+        port1 += 1;
+    }
+    let bind0 = format!("127.0.0.1:{port0}");
+    let bind1 = format!("127.0.0.1:{port1}");
+    let bs_text = bs.to_string();
+    let turn_text = turn_addr.to_string();
+    let stun_text = stun_addr.to_string();
+    let common = [
+        "--dht-bootstrap",
+        &bs_text,
+        "--stun",
+        &stun_text,
+        "--turn",
+        &turn_text,
+        "--turn-user",
+        "peer",
+        "--turn-pass",
+        "segredo",
+        "--frames",
+        "4",
+    ];
+    let args0: Vec<String> = ["net", "--player", "0", "--players", "2", "--bind", &bind0]
+        .iter()
+        .map(|s| s.to_string())
+        .chain(common.iter().map(|s| s.to_string()))
+        .collect();
+    let args1: Vec<String> = ["net", "--player", "1", "--players", "2", "--bind", &bind1]
+        .iter()
+        .map(|s| s.to_string())
+        .chain(common.iter().map(|s| s.to_string()))
+        .collect();
+    let c0 = Command::new(bin)
+        .current_dir(&root)
+        .args(&args0)
+        .stdout(std::process::Stdio::piped())
+        .stderr(std::process::Stdio::piped())
+        .spawn()
+        .unwrap();
+    let c1 = Command::new(bin)
+        .current_dir(&root)
+        .args(&args1)
+        .stdout(std::process::Stdio::piped())
+        .stderr(std::process::Stdio::piped())
+        .spawn()
+        .unwrap();
+    let o0 = c0.wait_with_output().unwrap();
+    let o1 = c1.wait_with_output().unwrap();
+    stop.store(true, std::sync::atomic::Ordering::Relaxed);
+    assert!(
+        o0.status.success(),
+        "p0: {}",
+        String::from_utf8_lossy(&o0.stderr)
+    );
+    assert!(
+        o1.status.success(),
+        "p1: {}",
+        String::from_utf8_lossy(&o1.stderr)
+    );
+    let t0 = String::from_utf8_lossy(&o0.stdout);
+    let t1 = String::from_utf8_lossy(&o1.stdout);
+    let line = |t: &str| {
+        t.lines()
+            .find(|l| l.contains("net[1]"))
+            .unwrap()
+            .split(',')
+            .map(str::to_string)
+            .collect::<Vec<_>>()
+    };
+    assert_eq!(line(&t0)[3], line(&t1)[3], "frame_hash TURN CLI");
+    assert_eq!(line(&t0)[4], line(&t1)[4], "state_hash TURN CLI");
+    dht_server.join().unwrap();
+    turn_server.join().unwrap();
+    stun_server.join().unwrap();
+    std::fs::remove_dir_all(&root).ok();
 }

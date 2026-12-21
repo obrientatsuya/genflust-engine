@@ -81,6 +81,9 @@ pub struct Cli {
     pub net_dht_bootstrap: Vec<String>,
     pub net_stun: Vec<String>,
     pub net_relay: Option<String>,
+    pub net_turn: Option<String>,
+    pub net_turn_user: Option<String>,
+    pub net_turn_pass: Option<String>,
     pub net_room: Option<String>,
     pub command: Command,
 }

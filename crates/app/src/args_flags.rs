@@ -69,6 +69,8 @@ pub(crate) struct Raw {
     pub(crate) net_dht_bootstrap: Vec<String>,
     pub(crate) net_stun: Vec<String>,
     pub(crate) net_relay: Option<String>,
+    pub(crate) net_turn: Option<String>,
+    pub(crate) net_turn_auth: Option<(String, String)>,
     pub(crate) net_room: Option<String>,
     pub(crate) positionals: Vec<String>,
 }
@@ -121,6 +123,8 @@ impl Raw {
             net_dht_bootstrap: Vec::new(),
             net_stun: Vec::new(),
             net_relay: None,
+            net_turn: None,
+            net_turn_auth: None,
             net_room: None,
             positionals: Vec::new(),
         }
@@ -223,7 +227,7 @@ pub(crate) fn parse_flag(
             };
         }
         other @ ("--player" | "--players" | "--bind" | "--peer" | "--dht-bootstrap" | "--stun"
-        | "--relay" | "--room") => {
+        | "--relay" | "--turn" | "--turn-user" | "--turn-pass" | "--room") => {
             net_args::parse(raw, other, args)?;
         }
         "--seed" => {

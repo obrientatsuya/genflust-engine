@@ -530,6 +530,28 @@ fn dht_rejects_invalid_signature_and_tampered_records() {
     bad_sig.signature[0] ^= 1;
     assert!(!bad_sig.verify(&room2));
     assert!(!good.verify(&room2), "assinatura ? vinculada ? sala");
+    // relay TURN opcional tamb?m entra na assinatura e no wire.
+    let relay: SocketAddr = "203.0.113.50:5000".parse().unwrap();
+    let signed = net::dht_codec::sign_record_full(
+        [7u8; 32],
+        room,
+        addr,
+        0,
+        5_000,
+        "ufrag",
+        "pwd",
+        Some(relay),
+    );
+    assert!(signed.verify(&room));
+    let mut tampered_relay = signed.clone();
+    tampered_relay.relay_addr = Some("203.0.113.51:5000".parse().unwrap());
+    assert!(!tampered_relay.verify(&room));
+    let msg = DhtMessage::Value {
+        id: 9,
+        room,
+        record: Some(signed),
+    };
+    assert_eq!(DhtMessage::decode(&msg.encode()).unwrap(), msg);
 }
 
 #[derive(Default)]
@@ -794,4 +816,69 @@ fn ice_full_handshake_over_simulated_nat_proxy_sockets() {
     assert!(b_recv >= 1);
     assert!(a.selected.unwrap().nominated);
     assert!(sel_b.unwrap().nominated);
+}
+
+#[test]
+fn ice_mesh_three_peers_select_direct_pairs_simultaneously() {
+    use net::ice::{IceCredentials, IceRole};
+    use std::collections::BTreeMap;
+    let addrs: Vec<SocketAddr> = (0..3)
+        .map(|_| {
+            let s = UdpSocket::bind("127.0.0.1:0").unwrap();
+            s.set_nonblocking(true).unwrap();
+            s.local_addr().unwrap()
+        })
+        .collect();
+    let creds: Vec<IceCredentials> = (0..3)
+        .map(|i| IceCredentials::from_seed(format!("mesh-{i}").as_bytes()))
+        .collect();
+    let cfg = NatConfig {
+        stun_servers: vec![],
+        relay: None,
+        punch_attempts: 4,
+        probe_timeout: Duration::from_millis(1500),
+    };
+    let mut handles = Vec::new();
+    for i in 0..3u8 {
+        let sock = UdpSocket::bind(addrs[usize::from(i)]).unwrap();
+        sock.set_nonblocking(true).unwrap();
+        let mut agents = BTreeMap::new();
+        for j in 0..3u8 {
+            if i == j {
+                continue;
+            }
+            let role = if i < j {
+                IceRole::Controlling
+            } else {
+                IceRole::Controlled
+            };
+            let mut agent = IceAgent::new(
+                role,
+                creds[usize::from(i)].clone(),
+                100 + u64::from(i) * 10 + u64::from(j),
+            );
+            agent.set_remote_credentials(creds[usize::from(j)].clone());
+            agent.add_local(CandidateKind::Host, addrs[usize::from(i)]);
+            agent.add_remote(CandidateKind::Host, addrs[usize::from(j)]);
+            agents.insert(j, agent);
+        }
+        let cfg_t = cfg.clone();
+        handles.push(std::thread::spawn(move || {
+            let routes = net::connect_mesh(&sock, &mut agents, u32::from(i) + 1, &cfg_t).unwrap();
+            let nominated = agents
+                .values()
+                .all(|a| a.selected.is_some_and(|p| p.nominated));
+            let sent: u32 = agents.values().map(|a| a.checks_sent).sum();
+            (routes, nominated, sent)
+        }));
+    }
+    for (i, handle) in handles.into_iter().enumerate() {
+        let (routes, nominated, sent) = handle.join().unwrap();
+        assert_eq!(routes.len(), 2, "peer {i} conectou aos 2 peers");
+        assert!(nominated, "peer {i} nominou todos os pares");
+        assert!(sent >= 2, "peer {i} enviou checks: {sent}");
+        for (j, route) in routes {
+            assert_eq!(route, NatRoute::Direct(addrs[usize::from(j)]));
+        }
+    }
 }
