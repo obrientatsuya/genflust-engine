@@ -44,6 +44,9 @@ jobs:
       - name: Contract and registry suites
         run: cargo test -p contract-suite -p gfx -p assets -p input -p schema -p registry
 
+      - name: WASM host study (isolated dev-only crate)
+        run: cargo test --manifest-path studies/wasm-host/Cargo.toml --locked
+
       - name: Arch check
         run: cargo xtask arch-check
 

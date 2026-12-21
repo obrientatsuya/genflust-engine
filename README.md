@@ -2,7 +2,7 @@
 
 > Rust core + Luau scripting. Pixel art/2D. Open source, full modular, CLI-first, extremely agent friendly (FIRST).
 
-> **Status:** fases 1?10 implementadas e verificadas no `main` — ver [docs/estado.md](docs/estado.md) e [docs/evidencias.md](docs/evidencias.md). A interface atual (Live View interativa + editores) está especificada em [docs/design-interfaces.md](docs/design-interfaces.md); itens marcados *(proposta)* ainda não são contrato.
+> **Status:** fases 1?10 implementadas e verificadas no `main`; fase 11 (pesquisas futuras) com decis?es registradas em `docs/fase11.md` — ver [docs/estado.md](docs/estado.md) e [docs/evidencias.md](docs/evidencias.md). A interface atual (Live View interativa + editores) está especificada em [docs/design-interfaces.md](docs/design-interfaces.md); itens marcados *(proposta)* ainda não são contrato.
 
 ---
 
