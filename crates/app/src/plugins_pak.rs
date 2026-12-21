@@ -17,8 +17,16 @@ impl PluginHost {
         script: &script::ScriptHost,
     ) -> Result<Self, EngineError> {
         let enabled = &config.plugins.enabled;
+        let native = crate::native_host::NativePluginHost::load(
+            config,
+            &crate::project_mount::available_features(),
+        )?;
+        let mut host = Self {
+            native,
+            ..Self::default()
+        };
         if enabled.is_empty() {
-            return Ok(Self::default());
+            return Ok(host);
         }
         let mut installed: BTreeMap<String, (PathBuf, PluginManifest)> = BTreeMap::new();
         let mut requested = enabled.clone();
@@ -51,7 +59,6 @@ impl PluginHost {
             );
         }
         let order = resolve_order(&requested, &installed)?;
-        let mut host = Self::default();
         for name in order {
             let Some((_, manifest)) = installed.get(&name) else {
                 return Err(EngineError::new(

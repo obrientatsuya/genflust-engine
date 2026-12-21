@@ -115,6 +115,9 @@ pub fn parse(mut iter: impl Iterator<Item = String>) -> Result<cli::Cli, ExitCod
             "search requires a term: engine search \"screen shake\"",
         ));
     }
+    if cmd == "net" && raw.net_player >= raw.net_players {
+        return Err(usage_error("net requires --player < --players"));
+    }
     if cmd == "plugin" && plugin_action.is_none() {
         return Err(usage_error("plugin requires add|rm|list|info"));
     }
@@ -192,6 +195,7 @@ pub fn parse(mut iter: impl Iterator<Item = String>) -> Result<cli::Cli, ExitCod
         "record" => cli::Command::Record,
         "build" => cli::Command::Build,
         "board" => cli::Command::Board,
+        "net" => cli::Command::Net,
         "screenshot" => cli::Command::Screenshot,
         other => return Err(usage_error(&format!("unknown command: {other}"))),
     };
@@ -245,6 +249,17 @@ pub fn parse(mut iter: impl Iterator<Item = String>) -> Result<cli::Cli, ExitCod
         resolution: raw.resolution,
         target: raw.target,
         profile: raw.profile,
+        net_player: raw.net_player,
+        net_players: raw.net_players,
+        net_bind: raw.net_bind,
+        net_peers: raw.net_peers,
+        net_dht_bootstrap: raw.net_dht_bootstrap,
+        net_stun: raw.net_stun,
+        net_relay: raw.net_relay,
+        net_turn: raw.net_turn,
+        net_turn_user: raw.net_turn_auth.as_ref().map(|(u, _)| u.clone()),
+        net_turn_pass: raw.net_turn_auth.as_ref().map(|(_, p)| p.clone()),
+        net_room: raw.net_room,
         command: parsed,
     })
 }

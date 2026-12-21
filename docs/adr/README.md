@@ -30,7 +30,7 @@ Fonte de verdade: [ENGINE_VISION2.md](../../ENGINE_VISION2.md) (`§N` = seção)
 | Matematica: ponto fixo Q16.16 (nucleo implementado/medido; migracao de componentes na fase 3) | [ADR 0005](0005-matematica-ponto-fixo.md) | **Aceito** |
 | `luau-jit`/`@native` por função quente | [§3.6-B](../../ENGINE_VISION2.md#36-performance-extremamente-veloz) | **Hipótese → ADR 0004** |
 | UI do editor: GPUI (Zed) | [ADR 0008](0008-editor-gpui.md) | **Aceito** (egui/dogfooding descartados) |
-| Múltiplos controladores; empilhamento de cenas; ossos; plugins nativos dinâmicos; networking; GPU raster; editor de cenas; tilemaps/diálogos no editor | [Fora do MVP — AGENTS §10](../../AGENTS.md#10-escopo-e-fases-9-11-13) | **Adiado** |
+| M?ltiplos controladores; empilhamento de cenas; ossos; plugins nativos din?micos; GPU raster; editor de cenas; tilemaps/di?logos no editor | [Fora do MVP ? AGENTS ?10](../../AGENTS.md#10-escopo-e-fases-9-11-13); networking agora via ADR 0017 | **Adiado** (rede fora desta lista) |
 
 ## Fase 11 ? pesquisas futuras (decis?es registradas em 2026-12-19)
 
@@ -41,6 +41,7 @@ Fonte de verdade: [ENGINE_VISION2.md](../../ENGINE_VISION2.md) (`§N` = seção)
 | [0011](0011-raster-multithread-pipeline.md) | Raster multithread/pipeline | N?o habilitar (single-thread padr?o) |
 | [0012](0012-multiplos-controladores.md) | M?ltiplos controladores independentes | Adiado (1 controlador/entidade) |
 | [0013](0013-pilha-streaming-cenas.md) | Pilha/streaming de cenas | Adiado (cena ?nica) |
-| [0014](0014-networking.md) | Networking de gameplay | Fora do v1 |
+| [0014](0014-networking.md) | Networking de gameplay | Superseded pelo ADR 0017 (fase 12) |
 | [0015](0015-editores-dados-futuros.md) | Editores adicionais de dados | Fora do v1 |
 | [0016](0016-recursos-arte-v1.md) | Arte fora do v1 (pinc?is/filtros/PSD camadas) | Exclus?o mantida |
+| [0017](0017-rede-plugins-math-opcional.md) | Netcode modular, plugins nativos, math Q32 opcional e orcamento | Aceito/implementado (substitui 0014; v1.1 sem teto rigido 5 MB) |

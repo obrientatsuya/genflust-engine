@@ -3,11 +3,18 @@
 //! before any mutation. A malformed record or stale handle rejects the batch
 //! atomically (E172).
 use api::{Command, EngineError};
-use math::Fixed;
+use math::{Fixed, Raw};
 
 use crate::{ComponentError, EntityId, Transform, World};
 
-pub const COMMAND_RECORD_BYTES: usize = 24;
+const FIX_BYTES: usize = std::mem::size_of::<Raw>();
+const FIX_OFF: usize = 12;
+const B_OFF: usize = FIX_OFF + FIX_BYTES;
+pub const COMMAND_RECORD_BYTES: usize = if FIX_BYTES == 4 {
+    24
+} else {
+    B_OFF + FIX_BYTES
+};
 const VERSION: u8 = 1;
 const OP_SET_POS: u8 = 1;
 const OP_SET_VEL: u8 = 2;
@@ -72,8 +79,8 @@ impl CommandBuffer {
         rec[2] = color;
         rec[4..8].copy_from_slice(&x.to_le_bytes());
         rec[8..12].copy_from_slice(&y.to_le_bytes());
-        rec[12..16].copy_from_slice(&w.to_le_bytes());
-        rec[16..20].copy_from_slice(&h.to_le_bytes());
+        rec[FIX_OFF..B_OFF].copy_from_slice(&Raw::from(w).to_le_bytes());
+        rec[B_OFF..B_OFF + FIX_BYTES].copy_from_slice(&Raw::from(h).to_le_bytes());
         self.bytes.extend_from_slice(&rec);
     }
 
@@ -82,8 +89,8 @@ impl CommandBuffer {
         rec[0] = op;
         rec[1] = VERSION;
         rec[4..12].copy_from_slice(&entity.raw().to_le_bytes());
-        rec[12..16].copy_from_slice(&a.to_bits().to_le_bytes());
-        rec[16..20].copy_from_slice(&b.to_bits().to_le_bytes());
+        rec[FIX_OFF..B_OFF].copy_from_slice(&a.to_bits().to_le_bytes());
+        rec[B_OFF..B_OFF + FIX_BYTES].copy_from_slice(&b.to_bits().to_le_bytes());
         self.bytes.extend_from_slice(&rec);
     }
 
@@ -133,8 +140,8 @@ impl CommandBuffer {
                     commands.push(Command::Rect {
                         x: rec.raw as u32 as i32,
                         y: (rec.raw >> 32) as u32 as i32,
-                        w: rec.a,
-                        h: rec.b,
+                        w: raw_i32(rec.a),
+                        h: raw_i32(rec.b),
                         color: rec.extra,
                     });
                 }
@@ -150,8 +157,20 @@ struct Record {
     op: u8,
     extra: u8,
     raw: u64,
-    a: i32,
-    b: i32,
+    a: Raw,
+    b: Raw,
+}
+
+#[allow(clippy::unnecessary_cast)]
+fn raw_i32(value: Raw) -> i32 {
+    value as i32
+}
+
+fn read_raw(bytes: &[u8]) -> Raw {
+    const N: usize = std::mem::size_of::<Raw>();
+    let mut out = [0u8; N];
+    out.copy_from_slice(&bytes[..N]);
+    Raw::from_le_bytes(out)
 }
 
 fn records_len(bytes: &[u8]) -> usize {
@@ -162,7 +181,7 @@ fn malformed(msg: &str) -> EngineError {
     EngineError::new(
         "E172",
         format!("malformed command buffer: {msg}"),
-        "send complete v1 records (24 bytes) produced by CommandBuffer",
+        "send complete v1 records produced by CommandBuffer",
     )
 }
 
@@ -176,7 +195,11 @@ fn decode_all(bytes: &[u8]) -> Result<Vec<Record>, EngineError> {
         if chunk[1] != VERSION {
             return Err(malformed("unsupported record version"));
         }
-        if chunk[3] != 0 || chunk[20..24].iter().any(|b| *b != 0) {
+        if chunk[3] != 0
+            || chunk[B_OFF + FIX_BYTES..COMMAND_RECORD_BYTES]
+                .iter()
+                .any(|b| *b != 0)
+        {
             return Err(malformed("non-zero reserved bytes"));
         }
         let op = chunk[0];
@@ -187,8 +210,8 @@ fn decode_all(bytes: &[u8]) -> Result<Vec<Record>, EngineError> {
             return Err(malformed("non-zero reserved bytes"));
         }
         let raw = u64::from_le_bytes(chunk[4..12].try_into().unwrap_or([0; 8]));
-        let a = i32::from_le_bytes(chunk[12..16].try_into().unwrap_or([0; 4]));
-        let b = i32::from_le_bytes(chunk[16..20].try_into().unwrap_or([0; 4]));
+        let a = read_raw(&chunk[FIX_OFF..B_OFF]);
+        let b = read_raw(&chunk[B_OFF..B_OFF + FIX_BYTES]);
         if op == OP_KILL && (a != 0 || b != 0) {
             return Err(malformed("kill record carries arguments"));
         }
@@ -205,7 +228,8 @@ fn decode_all(bytes: &[u8]) -> Result<Vec<Record>, EngineError> {
 
 fn validate(world: &World, rec: &Record) -> Result<(), EngineError> {
     if rec.op == OP_DRAW_RECT {
-        if rec.a <= 0 || rec.b <= 0 || rec.a > MAX_DRAW_SIZE || rec.b > MAX_DRAW_SIZE {
+        let max = Raw::from(MAX_DRAW_SIZE);
+        if rec.a <= 0 || rec.b <= 0 || rec.a > max || rec.b > max {
             return Err(malformed("draw rect size out of range"));
         }
         return Ok(());

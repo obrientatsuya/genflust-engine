@@ -7,6 +7,7 @@ use schema::{ENGINE_API_VERSION, VersionReq};
 
 #[path = "modules.rs"]
 mod modules;
+pub mod native;
 
 use modules::{BASE_MODULES, MODULES, ModuleDesc};
 

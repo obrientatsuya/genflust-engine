@@ -8,6 +8,7 @@ rust-version.workspace = true
 [dependencies]
 
 api = { workspace = true }
+serde = { workspace = true }
 
 [dev-dependencies]
 

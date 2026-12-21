@@ -120,3 +120,5 @@ descritas em cada teste. Números locais não são baseline de CI (R19).
   `cargo clippy --workspace --all-targets -- -D warnings`,
   `cargo xtask arch-check` (API 50/60 inalterada; 364 arquivos de produção) e
   `cargo xtask token-budget` verdes.
+
+> **Nota (fase 12, ADR 0017):** a decis?o de networking do ADR 0014 foi superseded; a v1 passou a incluir netcode modular opt-in (feature `net`), snapshot schema 2, input por jogador e math Q32 opcional ? ver `docs/fase12.md` e `docs/rede.md`.

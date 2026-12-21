@@ -12,6 +12,8 @@ path = "src/main.rs"
 desktop = ["window/desktop"]
 editor = ["dep:editor-gpui", "editor-gpui/gpui"]
 luau-jit = ["script/luau-jit"]
+net = ["dep:net"]
+math-q32 = ["core/q32", "net?/q32"]
 
 [dependencies]
 api = { workspace = true }
@@ -24,6 +26,7 @@ gfx = { workspace = true }
 assets = { workspace = true }
 pak = { workspace = true }
 input = { workspace = true }
+net = { workspace = true, optional = true }
 window = { workspace = true }
 events = { workspace = true }
 physics = { workspace = true }

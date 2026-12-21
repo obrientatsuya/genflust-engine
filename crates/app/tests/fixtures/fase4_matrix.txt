@@ -1,9 +1,9 @@
 # Gerado por GEN_FIXTURE=1 cargo test -p app --test goldens (ENG-04-12).
 # Mesmo arquivo vale para Linux e Windows; política em docs/fase4.md.
 hello_60_frame=0d555398f1d2c021
-hello_60_state=a7f7a0c3766a0823
+hello_60_state=ac1ea3fef06ea5b0
 bomberman_120_seed42=bccbad216b0bc6c4
 bomberman_60_seed7=e293553fa897b3a5
 bomberman_60_bomb_input=0913dac3e633c4dd
-bomberman_snapshot_restore_120=43ba3fc8a8d57735
-bomberman_rewind_13=3efb28f471e7ec8e
+bomberman_snapshot_restore_120=bccbad216b0bc6c4
+bomberman_rewind_13=b423293dcd251080
