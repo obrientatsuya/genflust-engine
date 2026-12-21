@@ -70,6 +70,8 @@ pub(crate) struct Raw {
     pub(crate) size: Option<String>,
     pub(crate) import: Option<PathBuf>,
     pub(crate) resolution: Option<String>,
+    pub(crate) target: Option<String>,
+    pub(crate) profile: Option<String>,
     pub(crate) positionals: Vec<String>,
 }
 
@@ -112,6 +114,8 @@ impl Raw {
             size: None,
             import: None,
             resolution: None,
+            target: None,
+            profile: None,
             positionals: Vec::new(),
         }
     }
@@ -269,6 +273,12 @@ pub(crate) fn parse_flag(
         }
         "--resolution" => {
             raw.resolution = Some(next_value(args, "--resolution", "WxH")?);
+        }
+        "--target" => {
+            raw.target = Some(next_value(args, "--target", "linux|windows")?);
+        }
+        "--profile" => {
+            raw.profile = Some(next_value(args, "--profile", "dev|release")?);
         }
         "--out" => {
             raw.out = PathBuf::from(next_value(args, "--out", "a value")?);

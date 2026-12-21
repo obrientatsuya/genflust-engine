@@ -1,0 +1,30 @@
+# Perfil PGO representativo (ENG-10-04-S01): cargas de jogo e editor
+# separadas. Decisão atual (fase 10): PGO NÃO habilitado por padrão no release;
+# o alvo baseline + AVX2 com dispatch em runtime já atinge todos os orçamentos
+# medidos. Para avaliar numa plataforma, compile com `-Cprofile-generate`,
+# rode as duas listas, mescle com `llvm-profdata merge` e recompile com
+# `-Cprofile-use`; compare hashes (devem ser idênticos) e `engine bench`.
+schema = 1
+decision = "opt-in-not-default"
+reason = "baseline release atende boot/fps/binario/RSS; PGO exige corpus e llvm-tools self-hosted por plataforma"
+
+[profiles.game]
+build = "cargo build -p app --release --locked"
+workloads = [
+  "engine run --frames 300 --seed 42 (examples/bomberman)",
+  "engine bench --frames 300 (examples/hello)",
+  "engine run --frames 120 --record --out out/in.toon && engine replay out/in.toon (examples/bomberman)",
+]
+
+[profiles.editor]
+build = "cargo build -p app --features editor --release --locked"
+workloads = [
+  "engine docs gfx.spr",
+  "engine api --emit docs",
+  "cargo test -p editor-core --release",
+]
+
+[comparison]
+hash_check = "same seed/frames/replay hash for baseline and PGO binaries"
+latency_check = "cargo xtask perf-budget --machine <platform> (floor 95%)"
+simd_check = "cargo test -p gfx --test simd_dispatch --release -- --ignored --nocapture"

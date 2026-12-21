@@ -1,5 +1,3 @@
-use std::path::PathBuf;
-
 use api::EngineError;
 use ecs::{EntityId, Lifecycle, PropValue};
 use mlua::Table;
@@ -124,42 +122,41 @@ impl ScriptHost {
         if let Some(table) = self.modules.borrow().get(name) {
             return Ok(table.clone());
         }
-        let path = self.controller_path(name)?;
-        let source = std::fs::read_to_string(&path).map_err(|e| {
-            EngineError::new(
-                "E036",
-                format!("não consegui carregar controlador {name}: {e}"),
-                format!("crie {}", path.display()),
-            )
+        if name.contains("..") || name.contains('/') || name.contains('\\') {
+            return Err(EngineError::new(
+                "E034",
+                format!("module de controlador invalido: {name}"),
+                "use lower_snake_case dentro de controllers/",
+            ));
+        }
+        let rel = format!("controllers/{name}.luau");
+        let chunk = self.source.chunk(&rel).map_err(|e| {
+            if e.code == "E050" {
+                EngineError::new(
+                    "E036",
+                    format!("nao consegui carregar controlador {name}: {}", e.msg),
+                    format!("crie {rel}"),
+                )
+            } else {
+                e
+            }
         })?;
-        let file = path.display().to_string();
+        let mode = if chunk.binary {
+            mlua::ChunkMode::Binary
+        } else {
+            mlua::ChunkMode::Text
+        };
         let table: Table = self
             .lua
-            .load(format!("--!strict\n{source}"))
-            .set_name(file.clone())
+            .load(chunk.bytes.as_slice())
+            .set_mode(mode)
+            .set_name(rel.clone())
             .eval()
-            .map_err(|e| self.take_error(&file, e))?;
+            .map_err(|e| self.take_error(&rel, e))?;
         self.modules
             .borrow_mut()
             .insert(name.to_string(), table.clone());
         Ok(table)
-    }
-
-    fn controller_path(&self, name: &str) -> Result<PathBuf, EngineError> {
-        if name.contains("..") || name.contains('/') || name.contains('\\') {
-            return Err(EngineError::new(
-                "E034",
-                format!("module de controlador inválido: {name}"),
-                "use lower_snake_case dentro de controllers/",
-            ));
-        }
-        for ext in ["luau", "lua"] {
-            let path = self.root.join("controllers").join(format!("{name}.{ext}"));
-            if path.is_file() {
-                return Ok(path);
-            }
-        }
-        Ok(self.root.join("controllers").join(format!("{name}.luau")))
     }
 
     fn call_message(

@@ -69,6 +69,22 @@ impl Project {
         &self.root
     }
 
+    /// Diagnostics for packaged runtime: entry load stats (lazy evidence).
+    pub fn pak_stats(&self) -> Option<pak::LoadStats> {
+        self.pak.as_ref().map(|p| p.stats())
+    }
+
+    pub fn pak_loaded_names(&self) -> Vec<String> {
+        self.pak
+            .as_ref()
+            .map(|p| p.loaded_names())
+            .unwrap_or_default()
+    }
+
+    pub fn pak_backing(&self) -> Option<&'static str> {
+        self.pak.as_ref().map(|p| p.backing().label())
+    }
+
     /// Hash canônico do estado completo (snapshot TOML determinístico):
     /// independente de SO/ordem de hash map; base para invariantes/rewind.
     pub fn state_hash(&self) -> Result<u64, EngineError> {

@@ -70,6 +70,9 @@ pub struct Cli {
     pub import: Option<PathBuf>,
     /// engine new <name> --resolution WxH.
     pub resolution: Option<String>,
+    /// engine build --target linux|windows / --profile dev|release.
+    pub target: Option<String>,
+    pub profile: Option<String>,
     pub command: Command,
 }
 

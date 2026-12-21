@@ -2,7 +2,7 @@
 
 > Rust core + Luau scripting. Pixel art/2D. Open source, full modular, CLI-first, extremely agent friendly (FIRST).
 
-> **Status:** fases 1–8 implementadas e verificadas no `main` — ver [docs/estado.md](docs/estado.md) e [docs/evidencias.md](docs/evidencias.md). A interface atual (Live View interativa + editores) está especificada em [docs/design-interfaces.md](docs/design-interfaces.md); itens marcados *(proposta)* ainda não são contrato.
+> **Status:** fases 1?10 implementadas e verificadas no `main` — ver [docs/estado.md](docs/estado.md) e [docs/evidencias.md](docs/evidencias.md). A interface atual (Live View interativa + editores) está especificada em [docs/design-interfaces.md](docs/design-interfaces.md); itens marcados *(proposta)* ainda não são contrato.
 
 ---
 
@@ -657,7 +657,7 @@ engine scaffold system|entity|controller|scene <nome>
 engine mcp [install|uninstall <agente>]
 engine telemetry on|off|export
 engine edit sprite|vfx|scene <nome>
-engine build                   # valida e grava out/build/manifest.toon (pacote na fase 10)
+engine build [--target linux|windows] [--profile dev|release]  # bytecode Luau + atlas + .pak em out/build/<nome>/
 cargo xtask agent-bench --out docs/agent-bench.md  # benchmark reproduzível de agente (TOON x JSON)
 engine profile [--frames N]    # ms por sistema, FFI, alocações
 engine bench [--frames N]      # headless determinístico

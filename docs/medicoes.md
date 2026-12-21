@@ -217,3 +217,11 @@ voltam por buffer separado com versao/epoch.
   amostras para reportar spread. O perfil `low-end` fica registrado como
   baseline declarada para máquinas menores; CI compartilhado não roda
   `perf-budget`.
+## Fase 10 ? distribuicao, SIMD e qualidade de release (2026-12-19)
+
+- **Maquina/build:** AMD Ryzen 5 5600GT, Windows 11; `cargo build -p app --release --locked` (LTO fat, codegen-units 1, panic abort, strip).
+- **SIMD LUT de paleta:** `cargo test -p gfx --test simd_dispatch --release -- --ignored --nocapture` ? variante `avx2`, 400 frames 320x180: escalar 10,37 ms vs dispatch 7,89 ms (**1,31x**), `hash_equal=true`, checksum igual (fallback baseline permanece testado).
+- **Pacote/release:** `cargo xtask release --no-build --verify --out out/release` gerou `genflust-0.1.0-windows` com `engine.exe` 5.242.880 bytes (5,00 MiB), `llms.txt`, `tools/luau-analyze.exe` + licenca, `provenance.toon`/checksums SHA-256; verificacao limpa `build -> clean run/test/record/replay` ok.
+- **Perf release:** `cargo xtask perf-budget --machine release-windows` **17.491,0 fps** (runs 17.739,3/17.491,0, spread 248,3; baseline 12.000, piso 11.400); `docs/perf-report.md`: binario 5,00 MiB, boot 21,83 ms, RSS idle 6,05 MB; `examples/hello bench --frames 300` 17.715,4 fps / 0,056 ms hash `e18cc9764c1547b1`; `bomberman bench --frames 300` 5.279,1 fps / 0,189 ms.
+- **Metas de entidades (release):** cena 1000 entidades (transform+sprite) `bench --frames 120` 0,067 ms/frame (tick 0,008 ms); cena 10k entidades com velocity `bench --frames 120` 0,260 ms/frame com system tick 0,182 ms ? ambas <2 ms.
+- **Pacote empacotado:** `phase10_package` 3/3 (hash fonte=pacote em hello/bomberman/tileset/template/VFX; atlas carregado so no primeiro sprite; mmap; E176/E025/E177; plugin opcional fora do pak quando desabilitado e carregando quando habilitado; instalacao limpa run/test/cycle/replay).

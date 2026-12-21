@@ -18,6 +18,31 @@ pub(crate) fn run(
     plugin_name: &str,
     allow_project_fs: bool,
 ) -> Result<(), EngineError> {
+    let source = std::fs::read_to_string(entry).map_err(|e| {
+        plugin_err(
+            plugin_name,
+            "E091",
+            format!("nao consegui ler {}: {e}", entry.display()),
+        )
+    })?;
+    let mut bytes = Vec::with_capacity(source.len() + 10);
+    bytes.extend_from_slice(b"--!strict\n");
+    bytes.extend_from_slice(source.as_bytes());
+    let chunk = crate::Chunk {
+        bytes,
+        binary: false,
+    };
+    let name = entry.display().to_string();
+    run_chunk(host, chunk, &name, plugin_name, allow_project_fs)
+}
+
+pub(crate) fn run_chunk(
+    host: &ScriptHost,
+    chunk: crate::Chunk,
+    chunk_name: &str,
+    plugin_name: &str,
+    allow_project_fs: bool,
+) -> Result<(), EngineError> {
     let lua = Lua::new();
     lua.sandbox(true)
         .map_err(|e| plugin_err(plugin_name, "E090", format!("sandbox: {e}")))?;
@@ -44,27 +69,26 @@ pub(crate) fn run(
     .map_err(|e| plugin_err(plugin_name, "E090", format!("bindings do plugin: {e}")))?;
     let project_root = host.root.clone();
     install_project(&lua, project_root, allow_project_fs, plugin_name)?;
-    let source = std::fs::read_to_string(entry).map_err(|e| {
-        plugin_err(
-            plugin_name,
-            "E091",
-            format!("não consegui ler {}: {e}", entry.display()),
-        )
-    })?;
     let budget = Arc::new(AtomicU64::new(0));
     {
         let budget = budget.clone();
         lua.set_interrupt(move |_| {
             if budget.fetch_add(1, Ordering::Relaxed) > 1_000_000 {
                 return Err(mlua::Error::external(
-                    "plugin excedeu o orçamento de instruções",
+                    "plugin excedeu o orcamento de instrucoes",
                 ));
             }
             Ok(VmState::Continue)
         });
     }
-    lua.load(format!("--!strict\n{source}"))
-        .set_name(format!("plugins/{plugin_name}/init.luau"))
+    let mode = if chunk.binary {
+        mlua::ChunkMode::Binary
+    } else {
+        mlua::ChunkMode::Text
+    };
+    lua.load(chunk.bytes.as_slice())
+        .set_mode(mode)
+        .set_name(chunk_name.to_string())
         .exec()
         .map_err(|e| {
             let msg = format!("{e}");

@@ -25,6 +25,8 @@ pub struct Registry {
     pub(crate) tilemaps: HashMap<String, crate::registry_maps::MapRuntime>,
     /// Frames recortados sob demanda para `gfx.anim` (cache por asset/frame).
     pub(crate) frames: HashMap<(String, u32), u32>,
+    /// Backing `.pak` lazy atlas (None for source projects).
+    pub(crate) lazy: Option<crate::pak_assets_read::LazyAtlas>,
 }
 
 impl Registry {
@@ -52,6 +54,7 @@ impl Registry {
                 format!("crie assets/{name}.png + sidecar ou use engine art todo {name}"),
             ));
         };
+        self.ensure_lazy_loaded(base_index)?;
         let mut meta = self.meta.get(name).cloned().unwrap_or_default();
         crate::meta::normalise_meta(&mut meta);
         let sample = crate::animation::sample_animation(&meta, animation, tick)?;
@@ -108,17 +111,41 @@ impl Registry {
     /// Índice real ou de placeholder: nome ausente NUNCA é erro silencioso
     /// (R18) — devolve placeholder + o nome para rótulo (§4.8).
     pub fn resolve_or_placeholder(&mut self, name: &str) -> (u32, Option<String>) {
+        match self.try_resolve_or_placeholder(name) {
+            Ok(result) => result,
+            Err(_) => {
+                // Contract callers without Result get a stable placeholder;
+                // bindings use `try_resolve_or_placeholder` to surface E178.
+                if let Some(i) = self.placeholders.get(name) {
+                    return (*i, Some(name.to_string()));
+                }
+                let sprite = IndexedSprite::placeholder8(name);
+                let index = self.sprites.len() as u32;
+                self.sprites.push(sprite);
+                self.placeholders.insert(name.to_string(), index);
+                (index, Some(name.to_string()))
+            }
+        }
+    }
+
+    /// Fallible variant used by Lua bindings so corrupt/missing atlas data is
+    /// reported (E174/E178) instead of falling back silently (R18).
+    pub fn try_resolve_or_placeholder(
+        &mut self,
+        name: &str,
+    ) -> Result<(u32, Option<String>), EngineError> {
         if let Some(i) = self.resolve(name) {
-            return (i, None);
+            self.ensure_lazy_loaded(i)?;
+            return Ok((i, None));
         }
         if let Some(i) = self.placeholders.get(name) {
-            return (*i, Some(name.to_string()));
+            return Ok((*i, Some(name.to_string())));
         }
         let sprite = IndexedSprite::placeholder8(name);
         let index = self.sprites.len() as u32;
         self.sprites.push(sprite);
         self.placeholders.insert(name.to_string(), index);
-        (index, Some(name.to_string()))
+        Ok((index, Some(name.to_string())))
     }
 
     pub fn sprite(&self, index: u32) -> Option<&IndexedSprite> {
