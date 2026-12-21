@@ -115,6 +115,13 @@ não carregam rede/sockets. Dylib nativa continua proibida; WASM segue adiado.
   chamado no poll do transporte quando perto de expirar.
 - Relay UDP pr?prio (`RelayServer` + `UdpTransport::from_socket_relay`)
   permanece como alternativa expl?cita `--relay`.
+- RTP/RTCP subset (`net::rtp`/`net::rtcp`): RTP com header fixo V=2
+  (marker/PT/seq/timestamp/SSRC/CSRC/padding, sem extens?es de header), RTCP
+  SR/RR/BYE/APP em compound com padding e report blocks (fraction/cumulative
+  lost, highest seq, jitter, LSR/DLSR), e mux RFC 5761 (`is_rtcp`/`demux`,
+  RTP PT 64..95 rejeitado por colidir com RTCP). Testado roundtrip RTP+RTCP
+  sobre ChannelData TURN; n?o inclui stack de m?dia completa (codecs/jitter
+  buffer/playout/SRTP/SDES/XR).
 - Testes: NAT restrito simulado por sockets/proxy (`PacketSocket`) com
   handshake ICE completo; mesh 3 peers simult?neo; TURN long-term auth/wrong
   password, permission/channel/ChannelData/Data Indication/Refresh; transporte
@@ -138,12 +145,13 @@ não carregam rede/sockets. Dylib nativa continua proibida; WASM segue adiado.
 
 ICE/TURN cobrem o control-plane e data path 1:1 e mesh de peers (jogo
 datagrama), com credenciais curtas/MESSAGE-INTEGRITY HMAC-SHA1, checklist,
-nomina??o regular, peer-reflexive, TURN UDP com long-term auth subset. N?o h?
-plano de m?dia RTP/RTCP (o transporte do engine ? datagrama de estado do jogo,
-n?o RTP); n?o h? ICE-TCP, MESSAGE-INTEGRITY-SHA256/FINGERPRINT, TURN sobre
-TCP/TLS, relay IPv6 (XOR-ADDRESS IPv4), banco multi-usu?rio/rota??o de nonce no
-servidor TURN nem TURN para m?ltiplos realms. Smoke WAN real (NAT sim?trico/
-internet) continua manual. N?o h? anti-cheat prometido (confian?a P2P).
-Matchmaking p?blico autom?tico/`pixm://` e integra??o de teclado na janela
-ficam para evolu??o pr?pria; `engine net` ? headless e o exemplo `net_duel`
-serve de base.
+nomina??o regular, peer-reflexive e TURN UDP com long-term auth subset. RTP/RTCP
+? subset de codec/mux para m?dia opcional sobre o mesmo data path (RTP V=2 com
+CSRC/padding, RTCP SR/RR/BYE/APP compound, RFC 5761); n?o h? stack completa de
+m?dia (codecs/jitter buffer/playout/SRTP/SDES/XR). N?o h? ICE-TCP,
+MESSAGE-INTEGRITY-SHA256/FINGERPRINT, TURN sobre TCP/TLS, relay IPv6
+(XOR-ADDRESS IPv4), banco multi-usu?rio/rota??o de nonce no servidor TURN nem
+TURN para m?ltiplos realms. Smoke WAN real (NAT sim?trico/internet) continua
+manual. N?o h? anti-cheat prometido (confian?a P2P). Matchmaking p?blico
+autom?tico/`pixm://` e integra??o de teclado na janela ficam para evolu??o
+pr?pria; `engine net` ? headless e o exemplo `net_duel` serve de base.

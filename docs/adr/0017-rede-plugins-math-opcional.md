@@ -36,6 +36,10 @@ Q16.16 (`i32`).
   relay UDP expl?cito e TURN UDP subset (Allocate/Refresh/CreatePermission/
   ChannelBind/ChannelData/Send-Data Indication com long-term auth);
   `relay_addr` TURN no registro DHT assinado;
+   - RTP/RTCP subset: RTP V=2 fixo com CSRC/padding, RTCP SR/RR/BYE/APP em
+     compound com report blocks e padding, mux RFC 5761 (`is_rtcp`/`demux`)
+     sobre o mesmo datagrama ICE/TURN; sem stack completa de m?dia
+     (codecs/jitter buffer/playout/SRTP/SDES/XR).
    - sessão P2P: eleição determinística coordenador/shadow, heartbeat,
      takeover token, checksum de tick assentado via histórico integral,
      `StateSnapshot` chunked validado e resync.
@@ -78,9 +82,10 @@ Q16.16 (`i32`).
 - DHT/NAT/ICE/TURN t?m testes locais determin?sticos/loopback (bootstrap
   local, STUN fake, NAT simulado via proxy sockets, TURN server local, mesh 3
   peers); smoke WAN real (NAT sim?trico, internet) ? manual e n?o ? gate de CI.
-  ICE/TURN cobrem o data path do jogo (datagrama); n?o h? plano de m?dia
-  RTP/RTCP, ICE-TCP, MESSAGE-INTEGRITY-SHA256/FINGERPRINT, TURN-TCP/TLS,
-  relay IPv6 ou banco multi-usu?rio/rota??o de nonce no servidor TURN.
+  ICE/TURN cobrem o data path do jogo (datagrama); RTP/RTCP ? subset de
+  codec/mux para m?dia opcional, sem stack completa de m?dia, ICE-TCP,
+  MESSAGE-INTEGRITY-SHA256/FINGERPRINT, TURN-TCP/TLS, relay IPv6 ou banco
+  multi-usu?rio/rota??o de nonce no servidor TURN.
 - `engine net` é headless e sem integração de teclado/janela; o exemplo
   `examples/net_duel` é 100% Luau/TOML e os testes de integração usam
   `--features net`.
