@@ -1,5 +1,5 @@
-//! `engine net` headless (ENG-12-11): host/join manual via UDP direto, com
-//! handshake validado e saída TOON orçada. Exige build com feature `net`.
+//! `engine net` headless (ENG-12-11): join manual por `--peer` ou descoberta
+//! P2P via DHT/STUN/relay (`--dht-bootstrap`), handshake validado e saída TOON.
 
 use std::path::Path;
 
@@ -22,80 +22,125 @@ pub fn run(root: &Path, fmt: &dyn Formatter, cli: &Cli) -> Result<i32, EngineErr
 
     use api::Value;
 
-    use crate::{NetRuntime, Project};
-    use net::SessionConfig;
+    use crate::{NetRuntime, P2pConfig, Project, bind_p2p};
+    use net::{NatConfig, SessionConfig};
 
-    let bind: SocketAddr = cli
-        .net_bind
-        .as_deref()
-        .unwrap_or("127.0.0.1:0")
-        .parse()
-        .map_err(|_| {
-            EngineError::new(
-                "E190",
-                format!(
-                    "endereço de bind inválido: {}",
-                    cli.net_bind.as_deref().unwrap_or("")
-                ),
-                "use --bind 127.0.0.1:PORT",
-            )
-        })?;
+    fn bad(msg: impl Into<String>, fix: &str) -> EngineError {
+        EngineError::new("E190", msg.into(), fix)
+    }
+    fn addr(text: &str, what: &str) -> Result<SocketAddr, EngineError> {
+        text.parse()
+            .map_err(|_| bad(format!("{what} inválido: {text}"), "use ip:porta"))
+    }
+    fn room_id(text: &str) -> Result<[u8; 32], EngineError> {
+        if text.len() != 64 {
+            return Err(bad(
+                format!("--room precisa de 64 hex (recebeu {}): {text}", text.len()),
+                "gere 32 bytes em hex (ex.: 64 caracteres 0-9a-f)",
+            ));
+        }
+        let mut room = [0u8; 32];
+        for i in 0..32 {
+            room[i] = u8::from_str_radix(&text[i * 2..i * 2 + 2], 16)
+                .map_err(|_| bad("--room com hex inválido", "use 0-9a-f"))?;
+        }
+        Ok(room)
+    }
+
+    let bind = addr(cli.net_bind.as_deref().unwrap_or("127.0.0.1:0"), "--bind")?;
     if cli.net_player >= cli.net_players {
-        return Err(EngineError::new(
-            "E190",
+        return Err(bad(
             "player id precisa ser menor que --players",
             "use --player 0 --players 2 (ids 0..players-1)",
         ));
     }
-    let mut peers = Vec::new();
+    let mut manual = Vec::new();
     for spec in &cli.net_peers {
-        let Some((id, addr)) = spec.split_once('=') else {
-            return Err(EngineError::new(
-                "E190",
+        let Some((id, raw)) = spec.split_once('=') else {
+            return Err(bad(
                 format!("--peer inválido: {spec}"),
                 "use --peer <id>=<addr:port>",
             ));
         };
-        let id: u8 = id.parse().map_err(|_| {
-            EngineError::new("E190", format!("--peer id inválido: {id}"), "use 0..15")
-        })?;
+        let id: u8 = id
+            .parse()
+            .map_err(|_| bad(format!("--peer id inválido: {id}"), "use 0..15"))?;
         if id >= cli.net_players || id == cli.net_player {
-            return Err(EngineError::new(
-                "E190",
+            return Err(bad(
                 format!("--peer id fora da partida: {id}"),
-                "use outro id entre 0 e --players-1",
+                "use outro id",
             ));
         }
-        let addr: SocketAddr = addr.parse().map_err(|_| {
-            EngineError::new(
-                "E190",
-                format!("--peer endereço inválido: {addr}"),
-                "use ip:porta",
-            )
-        })?;
-        peers.push((id, addr));
+        manual.push((id, addr(raw, "--peer endereço")?));
     }
-    if peers.is_empty() {
-        return Err(EngineError::new(
-            "E190",
-            "engine net exige ao menos um --peer",
-            "use --peer 1=127.0.0.1:40001 (rede direta/manual)",
+    let mut bootstrap = Vec::new();
+    for raw in &cli.net_dht_bootstrap {
+        bootstrap.push(addr(raw, "--dht-bootstrap")?);
+    }
+    let mut stun_servers = Vec::new();
+    for raw in &cli.net_stun {
+        stun_servers.push(addr(raw, "--stun")?);
+    }
+    let relay = cli
+        .net_relay
+        .as_deref()
+        .map(|raw| addr(raw, "--relay"))
+        .transpose()?;
+    let room = match &cli.net_room {
+        Some(hex) => room_id(hex)?,
+        None => [0x47; 32],
+    };
+    if bootstrap.is_empty() && manual.is_empty() {
+        return Err(bad(
+            "engine net exige --peer (manual) ou --dht-bootstrap (P2P)",
+            "use --peer 1=127.0.0.1:40001 ou --dht-bootstrap 127.0.0.1:6881",
         ));
     }
-    let mut config = SessionConfig::new([0x47; 32], cli.net_player, cli.net_players, cli.seed);
+    if !bootstrap.is_empty() && !manual.is_empty() {
+        return Err(bad(
+            "--peer manual e --dht-bootstrap não podem ser misturados",
+            "use somente um modo de descoberta",
+        ));
+    }
+    let mut config = SessionConfig::new(room, cli.net_player, cli.net_players, cli.seed);
     config.rollback_window = 8;
     config.checksum_interval = 4;
     config.heartbeat_interval = 1;
     config.timeout_ticks = 20;
     let project = Project::build(root, cli.seed)?;
-    let mut rt = NetRuntime::bind(bind, config, project)?;
-    for (id, addr) in &peers {
-        rt.add_peer(*id, *addr)?;
-    }
+    let mut rt = if bootstrap.is_empty() {
+        if !stun_servers.is_empty() || relay.is_some() {
+            return Err(bad(
+                "--stun/--relay exigem o modo --dht-bootstrap",
+                "use --dht-bootstrap para NAT/ICE ou remova-os no modo manual",
+            ));
+        }
+        let mut rt = NetRuntime::bind(bind, config, project)?;
+        for (id, peer_addr) in &manual {
+            rt.add_peer(*id, *peer_addr)?;
+        }
+        rt
+    } else {
+        let nat = NatConfig {
+            stun_servers,
+            relay,
+            punch_attempts: 8,
+            probe_timeout: Duration::from_millis(1500),
+        };
+        let p2p = P2pConfig {
+            room,
+            bootstrap,
+            dht_bind: None,
+            nat,
+            ttl: Duration::from_secs(60),
+            discovery_timeout: Duration::from_secs(4),
+        };
+        bind_p2p(bind, config, project, p2p)?
+    };
     rt.send_hello()?;
-    // Aguarda o Hello de todos os peers (retry reliable no flush a cada tick).
+    let expected_peers = rt.peer_count();
     let deadline = Instant::now() + Duration::from_secs(3);
-    while rt.handshaken_peers() < peers.len() {
+    while rt.handshaken_peers() < expected_peers {
         rt.poll_incoming()?;
         if Instant::now() >= deadline {
             return Err(EngineError::new(
@@ -103,9 +148,9 @@ pub fn run(root: &Path, fmt: &dyn Formatter, cli: &Cli) -> Result<i32, EngineErr
                 format!(
                     "handshake incompleto: {}/{} peers",
                     rt.handshaken_peers(),
-                    peers.len()
+                    expected_peers
                 ),
-                "confira --bind/--peer, firewall e o mesmo seed/protocolo",
+                "confira --bind/--peer/--dht-bootstrap, firewall e o mesmo seed/protocolo",
             ));
         }
         std::thread::sleep(Duration::from_millis(2));
@@ -116,8 +161,8 @@ pub fn run(root: &Path, fmt: &dyn Formatter, cli: &Cli) -> Result<i32, EngineErr
         rt.tick()?;
         std::thread::sleep(Duration::from_millis(16));
     }
-    let deadline = Instant::now() + Duration::from_millis(120);
-    while Instant::now() < deadline {
+    let settle = Instant::now() + Duration::from_millis(120);
+    while Instant::now() < settle {
         rt.poll_incoming()?;
         std::thread::sleep(Duration::from_millis(2));
     }

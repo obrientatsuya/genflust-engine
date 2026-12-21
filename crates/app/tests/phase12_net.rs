@@ -287,3 +287,314 @@ fn engine_net_cli_two_processes_share_state_hash() {
     let _ = std::fs::remove_dir_all(&root);
     let _ = reserve(0);
 }
+
+#[test]
+fn p2p_dht_bootstrap_discovers_and_connects_two_runtimes() {
+    use app::P2pConfig;
+    use net::{DhtNode, NatConfig};
+
+    let root = scratch("p2p");
+    let bootstrap = DhtNode::bind("127.0.0.1:0".parse().unwrap(), 99, vec![]).unwrap();
+    let bs_addr = bootstrap.local_addr().unwrap();
+    let stop = std::sync::Arc::new(std::sync::atomic::AtomicBool::new(false));
+    let stop_t = stop.clone();
+    let server = std::thread::spawn(move || {
+        let mut node = bootstrap;
+        while !stop_t.load(std::sync::atomic::Ordering::Relaxed) {
+            let _ = node.poll_once();
+            std::thread::sleep(std::time::Duration::from_millis(1));
+        }
+    });
+    let room = [0x77u8; 32];
+    let run = |local_id: u8, root: PathBuf| {
+        std::thread::spawn(move || -> Result<(u64, u64), String> {
+            let config = SessionConfig::new(room, local_id, 2, 42);
+            let project =
+                Project::build(&root, 42).map_err(|e| format!("{}: {}", e.code, e.msg))?;
+            let p2p = P2pConfig {
+                room,
+                bootstrap: vec![bs_addr],
+                dht_bind: None,
+                nat: NatConfig {
+                    stun_servers: vec![],
+                    relay: None,
+                    punch_attempts: 5,
+                    probe_timeout: std::time::Duration::from_millis(1000),
+                },
+                ttl: std::time::Duration::from_secs(30),
+                discovery_timeout: std::time::Duration::from_secs(3),
+            };
+            let mut rt = app::bind_p2p("127.0.0.1:0".parse().unwrap(), config, project, p2p)
+                .map_err(|e| format!("{}: {}", e.code, e.msg))?;
+            rt.send_hello().map_err(|e| e.msg)?;
+            let deadline = Instant::now() + Duration::from_secs(3);
+            while rt.handshaken_peers() < rt.peer_count() {
+                rt.poll_incoming().map_err(|e| e.msg)?;
+                if Instant::now() >= deadline {
+                    return Err("handshake timeout".into());
+                }
+                std::thread::sleep(Duration::from_millis(2));
+            }
+            for _ in 0..5 {
+                rt.poll_incoming().map_err(|e| e.msg)?;
+                rt.tick().map_err(|e| e.msg)?;
+                std::thread::sleep(Duration::from_millis(16));
+            }
+            let settle = Instant::now() + Duration::from_millis(120);
+            while Instant::now() < settle {
+                rt.poll_incoming().map_err(|e| e.msg)?;
+                std::thread::sleep(Duration::from_millis(2));
+            }
+            Ok((
+                rt.project().frame_hash,
+                rt.project().state_hash().map_err(|e| e.msg)?,
+            ))
+        })
+    };
+    let h0 = run(0, root.clone());
+    let h1 = run(1, root.clone());
+    let r0 = h0.join().unwrap().unwrap();
+    let r1 = h1.join().unwrap().unwrap();
+    assert_eq!(r0.0, r1.0, "frame_hash P2P");
+    assert_eq!(r0.1, r1.1, "state_hash P2P");
+    stop.store(true, std::sync::atomic::Ordering::Relaxed);
+    server.join().unwrap();
+    std::fs::remove_dir_all(&root).ok();
+}
+
+#[test]
+fn engine_net_cli_dht_bootstrap_discovers_peers_without_manual_peer_flags() {
+    use net::DhtNode;
+    use std::process::Command;
+
+    let root = scratch("cli-dht");
+    std::fs::write(
+        root.join("engine.toml"),
+        "name = \"netdemo\"\nfeatures = [\"net\"]\n",
+    )
+    .unwrap();
+    let bootstrap = DhtNode::bind("127.0.0.1:0".parse().unwrap(), 99, vec![]).unwrap();
+    let bs = bootstrap.local_addr().unwrap();
+    let stop = std::sync::Arc::new(std::sync::atomic::AtomicBool::new(false));
+    let stop_t = stop.clone();
+    let server = std::thread::spawn(move || {
+        let mut node = bootstrap;
+        while !stop_t.load(std::sync::atomic::Ordering::Relaxed) {
+            let _ = node.poll_once();
+            std::thread::sleep(std::time::Duration::from_millis(1));
+        }
+    });
+    let mut port0 = 46200u16;
+    while std::net::UdpSocket::bind(("127.0.0.1", port0)).is_err() {
+        port0 += 1;
+    }
+    let mut port1 = port0 + 1;
+    while std::net::UdpSocket::bind(("127.0.0.1", port1)).is_err() {
+        port1 += 1;
+    }
+    let bin = env!("CARGO_BIN_EXE_engine");
+    let bind0 = format!("127.0.0.1:{port0}");
+    let bind1 = format!("127.0.0.1:{port1}");
+    let bs_text = bs.to_string();
+    let args0 = vec![
+        "net",
+        "--player",
+        "0",
+        "--players",
+        "2",
+        "--bind",
+        &bind0,
+        "--dht-bootstrap",
+        &bs_text,
+        "--frames",
+        "4",
+    ];
+    let args1 = vec![
+        "net",
+        "--player",
+        "1",
+        "--players",
+        "2",
+        "--bind",
+        &bind1,
+        "--dht-bootstrap",
+        &bs_text,
+        "--frames",
+        "4",
+    ];
+    let c0 = Command::new(bin)
+        .current_dir(&root)
+        .args(&args0)
+        .stdout(std::process::Stdio::piped())
+        .stderr(std::process::Stdio::piped())
+        .spawn()
+        .unwrap();
+    let c1 = Command::new(bin)
+        .current_dir(&root)
+        .args(&args1)
+        .stdout(std::process::Stdio::piped())
+        .stderr(std::process::Stdio::piped())
+        .spawn()
+        .unwrap();
+    let o0 = c0.wait_with_output().unwrap();
+    let o1 = c1.wait_with_output().unwrap();
+    stop.store(true, std::sync::atomic::Ordering::Relaxed);
+    assert!(
+        o0.status.success(),
+        "p0: {}",
+        String::from_utf8_lossy(&o0.stderr)
+    );
+    assert!(
+        o1.status.success(),
+        "p1: {}",
+        String::from_utf8_lossy(&o1.stderr)
+    );
+    let t0 = String::from_utf8_lossy(&o0.stdout);
+    let t1 = String::from_utf8_lossy(&o1.stdout);
+    let line = |t: &str| {
+        t.lines()
+            .find(|l| l.contains("net[1]"))
+            .unwrap()
+            .split(',')
+            .map(str::to_string)
+            .collect::<Vec<_>>()
+    };
+    assert_eq!(line(&t0)[3], line(&t1)[3], "frame_hash DHT CLI");
+    assert_eq!(line(&t0)[4], line(&t1)[4], "state_hash DHT CLI");
+    server.join().unwrap();
+    std::fs::remove_dir_all(&root).ok();
+}
+
+#[test]
+fn p2p_runtime_falls_back_to_relay_when_direct_nat_is_unreachable() {
+    use app::P2pConfig;
+    use net::stun::{BINDING_REQUEST, build_binding_response};
+    use net::{DhtNode, NatConfig, RelayServer};
+
+    let root = scratch("p2p-relay");
+    // Bootstrap DHT.
+    let bootstrap = DhtNode::bind("127.0.0.1:0".parse().unwrap(), 99, vec![]).unwrap();
+    let bs = bootstrap.local_addr().unwrap();
+    let stop = std::sync::Arc::new(std::sync::atomic::AtomicBool::new(false));
+    let stop_t = stop.clone();
+    let dht_server = std::thread::spawn(move || {
+        let mut node = bootstrap;
+        while !stop_t.load(std::sync::atomic::Ordering::Relaxed) {
+            let _ = node.poll_once();
+            std::thread::sleep(std::time::Duration::from_millis(1));
+        }
+    });
+    // Relay UDP: faz fallback expl?cito.
+    let relay = RelayServer::bind("127.0.0.1:0".parse().unwrap()).unwrap();
+    let relay_addr = relay.local_addr().unwrap();
+    let stop_r = stop.clone();
+    let relay_server = std::thread::spawn(move || {
+        let mut relay = relay;
+        while !stop_r.load(std::sync::atomic::Ordering::Relaxed) {
+            let _ = relay.poll_once();
+            std::thread::sleep(std::time::Duration::from_millis(1));
+        }
+    });
+    // STUN falso responde um mapped addr inalcan??vel (for?a NAT/relay).
+    let stun = std::net::UdpSocket::bind("127.0.0.1:0").unwrap();
+    stun.set_nonblocking(true).unwrap();
+    let stun_addr = stun.local_addr().unwrap();
+    let stop_s = stop.clone();
+    let fake_mapped: SocketAddr = "127.0.0.1:1".parse().unwrap();
+    let stun_server = std::thread::spawn(move || {
+        let mut buf = [0u8; 256];
+        while !stop_s.load(std::sync::atomic::Ordering::Relaxed) {
+            match stun.recv_from(&mut buf) {
+                Ok((len, from))
+                    if len >= 20 && u16::from_be_bytes([buf[0], buf[1]]) == BINDING_REQUEST =>
+                {
+                    let mut txid = [0u8; 12];
+                    txid.copy_from_slice(&buf[8..20]);
+                    let _ = stun.send_to(&build_binding_response(&txid, fake_mapped), from);
+                }
+                _ => {}
+            }
+            std::thread::sleep(std::time::Duration::from_millis(1));
+        }
+    });
+    let room = [0x78u8; 32];
+    let run = |local_id: u8| {
+        let root = root.clone();
+        std::thread::spawn(move || -> Result<(u64, u64), String> {
+            let config = SessionConfig::new(room, local_id, 2, 42);
+            let project = Project::build(&root, 42).map_err(|e| e.msg)?;
+            let p2p = P2pConfig {
+                room,
+                bootstrap: vec![bs],
+                dht_bind: None,
+                nat: NatConfig {
+                    stun_servers: vec![stun_addr],
+                    relay: Some(relay_addr),
+                    punch_attempts: 2,
+                    probe_timeout: std::time::Duration::from_millis(80),
+                },
+                ttl: std::time::Duration::from_secs(30),
+                discovery_timeout: std::time::Duration::from_secs(3),
+            };
+            let mut rt = app::bind_p2p("127.0.0.1:0".parse().unwrap(), config, project, p2p)
+                .map_err(|e| format!("{}: {}", e.code, e.msg))?;
+            rt.send_hello().map_err(|e| e.msg)?;
+            let deadline = Instant::now() + Duration::from_secs(3);
+            while rt.handshaken_peers() < rt.peer_count() {
+                rt.poll_incoming().map_err(|e| e.msg)?;
+                if Instant::now() >= deadline {
+                    return Err("handshake timeout relay".into());
+                }
+                std::thread::sleep(Duration::from_millis(2));
+            }
+            for _ in 0..4 {
+                rt.poll_incoming().map_err(|e| e.msg)?;
+                rt.tick().map_err(|e| e.msg)?;
+                std::thread::sleep(Duration::from_millis(16));
+            }
+            let settle = Instant::now() + Duration::from_millis(120);
+            while Instant::now() < settle {
+                rt.poll_incoming().map_err(|e| e.msg)?;
+                std::thread::sleep(Duration::from_millis(2));
+            }
+            Ok((
+                rt.project().frame_hash,
+                rt.project().state_hash().map_err(|e| e.msg)?,
+            ))
+        })
+    };
+    let a = run(0);
+    let b = run(1);
+    let ra = a.join().unwrap().unwrap();
+    let rb = b.join().unwrap().unwrap();
+    assert_eq!(ra.0, rb.0, "frame_hash relay");
+    assert_eq!(ra.1, rb.1, "state_hash relay");
+    stop.store(true, std::sync::atomic::Ordering::Relaxed);
+    dht_server.join().unwrap();
+    relay_server.join().unwrap();
+    stun_server.join().unwrap();
+    std::fs::remove_dir_all(&root).ok();
+}
+
+#[test]
+fn project_native_host_exposes_only_active_plugins_l0() {
+    let root = scratch("native-host");
+    std::fs::write(
+        root.join("engine.toml"),
+        "name = \"nh\"\nfeatures = [\"net\"]\n",
+    )
+    .unwrap();
+    let project = Project::build(&root, 42).unwrap();
+    let active = project.active_native_plugins();
+    assert!(active.iter().any(|n| n == "net_udp"));
+    assert!(active.iter().any(|n| n == "net_session"));
+    assert!(!active.iter().any(|n| n == "math_q32"));
+    let l0 = project.active_native_l0();
+    assert!(
+        l0.iter()
+            .any(|(n, text)| n == "net_udp" && text.contains("# net_udp"))
+    );
+    assert!(!l0.iter().any(|(n, _)| n == "math_q32"));
+    assert!(l0.iter().all(|(_, text)| !text.trim().is_empty()));
+    let _ = std::fs::remove_dir_all(&root);
+}

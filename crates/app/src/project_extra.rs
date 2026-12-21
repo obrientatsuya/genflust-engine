@@ -131,6 +131,16 @@ impl Project {
         &self.plugins.loaded
     }
 
+    /// Plugins nativos ativos (ordem de ativa??o topol?gica).
+    pub fn active_native_plugins(&self) -> Vec<String> {
+        self.plugins.native.active_names()
+    }
+
+    /// L0 apenas dos plugins nativos ativos.
+    pub fn active_native_l0(&self) -> Vec<(String, String)> {
+        self.plugins.native.active_l0()
+    }
+
     /// Plugins opcionais desativados por falha (nome, diagnóstico).
     pub fn disabled_plugins(&self) -> &[(String, String)] {
         &self.plugins.disabled

@@ -5,6 +5,7 @@ edition.workspace = true
 rust-version.workspace = true
 
 [dependencies]
+ed25519-dalek = { version = "2", default-features = false, features = ["std", "fast"] }
 
 [features]
 default = []

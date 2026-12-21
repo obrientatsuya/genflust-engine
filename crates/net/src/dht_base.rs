@@ -58,10 +58,13 @@ impl Reader<'_> {
         b.copy_from_slice(self.take(8)?);
         Ok(u64::from_le_bytes(b))
     }
+    pub(crate) fn array<const N: usize>(&mut self) -> Result<[u8; N], &'static str> {
+        let mut out = [0u8; N];
+        out.copy_from_slice(self.take(N)?);
+        Ok(out)
+    }
     pub(crate) fn room(&mut self) -> Result<[u8; 32], &'static str> {
-        let mut room = [0u8; 32];
-        room.copy_from_slice(self.take(32)?);
-        Ok(room)
+        self.array::<32>()
     }
     pub(crate) fn record(&mut self) -> Result<crate::dht_codec::RoomRecord, &'static str> {
         Ok(crate::dht_codec::RoomRecord {
@@ -71,6 +74,8 @@ impl Reader<'_> {
                 let t = self.take(4)?;
                 u32::from_le_bytes([t[0], t[1], t[2], t[3]])
             },
+            public_key: self.array::<32>()?,
+            signature: self.array::<64>()?,
         })
     }
 }

@@ -1,10 +1,12 @@
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, BTreeSet};
 use std::net::{SocketAddr, UdpSocket};
 use std::time::{Duration, Instant};
 
 use net::dht::DhtNode;
-use net::dht_codec::DhtMessage;
+use net::dht_codec::{DhtMessage, sign_record};
+use net::ice::{CandidateKind, IceAgent, PairState};
 use net::nat::{NatConfig, NatRoute, RelayServer, answer_punch, punch_or_relay, send_via_relay};
+use net::nat::{PONG_MAGIC, PUNCH_MAGIC, pong_for};
 use net::rollback::{PlayerFrame, RollbackError, RollbackSession, RollbackState};
 use net::session::{SessionConfig, SessionCore, validate_handshake};
 use net::stun::{StunError, build_binding_response, parse_binding_response, stun_discover};
@@ -214,7 +216,10 @@ fn hole_punch_and_relay_fallback_work() {
         relay.poll_once().unwrap();
         let mut buf = [0u8; 64];
         if let Ok((len, _)) = c1.recv_from(&mut buf) {
-            assert_eq!(&buf[..len], b"ping");
+            assert!(len >= 4);
+            let src_token = u32::from_le_bytes([buf[0], buf[1], buf[2], buf[3]]);
+            assert_eq!(src_token, 2);
+            assert_eq!(&buf[4..len], b"ping");
             break;
         }
         assert!(Instant::now() < deadline, "relay não encaminhou");
@@ -461,4 +466,220 @@ fn protocol_limits_and_math_backend() {
     assert_eq!(h.math_backend, 1);
     let encoded = frame(&["a"]).encode();
     assert_eq!(PlayerFrame::decode(&encoded).unwrap(), frame(&["a"]));
+}
+
+#[test]
+fn dht_rejects_invalid_signature_and_tampered_records() {
+    let mut node = DhtNode::bind("127.0.0.1:0".parse().unwrap(), 2, vec![]).unwrap();
+    let room = [0x33u8; 32];
+    let addr: SocketAddr = "127.0.0.1:48001".parse().unwrap();
+    let good = sign_record([7u8; 32], room, addr, 0, 5_000);
+    assert!(good.verify(&room));
+    let from: SocketAddr = "127.0.0.1:48000".parse().unwrap();
+    node.handle_datagram(
+        &DhtMessage::Store {
+            id: 1,
+            room,
+            record: good.clone(),
+        }
+        .encode(),
+        from,
+    )
+    .unwrap();
+    assert_eq!(
+        node.resolve(room, Duration::from_millis(1)).unwrap(),
+        Some(addr),
+        "registro assinado v?lido ? armazenado"
+    );
+
+    // Assinatura alterada / campo alterado ap?s assinar: rejeitado em Store/Value.
+    let room2 = [0x44u8; 32];
+    let mut tampered = sign_record([8u8; 32], room2, addr, 0, 5_000);
+    tampered.addr = "127.0.0.1:48002".parse().unwrap();
+    assert!(!tampered.verify(&room2));
+    let err = node
+        .handle_datagram(
+            &DhtMessage::Store {
+                id: 3,
+                room: room2,
+                record: tampered.clone(),
+            }
+            .encode(),
+            "127.0.0.1:48003".parse().unwrap(),
+        )
+        .unwrap_err();
+    assert!(matches!(err, net::DhtError::Malformed(_)));
+    assert_eq!(
+        node.resolve(room2, Duration::from_millis(1)).unwrap(),
+        None,
+        "registro com assinatura inv?lida n?o foi armazenado"
+    );
+    let err = node
+        .handle_datagram(
+            &DhtMessage::Value {
+                id: 4,
+                room: room2,
+                record: Some(tampered),
+            }
+            .encode(),
+            "127.0.0.1:48004".parse().unwrap(),
+        )
+        .unwrap_err();
+    assert!(matches!(err, net::DhtError::Malformed(_)));
+    let mut bad_sig = sign_record([9u8; 32], room2, addr, 0, 5_000);
+    bad_sig.signature[0] ^= 1;
+    assert!(!bad_sig.verify(&room2));
+    assert!(!good.verify(&room2), "assinatura ? vinculada ? sala");
+}
+
+#[derive(Default)]
+struct SimNat {
+    allowed: BTreeSet<SocketAddr>,
+}
+impl SimNat {
+    fn outbound(&mut self, dest: SocketAddr) {
+        self.allowed.insert(dest);
+    }
+    fn inbound(&self, from: SocketAddr, payload: &[u8]) -> Option<Vec<u8>> {
+        self.allowed.contains(&from).then(|| payload.to_vec())
+    }
+}
+
+#[test]
+fn simulated_restricted_nat_requires_simultaneous_hole_punch() {
+    let a_ext: SocketAddr = "203.0.113.10:40001".parse().unwrap();
+    let b_ext: SocketAddr = "198.51.100.20:40002".parse().unwrap();
+    let token = 0x1122_3344u32;
+    let mut probe = Vec::from(&PUNCH_MAGIC[..]);
+    probe.extend_from_slice(&token.to_le_bytes());
+    let mut nat_a = SimNat::default();
+    let mut nat_b = SimNat::default();
+    assert!(
+        nat_b.inbound(a_ext, &probe).is_none(),
+        "NAT restrito descarta inbound sem hole aberto"
+    );
+    // Hole punching simult?neo: ambos abrem o mapeamento para o exterior do outro.
+    nat_a.outbound(b_ext);
+    nat_b.outbound(a_ext);
+    let delivered_b = nat_b
+        .inbound(a_ext, &probe)
+        .expect("NAT B j? abriu hole para A");
+    let pong = pong_for(&delivered_b).expect("PUNCH gera PONG com token");
+    let delivered_a = nat_a
+        .inbound(b_ext, &pong)
+        .expect("NAT A abriu hole para B");
+    assert_eq!(&delivered_a[..7], PONG_MAGIC);
+    assert_eq!(&delivered_a[7..], &token.to_le_bytes());
+}
+
+#[test]
+fn ice_connect_selects_prioritized_direct_pair_and_relay_fallback() {
+    let a = UdpSocket::bind("127.0.0.1:0").unwrap();
+    let b = UdpSocket::bind("127.0.0.1:0").unwrap();
+    a.set_nonblocking(true).unwrap();
+    b.set_nonblocking(true).unwrap();
+    let a_addr = a.local_addr().unwrap();
+    let b_addr = b.local_addr().unwrap();
+    let stop = std::sync::Arc::new(std::sync::atomic::AtomicBool::new(false));
+    let stop_b = stop.clone();
+    let responder = std::thread::spawn(move || {
+        let mut buf = [0u8; 64];
+        while !stop_b.load(std::sync::atomic::Ordering::Relaxed) {
+            if let Ok((len, from)) = b.recv_from(&mut buf) {
+                let _ = answer_punch(&b, from, &buf[..len]);
+            }
+        }
+    });
+    let cfg = NatConfig {
+        stun_servers: vec![],
+        relay: None,
+        punch_attempts: 2,
+        probe_timeout: Duration::from_millis(200),
+    };
+    let mut ice = IceAgent::new();
+    ice.add_local(CandidateKind::Host, a_addr);
+    ice.add_remote(CandidateKind::Host, b_addr);
+    let route = ice.connect(&a, 0x55, &cfg).unwrap();
+    assert_eq!(route, NatRoute::Direct(b_addr));
+    assert_eq!(ice.selected.unwrap().state, PairState::Succeeded);
+    stop.store(true, std::sync::atomic::Ordering::Relaxed);
+    responder.join().unwrap();
+
+    // Sem resposta direta: relay fallback expl?cito, nunca silencioso.
+    let quiet = UdpSocket::bind("127.0.0.1:0").unwrap();
+    quiet.set_nonblocking(true).unwrap();
+    let dead: SocketAddr = "127.0.0.1:9".parse().unwrap();
+    let mut relay = RelayServer::bind("127.0.0.1:0".parse().unwrap()).unwrap();
+    let relay_server = relay.local_addr().unwrap();
+    let no_route = NatConfig {
+        relay: None,
+        punch_attempts: 1,
+        probe_timeout: Duration::from_millis(5),
+        ..NatConfig::default()
+    };
+    let mut ice_fail = IceAgent::new();
+    ice_fail.add_local(CandidateKind::Host, quiet.local_addr().unwrap());
+    ice_fail.add_remote(CandidateKind::Host, dead);
+    assert!(ice_fail.connect(&quiet, 1, &no_route).is_err());
+
+    let relay_cfg = NatConfig {
+        relay: Some(relay_server),
+        ..no_route
+    };
+    let mut ice_relay = IceAgent::new();
+    ice_relay.add_local(CandidateKind::Host, quiet.local_addr().unwrap());
+    ice_relay.add_remote(CandidateKind::Host, dead);
+    assert_eq!(
+        ice_relay.connect(&quiet, 2, &relay_cfg).unwrap(),
+        NatRoute::Relay(relay_server)
+    );
+    assert_eq!(ice_relay.selected.unwrap().state, PairState::Succeeded);
+    let _ = relay.poll_once();
+    assert_eq!(relay.route(2), Some(quiet.local_addr().unwrap()));
+}
+
+#[test]
+fn udp_transport_relay_path_roundtrips_and_filters_malformed() {
+    let mut relay = RelayServer::bind("127.0.0.1:0".parse().unwrap()).unwrap();
+    let relay_addr = relay.local_addr().unwrap();
+    let socket_a = std::net::UdpSocket::bind("127.0.0.1:0").unwrap();
+    let socket_b = std::net::UdpSocket::bind("127.0.0.1:0").unwrap();
+    socket_a.set_nonblocking(true).unwrap();
+    socket_b.set_nonblocking(true).unwrap();
+    let mut a = net::UdpTransport::from_socket_relay(socket_a, relay_addr, 1).unwrap();
+    let mut b = net::UdpTransport::from_socket_relay(socket_b, relay_addr, 2).unwrap();
+    let peer_b = net::relay_peer_addr(2);
+    a.send(peer_b, b"hello", false).unwrap();
+    let mut got = None;
+    for _ in 0..200 {
+        relay.poll_once().unwrap();
+        let _ = a.poll().unwrap();
+        for pkt in b.poll().unwrap() {
+            got = Some(pkt);
+        }
+        if got.is_some() {
+            break;
+        }
+        std::thread::yield_now();
+    }
+    let pkt = got.expect("transporte relay precisa entregar mensagem");
+    assert_eq!(pkt.payload, b"hello");
+    assert_eq!(pkt.from, net::relay_peer_addr(1));
+    // Resposta de B para A tamb?m atravessa o relay com token de origem 2.
+    b.send(net::relay_peer_addr(1), b"pong", false).unwrap();
+    let mut reply = None;
+    for _ in 0..200 {
+        relay.poll_once().unwrap();
+        let _ = b.poll().unwrap();
+        for pkt in a.poll().unwrap() {
+            reply = Some(pkt);
+        }
+        if reply.is_some() {
+            break;
+        }
+        std::thread::yield_now();
+    }
+    let reply = reply.expect("relay deve entregar volta");
+    assert_eq!(reply.payload, b"pong");
+    assert_eq!(reply.from, net::relay_peer_addr(2));
 }

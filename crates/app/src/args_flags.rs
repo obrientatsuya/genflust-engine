@@ -21,7 +21,7 @@ pub(crate) fn usage_error(msg: &str) -> ExitCode {
     ExitCode::from(2)
 }
 
-use net_args::parse_frame_list;
+use net_args::{next_value, parse_frame_list};
 
 pub(crate) struct Raw {
     pub(crate) format: String,
@@ -66,6 +66,10 @@ pub(crate) struct Raw {
     pub(crate) net_players: u8,
     pub(crate) net_bind: Option<String>,
     pub(crate) net_peers: Vec<String>,
+    pub(crate) net_dht_bootstrap: Vec<String>,
+    pub(crate) net_stun: Vec<String>,
+    pub(crate) net_relay: Option<String>,
+    pub(crate) net_room: Option<String>,
     pub(crate) positionals: Vec<String>,
 }
 
@@ -114,18 +118,13 @@ impl Raw {
             net_players: 2,
             net_bind: None,
             net_peers: Vec::new(),
+            net_dht_bootstrap: Vec::new(),
+            net_stun: Vec::new(),
+            net_relay: None,
+            net_room: None,
             positionals: Vec::new(),
         }
     }
-}
-
-fn next_value(
-    args: &mut impl Iterator<Item = String>,
-    flag: &str,
-    what: &str,
-) -> Result<String, ExitCode> {
-    args.next()
-        .ok_or_else(|| usage_error(&format!("{flag} requires {what}")))
 }
 
 pub(crate) fn parse_flag(
@@ -223,7 +222,8 @@ pub(crate) fn parse_flag(
                 other => return Err(usage_error(&format!("invalid --emit: {other}"))),
             };
         }
-        other @ ("--player" | "--players" | "--bind" | "--peer") => {
+        other @ ("--player" | "--players" | "--bind" | "--peer" | "--dht-bootstrap" | "--stun"
+        | "--relay" | "--room") => {
             net_args::parse(raw, other, args)?;
         }
         "--seed" => {

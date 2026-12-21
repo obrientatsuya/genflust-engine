@@ -1,7 +1,7 @@
 //! NAT traversal (ENG-12-09): candidatos, hole punching com token e relay
 //! fallback explícito. O socket do jogo é o mesmo do transporte UDP.
 
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, BTreeSet};
 use std::io;
 use std::net::{SocketAddr, UdpSocket};
 use std::time::{Duration, Instant};
@@ -96,11 +96,14 @@ pub fn punch_or_relay(
                 if len >= 11 && &buf[..7] == PONG_MAGIC && buf[7..11] == token.to_le_bytes() {
                     return Ok(NatRoute::Direct(from));
                 }
+                let _ = answer_punch(socket, from, &buf[..len]);
             }
             Err(e)
                 if matches!(
                     e.kind(),
-                    io::ErrorKind::WouldBlock | io::ErrorKind::TimedOut
+                    io::ErrorKind::WouldBlock
+                        | io::ErrorKind::TimedOut
+                        | io::ErrorKind::ConnectionReset
                 ) =>
             {
                 std::thread::yield_now();
@@ -119,11 +122,93 @@ pub fn punch_or_relay(
     Ok(NatRoute::Relay(relay))
 }
 
-/// Responde probes de hole punching recebidos (chamado no loop do host).
-pub fn answer_punch(socket: &UdpSocket, from: SocketAddr, payload: &[u8]) -> io::Result<bool> {
+/// Registra o token local no relay UDP (fallback expl?cito).
+pub fn register_relay(socket: &UdpSocket, relay: SocketAddr, token: u32) -> Result<(), NatError> {
+    let mut reg = Vec::from(&RELAY_REG[..]);
+    reg.extend_from_slice(&token.to_le_bytes());
+    socket
+        .send_to(&reg, relay)
+        .map_err(|e| NatError::Io(e.to_string()))?;
+    Ok(())
+}
+
+/// Hole punching simult?neo para v?rios peers (ENG-12-09/ICE-lite):
+/// responde PUNCH recebidos, casa PONG por endere?o e cai para relay expl?cito
+/// apenas se o peer n?o responder dentro do timeout.
+pub fn punch_peers(
+    socket: &UdpSocket,
+    peers: &[(u8, SocketAddr)],
+    token: u32,
+    config: &NatConfig,
+) -> Result<BTreeMap<u8, NatRoute>, NatError> {
+    let mut probe = Vec::from(&PUNCH_MAGIC[..]);
+    probe.extend_from_slice(&token.to_le_bytes());
+    for (_, addr) in peers {
+        for _ in 0..config.punch_attempts {
+            let _ = socket.send_to(&probe, addr);
+        }
+    }
+    let mut routes = BTreeMap::new();
+    let mut pending: BTreeSet<SocketAddr> = peers.iter().map(|(_, a)| *a).collect();
+    let deadline = Instant::now() + config.probe_timeout;
+    let mut buf = [0u8; 256];
+    while (!pending.is_empty()) && Instant::now() < deadline {
+        match socket.recv_from(&mut buf) {
+            Ok((len, from)) => {
+                if len >= 11
+                    && &buf[..7] == PONG_MAGIC
+                    && buf[7..11] == token.to_le_bytes()
+                    && pending.remove(&from)
+                    && let Some((id, _)) = peers.iter().find(|(_, a)| *a == from)
+                {
+                    routes.insert(*id, NatRoute::Direct(from));
+                }
+                let _ = answer_punch(socket, from, &buf[..len]);
+            }
+            Err(e)
+                if matches!(
+                    e.kind(),
+                    io::ErrorKind::WouldBlock
+                        | io::ErrorKind::TimedOut
+                        | io::ErrorKind::ConnectionReset
+                ) =>
+            {
+                std::thread::yield_now();
+            }
+            Err(e) => return Err(NatError::Io(e.to_string())),
+        }
+    }
+    for (id, _) in peers {
+        if routes.contains_key(id) {
+            continue;
+        }
+        let Some(relay) = config.relay else {
+            return Err(NatError::NoRoute);
+        };
+        routes.insert(*id, NatRoute::Relay(relay));
+    }
+    if routes.values().any(|r| matches!(r, NatRoute::Relay(_)))
+        && let Some(relay) = config.relay
+    {
+        register_relay(socket, relay, token)?;
+    }
+    Ok(routes)
+}
+
+/// Resposta PONG pura para um probe PUNCH (sem I/O; test?vel).
+pub fn pong_for(payload: &[u8]) -> Option<Vec<u8>> {
     if payload.len() == 11 && payload[..7] == PUNCH_MAGIC[..] {
         let mut pong = Vec::from(&PONG_MAGIC[..]);
         pong.extend_from_slice(&payload[7..11]);
+        Some(pong)
+    } else {
+        None
+    }
+}
+
+/// Responde probes de hole punching recebidos (chamado no loop do host).
+pub fn answer_punch(socket: &UdpSocket, from: SocketAddr, payload: &[u8]) -> io::Result<bool> {
+    if let Some(pong) = pong_for(payload) {
         socket.send_to(&pong, from)?;
         return Ok(true);
     }
@@ -135,6 +220,7 @@ pub fn answer_punch(socket: &UdpSocket, from: SocketAddr, payload: &[u8]) -> io:
 pub struct RelayServer {
     socket: UdpSocket,
     routes: BTreeMap<u32, SocketAddr>,
+    by_addr: BTreeMap<SocketAddr, u32>,
 }
 
 impl RelayServer {
@@ -144,6 +230,7 @@ impl RelayServer {
         Ok(Self {
             socket,
             routes: BTreeMap::new(),
+            by_addr: BTreeMap::new(),
         })
     }
 
@@ -161,10 +248,16 @@ impl RelayServer {
                     if len >= 11 && &buf[..7] == RELAY_REG {
                         let token = u32::from_le_bytes([buf[7], buf[8], buf[9], buf[10]]);
                         self.routes.insert(token, from);
+                        self.by_addr.insert(from, token);
                     } else if len >= 11 && &buf[..7] == RELAY_DATA {
                         let dest = u32::from_le_bytes([buf[7], buf[8], buf[9], buf[10]]);
-                        if let Some(to) = self.routes.get(&dest) {
-                            let _ = self.socket.send_to(&buf[11..len], *to);
+                        if let Some(to) = self.routes.get(&dest)
+                            && let Some(src) = self.by_addr.get(&from)
+                        {
+                            let mut fwd = Vec::with_capacity(4 + len - 11);
+                            fwd.extend_from_slice(&src.to_le_bytes());
+                            fwd.extend_from_slice(&buf[11..len]);
+                            let _ = self.socket.send_to(&fwd, *to);
                         }
                     }
                 }

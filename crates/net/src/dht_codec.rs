@@ -2,6 +2,8 @@
 
 use std::net::SocketAddr;
 
+use ed25519_dalek::{Signature, Signer, SigningKey, VerifyingKey};
+
 use crate::dht_base::{Reader, put_addr, take_addr};
 
 pub const DHT_MAGIC: &[u8; 4] = b"GND1";
@@ -13,6 +15,59 @@ pub struct RoomRecord {
     pub addr: SocketAddr,
     pub player: u8,
     pub ttl_ms: u32,
+    pub public_key: [u8; 32],
+    pub signature: [u8; 64],
+}
+
+const RECORD_DOMAIN: &[u8] = b"genflust-dht-record-v1";
+
+fn record_bytes(room: &[u8; 32], record: &RoomRecord) -> Vec<u8> {
+    let mut out = Vec::with_capacity(140);
+    out.extend_from_slice(RECORD_DOMAIN);
+    out.extend_from_slice(room);
+    put_addr(&mut out, record.addr);
+    out.push(record.player);
+    out.extend_from_slice(&record.ttl_ms.to_le_bytes());
+    out.extend_from_slice(&record.public_key);
+    out
+}
+
+/// Assina um registro de sala com a chave Ed25519 derivada de `seed`.
+pub fn sign_record(
+    seed: [u8; 32],
+    room: [u8; 32],
+    addr: SocketAddr,
+    player: u8,
+    ttl_ms: u32,
+) -> RoomRecord {
+    let signing = SigningKey::from_bytes(&seed);
+    let public_key = signing.verifying_key().to_bytes();
+    let mut record = RoomRecord {
+        addr,
+        player,
+        ttl_ms,
+        public_key,
+        signature: [0u8; 64],
+    };
+    let msg = record_bytes(&room, &record);
+    record.signature = signing.sign(&msg).to_bytes();
+    record
+}
+
+impl RoomRecord {
+    /// Verifica assinatura Ed25519 do registro vinculada ? sala.
+    pub fn verify(&self, room: &[u8; 32]) -> bool {
+        if self.ttl_ms == 0 {
+            return false;
+        }
+        let Ok(verifying) = VerifyingKey::from_bytes(&self.public_key) else {
+            return false;
+        };
+        let sig = Signature::from_bytes(&self.signature);
+        verifying
+            .verify_strict(&record_bytes(room, self), &sig)
+            .is_ok()
+    }
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -72,6 +127,8 @@ impl DhtMessage {
                 put_addr(&mut out, record.addr);
                 out.push(record.player);
                 out.extend_from_slice(&record.ttl_ms.to_le_bytes());
+                out.extend_from_slice(&record.public_key);
+                out.extend_from_slice(&record.signature);
             }
             Self::FindValue { id, room } => {
                 out.push(3);
@@ -88,6 +145,8 @@ impl DhtMessage {
                         put_addr(&mut out, rec.addr);
                         out.push(rec.player);
                         out.extend_from_slice(&rec.ttl_ms.to_le_bytes());
+                        out.extend_from_slice(&rec.public_key);
+                        out.extend_from_slice(&rec.signature);
                     }
                     None => out.push(0),
                 }

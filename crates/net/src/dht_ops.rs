@@ -69,4 +69,8 @@ impl DhtNode {
         self.socket.send_to(&bytes, to)?;
         Ok(())
     }
+
+    pub fn rejected_packets(&self) -> u64 {
+        self.rejected
+    }
 }

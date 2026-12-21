@@ -4,9 +4,10 @@
 
 use std::collections::{BTreeMap, BTreeSet};
 use std::net::SocketAddr;
+use std::time::Duration;
 
 use api::EngineError;
-use net::{NetMessage, SessionConfig, SessionCore, SessionError, UdpTransport, WireError};
+use net::{DhtNode, NetMessage, SessionConfig, SessionCore, SessionError, UdpTransport, WireError};
 
 use crate::net_adapter::ProjectSim;
 
@@ -16,6 +17,9 @@ pub struct NetRuntime {
     peers: BTreeMap<u8, SocketAddr>,
     by_addr: BTreeMap<SocketAddr, u8>,
     hello_peers: BTreeSet<u8>,
+    dht: Option<DhtNode>,
+    dht_announce: Option<([u8; 32], SocketAddr, u8, Duration)>,
+    dht_ticks: u64,
 }
 
 fn cfg_err(code: &'static str, e: impl std::fmt::Display, fix: impl Into<String>) -> EngineError {
@@ -55,13 +59,36 @@ impl NetRuntime {
         let sim =
             ProjectSim::try_new(project).map_err(|e| EngineError::new(e.code, e.msg, e.fix))?;
         let session = SessionCore::new(config, sim).map_err(map_session_error)?;
-        Ok(Self {
+        Ok(Self::assemble(
             session,
             transport,
-            peers: BTreeMap::new(),
-            by_addr: BTreeMap::new(),
+            BTreeMap::new(),
+            None,
+            None,
+        ))
+    }
+
+    pub(crate) fn assemble(
+        session: SessionCore<ProjectSim>,
+        transport: UdpTransport,
+        peers: BTreeMap<u8, SocketAddr>,
+        dht: Option<DhtNode>,
+        dht_announce: Option<([u8; 32], SocketAddr, u8, Duration)>,
+    ) -> Self {
+        let mut by_addr = BTreeMap::new();
+        for (id, addr) in &peers {
+            by_addr.insert(*addr, *id);
+        }
+        Self {
+            session,
+            transport,
+            peers,
+            by_addr,
             hello_peers: BTreeSet::new(),
-        })
+            dht,
+            dht_announce,
+            dht_ticks: 0,
+        }
     }
 
     pub fn local_addr(&self) -> Result<SocketAddr, EngineError> {
@@ -85,6 +112,10 @@ impl NetRuntime {
 
     pub fn handshaken_peers(&self) -> usize {
         self.hello_peers.len()
+    }
+
+    pub fn peer_count(&self) -> usize {
+        self.peers.len()
     }
 
     pub fn session(&self) -> &SessionCore<ProjectSim> {
@@ -118,6 +149,18 @@ impl NetRuntime {
     /// Executa um tick de rede + simulação: coleta frame local, avança sessão,
     /// drena outbox e processa datagramas recebidos.
     pub fn tick(&mut self) -> Result<(), EngineError> {
+        if let Some(dht) = self.dht.as_mut() {
+            let _ = dht.poll_once();
+        }
+        self.dht_ticks += 1;
+        if self.dht_ticks.is_multiple_of(600)
+            && let Some((room, addr, player, ttl)) = self.dht_announce
+            && let Some(dht) = self.dht.as_mut()
+        {
+            dht.announce(room, addr, player, ttl).map_err(|e| {
+                cfg_err("E190", e, "confira o bootstrap DHT para refresh do an?ncio")
+            })?;
+        }
         let local_id = self.session.config().local_id;
         let frame = self.session.sim_mut().take_local_frame(local_id);
         self.session
@@ -132,6 +175,9 @@ impl NetRuntime {
 
     /// Processa datagramas prontos sem avançar a simulação.
     pub fn poll_incoming(&mut self) -> Result<usize, EngineError> {
+        self.transport
+            .flush_reliable()
+            .map_err(|e| cfg_err("E191", e, "confira o socket UDP"))?;
         let packets = self
             .transport
             .poll()

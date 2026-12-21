@@ -253,6 +253,10 @@ pub fn parse(mut iter: impl Iterator<Item = String>) -> Result<cli::Cli, ExitCod
         net_players: raw.net_players,
         net_bind: raw.net_bind,
         net_peers: raw.net_peers,
+        net_dht_bootstrap: raw.net_dht_bootstrap,
+        net_stun: raw.net_stun,
+        net_relay: raw.net_relay,
+        net_room: raw.net_room,
         command: parsed,
     })
 }

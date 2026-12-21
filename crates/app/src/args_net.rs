@@ -2,7 +2,7 @@
 
 use std::process::ExitCode;
 
-use super::{Raw, next_value, usage_error};
+use super::{Raw, usage_error};
 
 pub(super) fn parse_frame_list(value: &str) -> Result<Vec<u64>, String> {
     let mut frames = Vec::new();
@@ -45,7 +45,23 @@ pub(super) fn parse(
         "--peer" => raw
             .net_peers
             .push(next_value(args, "--peer", "<id>=<addr:port>")?),
+        "--dht-bootstrap" => {
+            raw.net_dht_bootstrap
+                .push(next_value(args, "--dht-bootstrap", "addr:port")?)
+        }
+        "--stun" => raw.net_stun.push(next_value(args, "--stun", "addr:port")?),
+        "--relay" => raw.net_relay = Some(next_value(args, "--relay", "addr:port")?),
+        "--room" => raw.net_room = Some(next_value(args, "--room", "hex de 64 caracteres")?),
         _ => return Err(usage_error(&format!("unknown flag: {flag}"))),
     }
     Ok(())
+}
+
+pub(super) fn next_value(
+    args: &mut impl Iterator<Item = String>,
+    flag: &str,
+    what: &str,
+) -> Result<String, ExitCode> {
+    args.next()
+        .ok_or_else(|| usage_error(&format!("{flag} requires {what}")))
 }

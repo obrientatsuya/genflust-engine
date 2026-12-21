@@ -4,10 +4,11 @@
 
 use std::collections::BTreeMap;
 use std::io;
-use std::net::{SocketAddr, UdpSocket};
+use std::net::{IpAddr, Ipv4Addr, SocketAddr, UdpSocket};
 use std::time::{Duration, Instant};
 
 use crate::ack::PeerAckState;
+use crate::nat::{RELAY_DATA, RELAY_REG};
 use crate::wire::MAX_PAYLOAD;
 
 pub const HEADER_SIZE: usize = 7;
@@ -23,6 +24,8 @@ pub enum PacketKind {
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct PacketHeader {
     pub sequence: u8,
+    /// ACK s? ? v?lido se o emissor j? recebeu algum pacote (bit baixo).
+    pub ack_valid: bool,
     pub ack: u8,
     pub ack_bits: u32,
     pub kind: PacketKind,
@@ -34,7 +37,7 @@ impl PacketHeader {
         buf[0] = self.sequence;
         buf[1] = self.ack;
         buf[2..6].copy_from_slice(&self.ack_bits.to_le_bytes());
-        buf[6] = self.kind as u8;
+        buf[6] = self.kind as u8 | u8::from(self.ack_valid);
         buf
     }
 
@@ -47,9 +50,11 @@ impl PacketHeader {
             0x10 => PacketKind::Reliable,
             _ => return None,
         };
+        let ack_valid = buf[6] & 0x01 != 0;
         let ack_bits = u32::from_le_bytes([buf[2], buf[3], buf[4], buf[5]]);
         Some(Self {
             sequence: buf[0],
+            ack_valid,
             ack: buf[1],
             ack_bits,
             kind,
@@ -72,12 +77,22 @@ pub trait DatagramTransport {
     fn flush_reliable(&mut self) -> io::Result<()>;
 }
 
+struct RelayLink {
+    server: SocketAddr,
+}
+
 pub struct UdpTransport {
     socket: UdpSocket,
     peers: BTreeMap<SocketAddr, PeerAckState>,
     recv_buf: Box<[u8; MAX_PACKET_SIZE]>,
+    relay: Option<RelayLink>,
     pub retry_interval: Duration,
     pub dropped_packets: u64,
+}
+
+/// Endere?o l?gico de peer via relay (IP n?o especificado + token na porta).
+pub fn relay_peer_addr(token: u32) -> SocketAddr {
+    SocketAddr::new(IpAddr::V4(Ipv4Addr::UNSPECIFIED), token as u16)
 }
 
 impl UdpTransport {
@@ -92,9 +107,24 @@ impl UdpTransport {
             socket,
             peers: BTreeMap::new(),
             recv_buf: Box::new([0u8; MAX_PACKET_SIZE]),
+            relay: None,
             retry_interval: DEFAULT_RETRY,
             dropped_packets: 0,
         }
+    }
+
+    /// Transporta o socket do jogo via relay UDP expl?cito (registra token).
+    pub fn from_socket_relay(
+        socket: UdpSocket,
+        server: SocketAddr,
+        local_token: u32,
+    ) -> io::Result<Self> {
+        let mut reg = Vec::from(&RELAY_REG[..]);
+        reg.extend_from_slice(&local_token.to_le_bytes());
+        socket.send_to(&reg, server)?;
+        let mut transport = Self::from_socket(socket);
+        transport.relay = Some(RelayLink { server });
+        Ok(transport)
     }
 
     pub fn with_retry(mut self, retry: Duration) -> Self {
@@ -121,9 +151,10 @@ impl UdpTransport {
             .or_insert_with(|| PeerAckState::new(retry));
         state.retry_interval = retry;
         let seq = state.on_send(reliable, payload, now);
-        let (ack, ack_bits) = state.header_ack_fields();
+        let (ack_valid, ack, ack_bits) = state.header_ack_fields();
         let header = PacketHeader {
             sequence: seq,
+            ack_valid,
             ack,
             ack_bits,
             kind: if reliable {
@@ -135,7 +166,23 @@ impl UdpTransport {
         let mut packet = Vec::with_capacity(HEADER_SIZE + payload.len());
         packet.extend_from_slice(&header.encode());
         packet.extend_from_slice(payload);
-        self.socket.send_to(&packet, peer)?;
+        self.send_logical(peer, &packet)?;
+        Ok(())
+    }
+
+    fn send_logical(&self, peer: SocketAddr, packet: &[u8]) -> io::Result<()> {
+        if let Some(relay) = &self.relay
+            && peer.ip().is_unspecified()
+        {
+            let dest = u32::from(peer.port());
+            let mut out = Vec::with_capacity(11 + packet.len());
+            out.extend_from_slice(RELAY_DATA);
+            out.extend_from_slice(&dest.to_le_bytes());
+            out.extend_from_slice(packet);
+            self.socket.send_to(&out, relay.server)?;
+            return Ok(());
+        }
+        self.socket.send_to(packet, peer)?;
         Ok(())
     }
 
@@ -148,12 +195,25 @@ impl UdpTransport {
                         self.dropped_packets += 1;
                         continue;
                     }
-                    let buf = &self.recv_buf[..len];
+                    let mut buf: &[u8] = &self.recv_buf[..len];
+                    let mut logical_from = from;
+                    if let Some(relay) = &self.relay
+                        && from == relay.server
+                    {
+                        if buf.len() < 4 {
+                            self.dropped_packets += 1;
+                            continue;
+                        }
+                        let token = u32::from_le_bytes([buf[0], buf[1], buf[2], buf[3]]);
+                        logical_from = relay_peer_addr(token);
+                        buf = &buf[4..];
+                    }
                     let Some(header) = PacketHeader::decode(buf) else {
                         self.dropped_packets += 1;
                         continue;
                     };
                     let payload = buf[HEADER_SIZE..].to_vec();
+                    let from = logical_from;
                     let retry = self.retry_interval;
                     let state = self
                         .peers
@@ -161,15 +221,27 @@ impl UdpTransport {
                         .or_insert_with(|| PeerAckState::new(retry));
                     state.retry_interval = retry;
                     state.on_recv(header.sequence);
-                    state.process_remote_ack(header.ack, header.ack_bits);
+                    if header.ack_valid {
+                        state.process_remote_ack(header.ack, header.ack_bits);
+                    }
                     inbound.push(InboundPacket {
                         from,
                         kind: header.kind,
                         payload,
                     });
                 }
-                Err(e) if e.kind() == io::ErrorKind::WouldBlock => break,
-                Err(e) if e.kind() == io::ErrorKind::Interrupted => continue,
+                Err(e)
+                    if matches!(
+                        e.kind(),
+                        io::ErrorKind::WouldBlock
+                            | io::ErrorKind::Interrupted
+                            | io::ErrorKind::ConnectionReset
+                    ) =>
+                {
+                    if e.kind() != io::ErrorKind::Interrupted {
+                        break;
+                    }
+                }
                 Err(e) => return Err(e),
             }
         }
@@ -179,15 +251,17 @@ impl UdpTransport {
     pub fn flush_reliable(&mut self) -> io::Result<()> {
         let now = Instant::now();
         let peers: Vec<SocketAddr> = self.peers.keys().copied().collect();
+        let mut outgoing = Vec::new();
         for peer in peers {
             let Some(state) = self.peers.get_mut(&peer) else {
                 continue;
             };
             let expired = state.take_expired(now);
             for (seq, data) in expired {
-                let (ack, ack_bits) = state.header_ack_fields();
+                let (ack_valid, ack, ack_bits) = state.header_ack_fields();
                 let header = PacketHeader {
                     sequence: seq,
+                    ack_valid,
                     ack,
                     ack_bits,
                     kind: PacketKind::Reliable,
@@ -195,8 +269,11 @@ impl UdpTransport {
                 let mut packet = Vec::with_capacity(HEADER_SIZE + data.len());
                 packet.extend_from_slice(&header.encode());
                 packet.extend_from_slice(&data);
-                self.socket.send_to(&packet, peer)?;
+                outgoing.push((peer, packet));
             }
+        }
+        for (peer, packet) in outgoing {
+            self.send_logical(peer, &packet)?;
         }
         Ok(())
     }
@@ -206,82 +283,9 @@ impl UdpTransport {
     }
 }
 
-impl DatagramTransport for UdpTransport {
-    fn local_addr(&self) -> io::Result<SocketAddr> {
-        UdpTransport::local_addr(self)
-    }
-    fn send(&mut self, peer: SocketAddr, payload: &[u8], reliable: bool) -> io::Result<()> {
-        UdpTransport::send(self, peer, payload, reliable)
-    }
-    fn poll(&mut self) -> io::Result<Vec<InboundPacket>> {
-        UdpTransport::poll(self)
-    }
-    fn flush_reliable(&mut self) -> io::Result<()> {
-        UdpTransport::flush_reliable(self)
-    }
-}
+#[path = "transport_trait.rs"]
+mod trait_impl;
 
 #[cfg(test)]
-mod tests {
-    use super::*;
-    use crate::wire::NetMessage;
-
-    #[test]
-    fn header_roundtrip_and_ack_only_clears_confirmed() {
-        let h = PacketHeader {
-            sequence: 42,
-            ack: 7,
-            ack_bits: 0b1010_1010,
-            kind: PacketKind::Reliable,
-        };
-        let mut buf = h.encode();
-        assert_eq!(PacketHeader::decode(&buf).unwrap(), h);
-        buf[6] = 0xF0;
-        assert!(PacketHeader::decode(&buf).is_none());
-        assert!(PacketHeader::decode(&buf[..6]).is_none());
-
-        let mut state = PeerAckState::new(Duration::ZERO);
-        let now = Instant::now();
-        let seq0 = state.on_send(true, b"a", now);
-        let _ = state.on_send(true, b"b", now);
-        assert_eq!(state.pending_len(), 2);
-        state.process_remote_ack(seq0, 0);
-        assert_eq!(state.pending_len(), 1);
-        let expired = state.take_expired(now);
-        assert_eq!(expired.len(), 1);
-        assert_eq!(expired[0].1, b"b");
-    }
-
-    #[test]
-    fn udp_loopback_reorders_dedups_and_retries() {
-        let mut a = UdpTransport::bind("127.0.0.1:0".parse().unwrap()).unwrap();
-        let b_addr = {
-            let b = UdpTransport::bind("127.0.0.1:0".parse().unwrap()).unwrap();
-            b.local_addr().unwrap()
-        };
-        let mut b = UdpTransport::bind(b_addr).unwrap();
-        let target = b.local_addr().unwrap();
-        let msg = NetMessage::Input {
-            tick: 9,
-            player: 1,
-            data: vec![1, 2, 3],
-        };
-        let encoded = msg.encode();
-        a.send(target, &encoded, true).unwrap();
-        let inbound = b.poll().unwrap();
-        assert_eq!(inbound.len(), 1);
-        assert_eq!(NetMessage::decode(&inbound[0].payload).unwrap(), msg);
-        assert_eq!(a.pending_for(target), 1, "ACK ainda não chegou ao A");
-        // B responde um pacote com ACK do recebido; A confirma e limpa.
-        b.send(
-            inbound[0].from,
-            &NetMessage::Heartbeat { tick: 1 }.encode(),
-            false,
-        )
-        .unwrap();
-        let _ = a.poll().unwrap();
-        assert_eq!(a.pending_for(target), 0);
-        // Datagrama malformado é descartado e contado, sem panic.
-        a.flush_reliable().unwrap();
-    }
-}
+#[path = "transport_tests.rs"]
+mod tests;

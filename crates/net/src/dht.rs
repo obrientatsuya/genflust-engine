@@ -7,7 +7,7 @@ use std::io;
 use std::net::{SocketAddr, UdpSocket};
 use std::time::{Duration, Instant};
 
-use crate::dht_codec::{DhtMessage, K_BUCKET, MAX_DHT_PACKET, RoomRecord};
+use crate::dht_codec::{DhtMessage, K_BUCKET, MAX_DHT_PACKET, RoomRecord, sign_record};
 
 const MAX_ROOM_TTL_MS: u32 = 300_000;
 const MAX_RECORDS: usize = 256;
@@ -27,6 +27,8 @@ pub struct DhtNode {
     known: BTreeMap<u64, SocketAddr>,
     records: BTreeMap<[u8; 32], StoredRecord>,
     recv_buf: Box<[u8; MAX_DHT_PACKET]>,
+    signing_seed: [u8; 32],
+    rejected: u64,
 }
 
 #[path = "dht_ops.rs"]
@@ -38,6 +40,24 @@ impl DhtNode {
         node_id: u64,
         bootstrap: Vec<SocketAddr>,
     ) -> Result<Self, DhtError> {
+        let mut seed = [0u8; 32];
+        let mut state = node_id ^ 0x9e37_79b9_7f4a_7c15;
+        for chunk in seed.chunks_mut(8) {
+            state ^= state << 13;
+            state ^= state >> 7;
+            state ^= state << 17;
+            chunk.copy_from_slice(&state.to_le_bytes());
+        }
+        Self::bind_with_seed(addr, node_id, bootstrap, seed)
+    }
+
+    /// Bind com seed Ed25519 expl?cita (32 bytes) para identidade DHT.
+    pub fn bind_with_seed(
+        addr: SocketAddr,
+        node_id: u64,
+        bootstrap: Vec<SocketAddr>,
+        signing_seed: [u8; 32],
+    ) -> Result<Self, DhtError> {
         let socket = UdpSocket::bind(addr)?;
         socket.set_nonblocking(true)?;
         Ok(Self {
@@ -47,6 +67,8 @@ impl DhtNode {
             known: BTreeMap::new(),
             records: BTreeMap::new(),
             recv_buf: Box::new([0u8; MAX_DHT_PACKET]),
+            signing_seed,
+            rejected: 0,
         })
     }
 
@@ -81,11 +103,7 @@ impl DhtNode {
         if ttl_ms == 0 {
             return Err(DhtError::Malformed("ttl zero".into()));
         }
-        let record = RoomRecord {
-            addr,
-            player,
-            ttl_ms,
-        };
+        let record = sign_record(self.signing_seed, room, addr, player, ttl_ms);
         self.store_local(room, record.clone(), self.node_id);
         let msg = DhtMessage::Store {
             id: self.node_id,
@@ -168,11 +186,25 @@ impl DhtNode {
                 Ok((len, from)) => {
                     count += 1;
                     if let Ok(msg) = DhtMessage::decode(&self.recv_buf[..len]) {
-                        self.handle_message(msg, from)?;
+                        if self.handle_message(msg, from).is_err() {
+                            self.rejected += 1;
+                        }
+                    } else {
+                        self.rejected += 1;
                     }
                 }
-                Err(e) if e.kind() == io::ErrorKind::WouldBlock => break,
-                Err(e) if e.kind() == io::ErrorKind::Interrupted => continue,
+                Err(e)
+                    if matches!(
+                        e.kind(),
+                        io::ErrorKind::WouldBlock
+                            | io::ErrorKind::Interrupted
+                            | io::ErrorKind::ConnectionReset
+                    ) =>
+                {
+                    if e.kind() != io::ErrorKind::Interrupted {
+                        break;
+                    }
+                }
                 Err(e) => return Err(DhtError::Io(e.to_string())),
             }
         }
@@ -207,10 +239,16 @@ impl DhtNode {
             }
             DhtMessage::Pong { .. } => {}
             DhtMessage::Store { room, record, .. } => {
-                if record.ttl_ms > 0 && record.ttl_ms <= MAX_ROOM_TTL_MS && record.addr.port() != 0
+                if record.ttl_ms == 0
+                    || record.ttl_ms > MAX_ROOM_TTL_MS
+                    || record.addr.port() == 0
+                    || !record.verify(&room)
                 {
-                    self.store_local(room, record, id);
+                    return Err(DhtError::Malformed(
+                        "registro DHT inv?lido/assinatura".into(),
+                    ));
                 }
+                self.store_local(room, record, id);
             }
             DhtMessage::FindValue { room, .. } => {
                 self.expire(Instant::now());
@@ -223,10 +261,12 @@ impl DhtNode {
                 let _ = self.send(&reply, from);
             }
             DhtMessage::Value { room, record, .. } => {
-                if let Some(rec) = record
-                    && rec.ttl_ms > 0
-                    && rec.ttl_ms <= MAX_ROOM_TTL_MS
-                {
+                if let Some(rec) = record {
+                    if rec.ttl_ms == 0 || rec.ttl_ms > MAX_ROOM_TTL_MS || !rec.verify(&room) {
+                        return Err(DhtError::Malformed(
+                            "registro DHT inv?lido/assinatura".into(),
+                        ));
+                    }
                     self.store_local(room, rec, id);
                 }
             }

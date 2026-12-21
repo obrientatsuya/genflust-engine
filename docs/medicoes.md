@@ -242,3 +242,4 @@ voltam por buffer separado com versao/epoch.
 - **CLI manual:** 2 processos `engine net` 8 frames (Windows): ambos `frame_hash=e64d5c93f6cd3725`, `state_hash=b2f9a80f29d5f757`, `rollbacks=0`.
 - **Orcamento:** feature opcional `net`/`math-q32` fora do binario default; sem teto rigido de 5 MB para builds com plugins/v1.1+; default segue minimo e medido pelo `perf-budget`.
 - **Limites:** DHT/NAT/relay testados em loopback/local (STUN fake/bootstrap local); sem smoke WAN real, sem anticheat, CLI headless sem teclado/janela.
+- **Complemento P12-08/09/11/13:** DHT com assinatura Ed25519 (rejeita registro adulterado); `IceAgent` Host>Srflx>Relay + NAT restrito simulado + relay UDP roundtrip; runtime/CLI DHT descoberta e fallback relay (2 processos, mesmo hash); host nativo com hooks/ciclo/L0 (3 testes unitarios) e `active_native_l0`; `net` 4 unit + 12 integracao, `phase12_net` 7/7; arch-check 409 arquivos/15 traits/50 API.

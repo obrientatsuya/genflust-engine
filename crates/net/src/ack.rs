@@ -16,6 +16,7 @@ pub struct PeerAckState {
     local_seq: u8,
     remote_ack: u8,
     recv_history: u32,
+    received_any: bool,
     pending: [Option<Pending>; MAX_PENDING],
     pub retry_interval: Duration,
 }
@@ -26,6 +27,7 @@ impl PeerAckState {
             local_seq: 0,
             remote_ack: 0,
             recv_history: 0,
+            received_any: false,
             pending: std::array::from_fn(|_| None),
             retry_interval,
         }
@@ -47,6 +49,7 @@ impl PeerAckState {
     }
 
     pub fn on_recv(&mut self, sequence: u8) {
+        self.received_any = true;
         let delta = sequence.wrapping_sub(self.remote_ack) as i8;
         if delta > 0 {
             let shift = delta as u32;
@@ -75,8 +78,8 @@ impl PeerAckState {
         }
     }
 
-    pub fn header_ack_fields(&self) -> (u8, u32) {
-        (self.remote_ack, self.recv_history)
+    pub fn header_ack_fields(&self) -> (bool, u8, u32) {
+        (self.received_any, self.remote_ack, self.recv_history)
     }
 
     /// Pacotes reliable vencidos; reenvia até `MAX_PENDING` e renova `sent_at`.
