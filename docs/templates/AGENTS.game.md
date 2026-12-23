@@ -18,6 +18,7 @@ Engine: Genflust (320x180, paleta de 32 cores, Luau). Leia `llms.txt` antes de c
 - Determinismo: mesma seed = mesmo hash; sem relógio de parede ou aleatório não semeado.
 - Erro = `code/file/line/msg/fix`; não silencie falhas.
 - Uma task = um teste que falha primeiro; rode os gates antes do PR.
+- Design: todo texto na tela luta pela própria existência; se a mecânica só se explica com texto, revise a mecânica ou dê uma affordance (forma, som, animação, feedback) antes de escrever texto.
 
 ## Ainda não existe (não invente)
 
