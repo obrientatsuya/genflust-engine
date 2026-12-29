@@ -13,7 +13,7 @@ ed25519-dalek = { version = "2", default-features = false, features = ["std", "f
 getrandom = "0.2"
 hmac = "0.12"
 md-5 = "0.10"
-sha1 = "0.10"
+sha1 = "0.11"
 
 [features]
 default = []
