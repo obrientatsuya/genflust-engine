@@ -1,9 +1,9 @@
 //! Named animation ranges and playback selection for the sprite inspector.
 use editor_core::LoopMode;
-use gpui::{Context, Div, ParentElement, Styled, div, prelude::*, px, rgb};
+use gpui::{Context, Div, ParentElement, Styled, div, prelude::*, rgb};
 
 use super::design;
-use super::sprite_widgets::{hint, text_field};
+use super::sprite_widgets::text_field;
 use super::view::{EditorView, TextField};
 
 pub(super) fn animations_block(view: &EditorView, cx: &mut Context<EditorView>) -> Div {
@@ -29,7 +29,6 @@ pub(super) fn animations_block(view: &EditorView, cx: &mut Context<EditorView>) 
             .w_full()
             .px_1()
             .py_1()
-            .rounded(px(4.))
             .cursor_pointer()
             .bg(rgb(if all_selected {
                 design::ELEVATED
@@ -75,7 +74,6 @@ pub(super) fn animations_block(view: &EditorView, cx: &mut Context<EditorView>) 
                 .w_full()
                 .px_1()
                 .py_1()
-                .rounded(px(4.))
                 .bg(rgb(if is_sel {
                     design::ELEVATED
                 } else {
@@ -226,11 +224,8 @@ pub(super) fn animations_block(view: &EditorView, cx: &mut Context<EditorView>) 
         .gap_2()
         .w_full()
         .child(design::section_header(
-            "Animations",
+            crate::design_copy::ANIMATIONS,
             Some(format!("{} named", animations.len())),
-        ))
-        .child(hint(
-            "Named ranges saved in the sidecar for gfx.anim; click one to preview it.",
         ))
         .child(div().flex().flex_col().gap_1().children(rows))
         .child(
@@ -269,8 +264,7 @@ pub(super) fn animations_block(view: &EditorView, cx: &mut Context<EditorView>) 
                                     this.anim_index = idx;
                                     this.anim_name.clear();
                                     this.anim_tick = 0;
-                                    this.shell.status =
-                                        format!("animation added: {name} (all frames @8fps)");
+                                    this.shell.status = format!("animation added: {name}");
                                     this.shell.last_error = None;
                                 }
                                 Err(err) => {

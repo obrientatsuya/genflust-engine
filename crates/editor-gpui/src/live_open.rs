@@ -20,6 +20,15 @@ pub(crate) fn run_window(
     let outcome: Rc<std::cell::RefCell<Option<String>>> = Rc::new(std::cell::RefCell::new(None));
     let outcome_window = outcome.clone();
     Application::new().run(move |cx: &mut App| {
+        // Register the RPG Awesome pack before opening the Live View window.
+        let font = cx.text_system().add_fonts(vec![std::borrow::Cow::Borrowed(
+            crate::design_icons::ICON_FONT_BYTES,
+        )]);
+        if let Err(err) = font {
+            *outcome_window.borrow_mut() = Some(format!("icon font registration failed: {err}"));
+            cx.quit();
+            return;
+        }
         let bounds = crate::fitted_bounds(cx, super::design::WINDOW_W, super::design::WINDOW_H);
         let project_name = project_name.clone();
         let root = root.clone();

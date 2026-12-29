@@ -2,7 +2,7 @@
 use editor_core::VfxSession;
 use gpui::{IntoElement, ParentElement};
 
-use super::design;
+use super::design::{self, Tone};
 pub(super) fn cost_kpis(session: &VfxSession) -> impl IntoElement {
     let cost = session.preview_cost();
     let deps = session.dependencies();
@@ -10,39 +10,39 @@ pub(super) fn cost_kpis(session: &VfxSession) -> impl IntoElement {
         .screen_domain()
         .map(|d| d.label().to_string())
         .unwrap_or_else(|| "presentation".into());
-    let domain_color = if session.affects_simulation() {
-        design::WARN
+    let domain_tone = if session.affects_simulation() {
+        Tone::Warn
     } else {
-        design::TEXT
+        Tone::Neutral
     };
     design::metric_strip()
         .child(design::metric_cell(
             "Duration",
             format!("{:.2}", session.preview_duration()),
             "s",
-            design::TEXT,
+            Tone::Neutral,
         ))
         .child(design::metric_cell(
             "Particles",
             format!("{}", cost.particles),
             &format!("/ {}", cost.particle_capacity),
             if cost.saturated() {
-                design::WARN
+                Tone::Warn
             } else {
-                design::OK
+                Tone::Ok
             },
         ))
         .child(design::metric_cell(
             "Emitters",
             format!("{}", session.doc.emitters.len()),
             "/ 4",
-            design::TEXT,
+            Tone::Neutral,
         ))
-        .child(design::metric_cell("Domain", domain, "", domain_color))
+        .child(design::metric_cell("Domain", domain, "", domain_tone))
         .child(design::metric_cell(
             "Deps",
             format!("{}", deps.sounds.len()),
             &format!("sounds | {} tex", deps.textures.len()),
-            design::TEXT,
+            Tone::Neutral,
         ))
 }

@@ -217,7 +217,6 @@ impl EditorView {
                     .flex_col()
                     .gap_2()
                     .p_2()
-                    .rounded(px(6.))
                     .bg(rgb(design::PANEL))
                     .border_1()
                     .border_color(rgb(design::BORDER))

@@ -2,7 +2,7 @@
 use gpui::{Context, Div, ParentElement, Styled, div, prelude::*, px, rgb};
 
 use super::design;
-use super::sprite_widgets::{hint, label, session_colors, text_field};
+use super::sprite_widgets::{label, session_colors, text_field};
 use super::view::{EditorView, TextField};
 
 pub(super) fn section(view: &EditorView, cx: &mut Context<EditorView>) -> Div {
@@ -69,8 +69,8 @@ pub(super) fn section(view: &EditorView, cx: &mut Context<EditorView>) -> Div {
         .gap_2()
         .w_full()
         .child(design::section_header(
-            "Palette",
-            Some(format!("{palette_len} / 255 | click a swatch")),
+            crate::design_copy::PALETTE,
+            Some(format!("{palette_len} / 255")),
         ))
         .child(
             div()
@@ -94,7 +94,6 @@ pub(super) fn section(view: &EditorView, cx: &mut Context<EditorView>) -> Div {
                     div()
                         .w(px(22.))
                         .h(px(22.))
-                        .rounded(px(4.))
                         .border_1()
                         .border_color(rgb(design::BORDER_STRONG))
                         .bg(rgb(selected_color_u32(view))),
@@ -115,9 +114,21 @@ pub(super) fn section(view: &EditorView, cx: &mut Context<EditorView>) -> Div {
                     ),
                 ),
         )
-        .child(hint(
-            "Type #rrggbb then Enter/Apply. Palette edits stay undoable and Save writes palette.txt (enabling it in engine.toml if needed).",
-        ))
+        .child(
+            div()
+                .flex()
+                .flex_row()
+                .items_center()
+                .gap_1()
+                .child(design::keycap("#rrggbb"))
+                .child(
+                    div()
+                        .text_xs()
+                        .font_family(design::font_mono())
+                        .text_color(rgb(design::TEXT_FAINT))
+                        .child("palette.txt"),
+                ),
+        )
 }
 
 fn selected_color_u32(view: &EditorView) -> u32 {

@@ -22,8 +22,8 @@ pub(super) fn action_btn(
     }))
 }
 
-pub(super) fn row(label: &str, value: String, accent: u32) -> Div {
-    design::field_row(label, value, accent)
+pub(super) fn row(label: &str, value: String, tone: design::Tone) -> Div {
+    design::field_row(label, value, tone)
 }
 
 pub(super) fn inspector(view: &VfxView, cx: &mut Context<VfxView>) -> impl IntoElement {
@@ -117,7 +117,6 @@ pub(super) fn inspector(view: &VfxView, cx: &mut Context<VfxView>) -> impl IntoE
                 .gap_1()
                 .w_full()
                 .p_1()
-                .rounded_md()
                 .bg(rgb(if selected {
                     design::ELEVATED
                 } else {

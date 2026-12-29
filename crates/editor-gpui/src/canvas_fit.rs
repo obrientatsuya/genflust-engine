@@ -1,8 +1,8 @@
-//! Preview and fit-to-bounds painting (1x preview, thumbnails, animation preview).
+//! Preview and fit-to-bounds painting (unit-scale preview, thumbnails, animation preview).
 use gpui::{Bounds, Window};
 
 use super::canvas_paint::{Rect, paint_rect, pixel};
-/// Paint a 1x indexed preview with one quad per horizontal colour run.
+/// Paint a unit-scale indexed preview with one quad per horizontal colour run.
 pub(super) fn paint_preview(
     window: &mut Window,
     bounds: Bounds<gpui::Pixels>,

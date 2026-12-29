@@ -30,12 +30,12 @@ pub(super) fn preview_area(view: &VfxView, cx: &mut Context<VfxView>) -> impl In
         .session
         .screen_domain()
         .map(|d| d.label())
-        .unwrap_or("no screen");
+        .unwrap_or("no domain");
     let usage = cost.particles as f32 / cost.particle_capacity.max(1) as f32;
-    let usage_color = if cost.saturated() {
-        design::WARN
+    let usage_tone = if cost.saturated() {
+        design::Tone::Warn
     } else {
-        design::OK
+        design::Tone::Ok
     };
     let surface = canvas(
         |_bounds: Bounds<gpui::Pixels>, _window: &mut Window, _cx: &mut gpui::App| {},
@@ -77,7 +77,6 @@ pub(super) fn preview_area(view: &VfxView, cx: &mut Context<VfxView>) -> impl In
     )
     .w_full()
     .h(px(300.))
-    .rounded(px(4.))
     .overflow_hidden()
     .border_1()
     .border_color(rgb(design::INK_DEEP));
@@ -165,21 +164,21 @@ pub(super) fn preview_area(view: &VfxView, cx: &mut Context<VfxView>) -> impl In
                         .child(design::field_row(
                             "particles",
                             format!("{}", cost.particles),
-                            usage_color,
+                            usage_tone,
                         ))
-                        .child(design::meter(usage, usage_color))
+                        .child(design::meter(usage, usage_tone))
                         .child(design::field_row(
                             "limit",
                             format!("{}/{}", cost.particles, cost.particle_capacity),
-                            design::TEXT,
+                            design::Tone::Neutral,
                         ))
                         .child(design::field_row(
                             "dropped",
                             cost.dropped.to_string(),
                             if cost.dropped > 0 {
-                                design::ERR
+                                design::Tone::Err
                             } else {
-                                design::TEXT
+                                design::Tone::Neutral
                             },
                         ))
                         .child(design::field_row(
@@ -189,7 +188,7 @@ pub(super) fn preview_area(view: &VfxView, cx: &mut Context<VfxView>) -> impl In
                             } else {
                                 format!("{} cue(s)", view.session.doc.sounds.len())
                             },
-                            design::TEXT_MUTED,
+                            design::Tone::Neutral,
                         )),
                 ),
         )

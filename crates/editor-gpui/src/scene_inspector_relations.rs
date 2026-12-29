@@ -234,7 +234,7 @@ pub(super) fn messages_section(
             .child(tiny("scene-msg-add", "+").on_click(cx.listener(
                 move |this: &mut SceneView, _, _, cx| {
                     let Some(target) = other.clone() else {
-                        this.status = (true, "add another entity before a message".into());
+                        this.status = (true, "add entity first".into());
                         cx.notify();
                         return;
                     };

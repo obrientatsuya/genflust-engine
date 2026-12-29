@@ -41,7 +41,6 @@ pub(super) fn components_section(
                 .gap_1()
                 .w_full()
                 .p_2()
-                .rounded(px(4.))
                 .bg(rgb(design::SURFACE))
                 .border_1()
                 .border_color(rgb(design::BORDER))

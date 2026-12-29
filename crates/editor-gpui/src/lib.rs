@@ -3,6 +3,11 @@
 //! depende deste crate. Toda a UI usa o design system RCD/Linear/Zed em
 //! `design.rs`.
 
+pub mod design_ascii;
+pub mod design_copy;
+pub mod design_icons;
+pub mod design_tokens;
+
 #[cfg(feature = "gpui")]
 mod canvas_fit;
 #[cfg(feature = "gpui")]
@@ -11,6 +16,8 @@ mod canvas_paint;
 mod canvas_view;
 #[cfg(feature = "gpui")]
 mod design;
+#[cfg(feature = "gpui")]
+mod design_cells;
 #[cfg(feature = "gpui")]
 mod design_shell;
 #[cfg(feature = "gpui")]
@@ -67,6 +74,8 @@ mod sprite_animations;
 mod sprite_chrome;
 #[cfg(feature = "gpui")]
 mod sprite_frames;
+#[cfg(feature = "gpui")]
+mod sprite_guide;
 #[cfg(feature = "gpui")]
 mod sprite_input;
 #[cfg(feature = "gpui")]
@@ -256,40 +265,4 @@ pub fn run_scene_state(doc: editor_core::SceneDoc, root: &Path) -> Result<(), En
     })
 }
 #[cfg(test)]
-mod tests {
-    use super::*;
-
-    #[test]
-    fn open_state_reports_missing_project_before_ui() {
-        let dir = std::env::temp_dir().join(format!("genflust-editor-gpui-{}", std::process::id()));
-        let _ = std::fs::remove_dir_all(&dir);
-        let err = open_state(&dir, "player").unwrap_err();
-        assert_eq!(err.code, "E151");
-        assert!(err.msg.contains("engine.toml"));
-    }
-
-    #[test]
-    fn open_scene_state_validates_before_ui() {
-        let dir =
-            std::env::temp_dir().join(format!("genflust-editor-scene-{}", std::process::id()));
-        let _ = std::fs::remove_dir_all(&dir);
-        let err = match open_scene_state(&dir, "level1") {
-            Ok(_) => panic!("missing project cannot open scene document"),
-            Err(err) => err,
-        };
-        assert_eq!(err.code, "E153");
-        assert!(err.msg.contains("scenes/level1.toml"));
-    }
-
-    #[test]
-    fn open_vfx_state_validates_before_ui() {
-        let dir = std::env::temp_dir().join(format!("genflust-editor-vfx-{}", std::process::id()));
-        let _ = std::fs::remove_dir_all(&dir);
-        let err = match open_vfx_state(&dir, "explosion") {
-            Ok(_) => panic!("missing project cannot open VFX session"),
-            Err(err) => err,
-        };
-        assert_eq!(err.code, "E151");
-        assert!(err.msg.contains("engine.toml"));
-    }
-}
+mod tests;

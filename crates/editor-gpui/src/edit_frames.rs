@@ -20,14 +20,19 @@ pub(super) fn layers_panel(shell: &ShellState, cx: &mut Context<EditorView>) -> 
             .w_full()
             .px_1()
             .py(px(3.))
-            .rounded(px(3.))
             .cursor_pointer()
             .bg(rgb(if selected {
-                design::INK_HOVER
+                design::GOLD
             } else {
                 design::INK_RAIL
             }))
-            .hover(|style| style.bg(rgb(design::INK_HOVER)))
+            .hover(|style| {
+                style.bg(rgb(if selected {
+                    design::GOLD_HOVER
+                } else {
+                    design::INK_HOVER
+                }))
+            })
             .on_click(cx.listener(move |this: &mut EditorView, _, _, cx| {
                 let _ = this.shell.session.set_active_layer(index);
                 this.shell.sync_from_session();
@@ -35,14 +40,19 @@ pub(super) fn layers_panel(shell: &ShellState, cx: &mut Context<EditorView>) -> 
             }))
             .child(
                 div()
-                    .w(px(5.))
-                    .h(px(5.))
                     .flex_shrink_0()
-                    .bg(rgb(if selected {
-                        design::GOLD
+                    .font_family(design::font_mono())
+                    .text_xs()
+                    .text_color(rgb(if selected {
+                        design::GOLD_TEXT
                     } else {
-                        design::INK_LINE
-                    })),
+                        design::INK_FAINT
+                    }))
+                    .child(if selected {
+                        crate::design_copy::SELECT_PREFIX
+                    } else {
+                        " "
+                    }),
             )
             .child(
                 div()
@@ -57,7 +67,7 @@ pub(super) fn layers_panel(shell: &ShellState, cx: &mut Context<EditorView>) -> 
                         FontWeight::NORMAL
                     })
                     .text_color(rgb(if selected {
-                        design::INK_TEXT
+                        design::GOLD_TEXT
                     } else {
                         design::INK_MUTED
                     }))
@@ -96,7 +106,8 @@ pub(super) fn layers_panel(shell: &ShellState, cx: &mut Context<EditorView>) -> 
                         .flex_1()
                         .min_w(px(0.))
                         .child(design::rail_header(
-                            "Layers",
+                            design::Icon::ScrollUnfurled,
+                            crate::design_copy::LAYERS,
                             Some(format!("{}", shell.session.layer_count())),
                         )),
                 )

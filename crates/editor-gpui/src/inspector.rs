@@ -55,9 +55,9 @@ pub(super) fn inspector_panel(view: &EditorView, cx: &mut Context<EditorView>) -
                         .gap_3()
                         .w_full()
                         .flex_shrink_0()
-                        .child(workflow_hint())
+                        .child(workflow_steps(view))
                         .child(sprite_frames::section(view, cx))
-                        .child(design::divider())
+                        .child(design::divider_heavy())
                         .child(sprite_palette::section(view, cx))
                         .child(design::divider())
                         .child(design::section_header(
@@ -74,35 +74,39 @@ pub(super) fn inspector_panel(view: &EditorView, cx: &mut Context<EditorView>) -
                                 .child(design::field_row(
                                     "size",
                                     format!("{}x{}", doc.width, doc.height),
-                                    design::TEXT,
+                                    design::Tone::Neutral,
                                 ))
                                 .child(design::field_row(
                                     "layers",
                                     shell.session.layer_count().to_string(),
-                                    design::TEXT,
+                                    design::Tone::Neutral,
                                 ))
                                 .child(design::field_row(
                                     "frames",
                                     shell.session.frame_count().to_string(),
-                                    design::TEXT,
+                                    design::Tone::Neutral,
                                 ))
                                 .child(design::field_row(
                                     "colours",
                                     format!("{} used / {} in palette", used.len(), palette_len),
-                                    design::TEXT,
+                                    design::Tone::Neutral,
                                 ))
                                 .child(design::field_row(
                                     "history",
                                     format!("{} undo", shell.session.history.undo_count()),
-                                    design::TEXT,
+                                    design::Tone::Neutral,
                                 ))
                                 .child(design::field_row(
                                     "sidecar",
                                     format!("frames {} / fps {}", meta.frames, meta.fps),
-                                    design::TEXT,
+                                    design::Tone::Neutral,
                                 ))
-                                .child(design::field_row("pivot", pivot, design::TEXT))
-                                .child(design::field_row("hitbox wh", hitbox, design::TEXT))
+                                .child(design::field_row("pivot", pivot, design::Tone::Neutral))
+                                .child(design::field_row(
+                                    "hitbox wh",
+                                    hitbox,
+                                    design::Tone::Neutral,
+                                ))
                                 .child(design::field_row(
                                     "tags",
                                     if meta.tags.is_empty() {
@@ -110,12 +114,12 @@ pub(super) fn inspector_panel(view: &EditorView, cx: &mut Context<EditorView>) -
                                     } else {
                                         meta.tags.join(", ")
                                     },
-                                    design::TEXT,
+                                    design::Tone::Neutral,
                                 ))
                                 .child(design::field_row(
                                     "sockets / slices",
                                     format!("{} / {}", meta.sockets.len(), meta.slices.len()),
-                                    design::TEXT,
+                                    design::Tone::Neutral,
                                 )),
                         )
                         .child(design::section_header("Diagnostics", None))
@@ -124,30 +128,62 @@ pub(super) fn inspector_panel(view: &EditorView, cx: &mut Context<EditorView>) -
         )
 }
 
-fn workflow_hint() -> Div {
+/// Four numbered affordances `[1]..[4]`; the current step is inverted
+/// (black block, white ink). No explanatory sentence.
+fn workflow_steps(view: &EditorView) -> Div {
+    let current = if view.anim_index.is_some() {
+        3
+    } else if view.shell.session.frame_count() > 1 {
+        2
+    } else {
+        1
+    };
+    let steps = [
+        ("1", crate::design_copy::DRAW),
+        ("2", crate::design_copy::FRAMES),
+        ("3", crate::design_copy::PLAY),
+        ("4", crate::design_copy::SAVE),
+    ];
+    let chips = steps.iter().enumerate().map(move |(index, (num, label))| {
+        let active = index + 1 == current;
+        div()
+            .px_1()
+            .py(px(1.))
+            .bg(rgb(if active {
+                design::ACCENT
+            } else {
+                design::SURFACE
+            }))
+            .border_1()
+            .border_color(rgb(if active {
+                design::ACCENT
+            } else {
+                design::BORDER
+            }))
+            .font_family(design::font_mono())
+            .text_xs()
+            .font_weight(if active {
+                gpui::FontWeight::BOLD
+            } else {
+                gpui::FontWeight::NORMAL
+            })
+            .text_color(rgb(if active {
+                design::ACCENT_TEXT
+            } else {
+                design::TEXT_MUTED
+            }))
+            .child(format!("[{num}] {label}"))
+    });
     div()
         .flex()
-        .flex_col()
+        .flex_row()
+        .items_center()
         .gap_1()
         .p_2()
-        .rounded(px(4.))
         .bg(rgb(design::SURFACE))
         .border_1()
         .border_color(rgb(design::BORDER))
-        .child(
-            div()
-                .text_xs()
-                .font_family(design::font_display())
-                .font_weight(gpui::FontWeight::BOLD)
-                .text_color(rgb(design::TEXT_MUTED))
-                .child("DRAW -> FRAMES -> PLAY -> SAVE"),
-        )
-        .child(
-            div()
-                .text_xs()
-                .text_color(rgb(design::TEXT_FAINT))
-                .child("Ctrl+S saves. New / Import creates a sprite or imports PSD/PNG."),
-        )
+        .children(chips)
 }
 
 fn diagnostics(view: &EditorView) -> Div {
@@ -158,9 +194,16 @@ fn diagnostics(view: &EditorView) -> Div {
             .flex_col()
             .gap_1()
             .p_3()
-            .rounded(px(6.))
             .bg(rgb(design::ERR_BG))
-            .child(design::tag("Error", design::Tone::Err))
+            .child(
+                div()
+                    .flex()
+                    .flex_row()
+                    .items_center()
+                    .gap_1()
+                    .child(design::icon_glyph(design::Icon::Skull, design::ERR))
+                    .child(design::tag("Error", design::Tone::Err)),
+            )
             .child(
                 div()
                     .text_xs()
@@ -174,14 +217,13 @@ fn diagnostics(view: &EditorView) -> Div {
             .flex_col()
             .gap_1()
             .p_3()
-            .rounded(px(6.))
             .bg(rgb(design::OK_BG))
             .child(design::tag("OK", design::Tone::Ok))
             .child(
                 div()
                     .text_xs()
                     .text_color(rgb(design::OK))
-                    .child("No reference diagnostics"),
+                    .child(crate::design_copy::NO_DIAGNOSTICS),
             );
     }
     div()
@@ -189,7 +231,6 @@ fn diagnostics(view: &EditorView) -> Div {
         .flex_col()
         .gap_1()
         .p_3()
-        .rounded(px(6.))
         .bg(rgb(design::WARN_BG))
         .child(design::tag(
             format!("{} diagnostic(s)", shell.diagnostics.len()),

@@ -41,7 +41,6 @@ pub(super) fn filmstrip(session: &VfxSession) -> impl IntoElement {
             .gap_1()
             .child(
                 div()
-                    .rounded_sm()
                     .overflow_hidden()
                     .border_1()
                     .border_color(rgb(design::BORDER))
@@ -60,7 +59,7 @@ pub(super) fn filmstrip(session: &VfxSession) -> impl IntoElement {
         .gap_2()
         .child(design::section_header(
             "Deterministic filmstrip",
-            Some("same seed and effect = same frames".into()),
+            Some("same seed".into()),
         ))
         .child(div().flex().flex_row().gap_2().flex_wrap().children(cells))
 }

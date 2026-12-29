@@ -72,7 +72,6 @@ fn frames_block(view: &EditorView, cx: &mut Context<EditorView>) -> Div {
             .child(
                 div()
                     .p_1()
-                    .rounded(px(4.))
                     .border_1()
                     .border_color(rgb(if is_active {
                         design::ACCENT
@@ -159,7 +158,7 @@ fn frames_block(view: &EditorView, cx: &mut Context<EditorView>) -> Div {
         )
         .child(div().flex().flex_row().flex_wrap().gap_2().children(thumbs))
         .child(label(format!(
-            "Hold: {ticks} ticks ({:.1} fps at 60 Hz) | applies to active frame",
+            "Hold: {ticks} ticks | {:.1} fps",
             60.0 / ticks.max(1) as f32
         )))
         .child(

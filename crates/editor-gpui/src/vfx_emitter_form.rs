@@ -31,7 +31,6 @@ pub(super) fn emitter_form(
         .flex_col()
         .gap_2()
         .p_2()
-        .rounded_lg()
         .bg(rgb(design::SURFACE))
         .border_1()
         .border_color(rgb(design::BORDER_STRONG))
@@ -47,7 +46,7 @@ pub(super) fn emitter_form(
                         .flex_row()
                         .items_center()
                         .gap_2()
-                        .child(design::status_dot(design::ACCENT))
+                        .child(design::status_dot(design::Tone::Neutral))
                         .child(
                             div()
                                 .text_xs()

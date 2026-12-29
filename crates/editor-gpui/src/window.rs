@@ -41,6 +41,16 @@ pub(crate) fn open_editor_window<V: gpui::Render + 'static>(
     let outcome: Rc<RefCell<Option<String>>> = Rc::new(RefCell::new(None));
     let outcome_window = outcome.clone();
     Application::new().run(move |cx: &mut App| {
+        // Register the RPG Awesome pack before any window opens; a failure is
+        // explicit (R18), never a silent fallback.
+        let font = cx.text_system().add_fonts(vec![std::borrow::Cow::Borrowed(
+            crate::design_icons::ICON_FONT_BYTES,
+        )]);
+        if let Err(err) = font {
+            *outcome_window.borrow_mut() = Some(format!("icon font registration failed: {err}"));
+            cx.quit();
+            return;
+        }
         let bounds = fitted_bounds(cx, width, height);
         let result = cx.open_window(
             WindowOptions {

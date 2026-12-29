@@ -253,11 +253,18 @@ impl Render for VfxView {
                                             )
                                             .child(
                                                 div()
+                                                    .flex()
+                                                    .flex_row()
+                                                    .items_center()
+                                                    .gap_1()
                                                     .text_xs()
                                                     .font_family(design::font_mono())
                                                     .text_color(rgb(design::TEXT_MUTED))
-                                                    .truncate()
-                                                    .child("Live preview | runtime Juice engine | same seed, same pixels"),
+                                                    .child(design::icon_glyph(
+                                                        design::Icon::LanternFlame,
+                                                        design::TEXT_MUTED,
+                                                    ))
+                                                    .child(crate::design_copy::LIVE_PREVIEW),
                                             ),
                                     )
                                     .child(
@@ -268,13 +275,13 @@ impl Render for VfxView {
                                             .text_color(rgb(design::TEXT_FAINT))
                                             .truncate()
                                             .child(
-                                            self.session
-                                                .path
-                                                .strip_prefix(&self.workspace.root)
-                                                .unwrap_or(&self.session.path)
-                                                .display()
-                                                .to_string(),
-                                        ),
+                                                self.session
+                                                    .path
+                                                    .strip_prefix(&self.workspace.root)
+                                                    .unwrap_or(&self.session.path)
+                                                    .display()
+                                                    .to_string(),
+                                            ),
                                     ),
                             )
                             .child(vfx_metrics::cost_kpis(&self.session))

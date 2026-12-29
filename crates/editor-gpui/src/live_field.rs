@@ -90,7 +90,6 @@ pub(super) fn field_control(
                     .px_1()
                     .h(px(22.))
                     .min_w(px(46.))
-                    .rounded(px(3.))
                     .bg(rgb(design::INK_DEEP))
                     .border_1()
                     .border_color(rgb(design::INK_LINE))

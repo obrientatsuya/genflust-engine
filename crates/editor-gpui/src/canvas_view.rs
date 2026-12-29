@@ -1,4 +1,4 @@
-//! Pixel-perfect canvas: zoom 1..64, pan, grid overlay, 1x preview.
+//! Pixel-perfect canvas: zoom 1..64, pan, grid overlay, unit-scale preview.
 use editor_core::preview_1x;
 use gpui::{
     App, Bounds, Context, IntoElement, MouseButton, MouseDownEvent, MouseMoveEvent, ParentElement,
@@ -169,7 +169,7 @@ impl EditorView {
                                     .text_xs()
                                     .font_family(design::font_mono())
                                     .text_color(rgb(design::TEXT_FAINT))
-                                    .child("1x"),
+                                    .child(design::keycap(crate::design_copy::SCALE_ONE)),
                             )
                             .child(
                                 div()
@@ -191,7 +191,6 @@ impl EditorView {
                     .flex_shrink_0()
                     .border_1()
                     .border_color(rgb(design::BORDER_STRONG))
-                    .rounded(px(4.))
                     .on_mouse_move(cx.listener(|this: &mut EditorView, event, _, cx| {
                         this.canvas_moved(event, cx);
                     }))

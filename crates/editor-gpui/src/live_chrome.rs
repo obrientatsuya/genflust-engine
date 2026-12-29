@@ -1,8 +1,12 @@
-//! Live View chrome: ink-blue programme bar and quiet light footer.
-use gpui::{Context, FontWeight, IntoElement, ParentElement, Styled, div, prelude::*, px, rgb};
+//! Live View chrome: black programme bar with ASCII cartouche, glyph
+//! transport and LIVE `[>]` / PAUSED `[||]` stamp over a vellum footer.
+use gpui::{
+    Context, Div, FontWeight, IntoElement, ParentElement, Styled, div, prelude::*, px, rgb,
+};
 
 use super::design;
 use super::live_view::LiveView;
+use crate::design_copy as copy;
 
 impl LiveView {
     pub(super) fn header(&self, cx: &mut Context<Self>) -> impl IntoElement {
@@ -15,22 +19,7 @@ impl LiveView {
                     .gap_2()
                     .min_w(px(0.))
                     .child(design::brand_mark(design::GOLD))
-                    .child(
-                        div()
-                            .font_family(design::font_display())
-                            .text_lg()
-                            .font_weight(FontWeight::BOLD)
-                            .text_color(rgb(design::INK_TEXT))
-                            .flex_shrink_0()
-                            .child("GENFLUST"),
-                    )
-                    .child(
-                        div()
-                            .font_family(design::font_mono())
-                            .text_xs()
-                            .text_color(rgb(design::INK_FAINT))
-                            .child("/"),
-                    )
+                    .child(design::icon_glyph(design::Icon::Torch, design::INK_MUTED))
                     .child(
                         div()
                             .font_family(design::font_display())
@@ -38,7 +27,7 @@ impl LiveView {
                             .font_weight(FontWeight::BOLD)
                             .text_color(rgb(design::INK_MUTED))
                             .flex_shrink_0()
-                            .child("LIVE"),
+                            .child(copy::LIVE),
                     )
                     .child(
                         div()
@@ -55,13 +44,13 @@ impl LiveView {
                             .truncate()
                             .child(self.project_name.clone()),
                     )
-                    .child(design::tag(
-                        if self.paused { "PAUSED" } else { "LIVE" },
+                    .child(live_stamp(
                         if self.paused {
-                            design::Tone::Warn
+                            copy::PAUSED
                         } else {
-                            design::Tone::Ok
+                            copy::LIVE
                         },
+                        self.paused,
                     )),
             )
             .child(
@@ -75,7 +64,6 @@ impl LiveView {
                         div()
                             .px_2()
                             .py(px(3.))
-                            .rounded(px(3.))
                             .bg(rgb(design::INK_DEEP))
                             .border_1()
                             .border_color(rgb(design::INK_LINE))
@@ -85,9 +73,18 @@ impl LiveView {
                             .child(format!("tick {} | 60 Hz", self.frame.tick)),
                     )
                     .child(
-                        design::button(
+                        design::icon_button(
                             "live-pause",
-                            if self.paused { "Resume" } else { "Pause" },
+                            if self.paused {
+                                design::Icon::Torch
+                            } else {
+                                design::Icon::LockedFortress
+                            },
+                            if self.paused {
+                                copy::RESUME
+                            } else {
+                                copy::PAUSE
+                            },
                             if self.paused {
                                 design::ButtonKind::OnDarkPrimary
                             } else {
@@ -97,24 +94,31 @@ impl LiveView {
                         .on_click(cx.listener(|this, _, _, cx| this.toggle_pause(cx))),
                     )
                     .child(
-                        design::button("live-step", "Step", design::ButtonKind::OnDark)
-                            .on_click(cx.listener(|this, _, _, cx| this.step(cx))),
+                        design::icon_button(
+                            "live-step",
+                            design::Icon::Hourglass,
+                            copy::STEP,
+                            design::ButtonKind::OnDark,
+                        )
+                        .on_click(cx.listener(|this, _, _, cx| this.step(cx))),
                     )
                     .child(
-                        design::button("live-restart", "Restart", design::ButtonKind::OnDark)
-                            .on_click(cx.listener(|this, _, _, cx| this.restart(cx))),
+                        design::icon_button(
+                            "live-restart",
+                            design::Icon::Clockwork,
+                            copy::RESTART,
+                            design::ButtonKind::OnDark,
+                        )
+                        .on_click(cx.listener(|this, _, _, cx| this.restart(cx))),
                     ),
             )
     }
 
     pub(super) fn footer(&self) -> impl IntoElement {
-        let (is_err, msg) = match &self.status {
-            Some((err, msg)) => (*err, msg.clone()),
-            None => (
-                false,
-                "Click the game to play. Drag a component chip onto an entity; drag a numeric value to scrub it."
-                    .to_string(),
-            ),
+        let (tone, msg) = match &self.status {
+            Some((true, msg)) => (design::Tone::Err, msg.clone()),
+            Some((false, msg)) => (design::Tone::Ok, msg.clone()),
+            None => (design::Tone::Neutral, copy::READY.to_string()),
         };
         design::footer_bar()
             .font_family(design::font_mono())
@@ -125,15 +129,11 @@ impl LiveView {
                     .items_center()
                     .gap_2()
                     .min_w(px(0.))
-                    .child(design::status_dot(if is_err {
-                        design::ERR
-                    } else {
-                        design::OK
-                    }))
+                    .child(design::status_dot(tone))
                     .child(
                         div()
-                            .text_color(rgb(if is_err {
-                                design::ERR
+                            .text_color(rgb(if tone == design::Tone::Err {
+                                design::TEXT
                             } else {
                                 design::TEXT_MUTED
                             }))
@@ -149,7 +149,8 @@ impl LiveView {
                     .gap_2()
                     .flex_shrink_0()
                     .text_color(rgb(design::TEXT_FAINT))
-                    .child("WASD/Arrows move")
+                    .child(design::keycap("WASD"))
+                    .child("move")
                     .child(design::keycap("Space"))
                     .child("bomb")
                     .child(design::keycap("P"))
@@ -158,4 +159,36 @@ impl LiveView {
                     .child("step"),
             )
     }
+}
+
+/// State stamp: LIVE is an inverted black block `[>] LIVE`, PAUSED is the
+/// vellum chip `[||] PAUSED` with a strong outline (contract section 6).
+fn live_stamp(label: &str, paused: bool) -> Div {
+    let (bg, fg, border, glyph) = if paused {
+        (
+            design::SURFACE,
+            design::TEXT,
+            design::BORDER_STRONG,
+            copy::STAMP_PAUSED,
+        )
+    } else {
+        (
+            design::ACCENT,
+            design::ACCENT_TEXT,
+            design::ACCENT,
+            copy::STAMP_LIVE,
+        )
+    };
+    div()
+        .px_1()
+        .py(px(1.))
+        .bg(rgb(bg))
+        .border_1()
+        .border_color(rgb(border))
+        .font_family(design::font_mono())
+        .text_xs()
+        .font_weight(FontWeight::BOLD)
+        .text_color(rgb(fg))
+        .whitespace_nowrap()
+        .child(format!("{glyph} {label}"))
 }

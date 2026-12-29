@@ -31,13 +31,13 @@ pub(super) fn extra_sections(view: &VfxView, cx: &mut Context<VfxView>) -> impl 
                         .flex()
                         .flex_row()
                         .gap_1()
-                        .child(design::badge(kind.label(), design::ACCENT))
+                        .child(design::badge(kind.label(), design::Tone::Neutral))
                         .child(design::badge(
                             domain.label(),
                             if domain.label() == "simulation" {
-                                design::WARN
+                                design::Tone::Warn
                             } else {
-                                design::OK
+                                design::Tone::Ok
                             },
                         )),
                 )
@@ -118,7 +118,7 @@ pub(super) fn extra_sections(view: &VfxView, cx: &mut Context<VfxView>) -> impl 
         panel = panel.child(row(
             "amplitude / duration",
             format!("{:.2} / {:.2}s", screen.amplitude, screen.duration),
-            design::TEXT,
+            design::Tone::Neutral,
         ));
     } else {
         panel = panel.child(action_btn(
@@ -150,7 +150,7 @@ pub(super) fn extra_sections(view: &VfxView, cx: &mut Context<VfxView>) -> impl 
         panel = panel.child(row(
             "target",
             format!("{property} -> {to:.1} in {duration:.2}s ({ease})"),
-            design::TEXT,
+            design::Tone::Neutral,
         ));
         let props: Vec<&'static str> = juice::ALLOWED_TWEEN_PROPERTIES.to_vec();
         let eases: Vec<&'static str> = juice::SUPPORTED_EASINGS.to_vec();

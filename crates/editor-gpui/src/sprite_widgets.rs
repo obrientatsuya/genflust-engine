@@ -22,7 +22,6 @@ pub(super) fn text_field(
         .w(px(width))
         .px_2()
         .py_1()
-        .rounded(px(4.))
         .border_1()
         .border_color(rgb(if focused {
             design::TEXT

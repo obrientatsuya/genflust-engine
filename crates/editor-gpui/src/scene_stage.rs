@@ -37,7 +37,6 @@ pub(super) fn stage(view: &SceneView, cx: &mut Context<SceneView>) -> impl IntoE
         .flex_col()
         .gap_2()
         .w_full()
-        .rounded(px(6.))
         .bg(rgb(design::PANEL))
         .border_1()
         .border_color(rgb(design::BORDER))
@@ -50,13 +49,18 @@ pub(super) fn stage(view: &SceneView, cx: &mut Context<SceneView>) -> impl IntoE
                 .justify_between()
                 .w_full()
                 .px_1()
-                .child(design::section_header("Stage", None))
+                .child(design::section_header(crate::design_copy::STAGE, None))
                 .child(
                     div()
+                        .flex()
+                        .flex_row()
+                        .items_center()
+                        .gap_1()
                         .text_xs()
                         .font_family(design::font_mono())
                         .text_color(rgb(design::TEXT_FAINT))
-                        .child("320x180 scene space | click to select, drag to move Transform"),
+                        .child(crate::design_ascii::STAGE_CORNER)
+                        .child(format!("{WORLD_W:.0}x{WORLD_H:.0} | drag")),
                 ),
         )
         .child(
@@ -65,7 +69,6 @@ pub(super) fn stage(view: &SceneView, cx: &mut Context<SceneView>) -> impl IntoE
                 .w_full()
                 .h(px(340.))
                 .overflow_hidden()
-                .rounded(px(4.))
                 .bg(rgb(design::INK_DEEP))
                 .border_1()
                 .border_color(rgb(design::INK_DEEP))
@@ -221,6 +224,7 @@ fn paint(
         let sx = ox + (x as f32 - 5.0) * scale;
         let sy = oy + (y as f32 - 5.0) * scale;
         if entity.has_sprite {
+            // Sprite entities: solid white cell on the black stage.
             quad(
                 window,
                 origin,
@@ -228,23 +232,22 @@ fn paint(
                 sy,
                 12.0 * scale,
                 12.0 * scale,
-                design::ACCENT,
+                design::MARKER,
             );
         } else {
-            let color = if entity.references.contains_key("owner") || !entity.messages.is_empty() {
-                design::GOLD
-            } else {
-                design::MARKER
-            };
-            quad(
-                window,
-                origin,
-                sx + 2.0,
-                sy + 2.0,
-                8.0 * scale,
-                8.0 * scale,
-                color,
-            );
+            // Logic entities: hollow white frame (shape, not colour, differs).
+            let x = sx + 2.0;
+            let y = sy + 2.0;
+            let side = 8.0 * scale;
+            let t = 2.0f32.max(scale);
+            for (rx, ry, rw, rh) in [
+                (x, y, side, t),
+                (x, y + side - t, side, t),
+                (x, y, t, side),
+                (x + side - t, y, t, side),
+            ] {
+                quad(window, origin, rx, ry, rw, rh, design::MARKER);
+            }
         }
         if selected == Some(entity.key.as_str()) {
             let pad = 4.0;

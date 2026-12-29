@@ -188,9 +188,11 @@ impl Render for SceneView {
                     }
                 }),
             )
-            .on_mouse_move(cx.listener(|this: &mut Self, event: &MouseMoveEvent, _, cx| {
-                scene_stage::on_mouse_move(this, event, cx);
-            }))
+            .on_mouse_move(
+                cx.listener(|this: &mut Self, event: &MouseMoveEvent, _, cx| {
+                    scene_stage::on_mouse_move(this, event, cx);
+                }),
+            )
             .flex()
             .flex_col()
             .w(px(width))
@@ -225,10 +227,21 @@ impl Render for SceneView {
                                     .gap(px(2.))
                                     .child(
                                         div()
-                                            .text_xl()
-                                            .font_family(design::font_display())
-                                            .font_weight(FontWeight::BOLD)
-                                            .child(self.doc.scene_name()),
+                                            .flex()
+                                            .flex_row()
+                                            .items_center()
+                                            .gap_2()
+                                            .child(design::icon_glyph(
+                                                design::Icon::Tower,
+                                                design::TEXT,
+                                            ))
+                                            .child(
+                                                div()
+                                                    .text_xl()
+                                                    .font_family(design::font_display())
+                                                    .font_weight(FontWeight::BOLD)
+                                                    .child(self.doc.scene_name()),
+                                            ),
                                     )
                                     .child(
                                         div()
@@ -236,7 +249,7 @@ impl Render for SceneView {
                                             .font_family(design::font_mono())
                                             .text_color(rgb(design::TEXT_MUTED))
                                             .child(format!(
-                                                "{} entities | {} | dragging moves Transform in game pixels",
+                                                "{} entities | {}",
                                                 self.doc.entities().len(),
                                                 self.doc.rel_path()
                                             )),

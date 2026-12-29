@@ -10,7 +10,6 @@ pub(super) fn pending_panel(diff: &[SceneDiffEntry]) -> impl IntoElement {
         .gap_2()
         .w_full()
         .p_2()
-        .rounded(px(6.))
         .bg(rgb(design::PANEL))
         .border_1()
         .border_color(rgb(design::BORDER))
@@ -21,25 +20,23 @@ pub(super) fn pending_panel(diff: &[SceneDiffEntry]) -> impl IntoElement {
                 .items_center()
                 .justify_between()
                 .w_full()
-                .child(design::section_header("Pending changes", None))
+                .child(design::section_header(
+                    crate::design_copy::PENDING_CHANGES,
+                    None,
+                ))
                 .child(
                     div()
                         .text_xs()
                         .font_family(design::font_mono())
                         .text_color(rgb(design::TEXT_FAINT))
-                        .child(format!(
-                            "{} unsaved | Save writes TOML atomically",
-                            diff.len()
-                        )),
+                        .child(format!("{} unsaved", diff.len())),
                 ),
         );
     if diff.is_empty() {
         return panel.child(
             div()
                 .px_1()
-                .text_xs()
-                .text_color(rgb(design::TEXT_MUTED))
-                .child("Document matches disk. Edits stay staged until Save."),
+                .child(design::tag(crate::design_copy::IN_SYNC, design::Tone::Ok)),
         );
     }
     let rows = diff.iter().take(14).map(|entry| {

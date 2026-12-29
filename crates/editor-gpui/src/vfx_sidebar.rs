@@ -4,6 +4,7 @@ use gpui::{Context, FontWeight, IntoElement, ParentElement, Styled, div, prelude
 
 use super::design;
 use super::vfx_view::VfxView;
+use crate::design_copy as copy;
 
 pub(super) fn sidebar(view: &VfxView, cx: &mut Context<VfxView>) -> impl IntoElement {
     let effects: Vec<String> = view
@@ -17,7 +18,8 @@ pub(super) fn sidebar(view: &VfxView, cx: &mut Context<VfxView>) -> impl IntoEle
         .id("vfx-sidebar")
         .gap_3();
     panel = panel.child(design::rail_header(
-        "Effects",
+        design::Icon::LanternFlame,
+        copy::EFFECTS,
         Some(format!("{}", effects.len())),
     ));
     if effects.is_empty() {
@@ -25,28 +27,34 @@ pub(super) fn sidebar(view: &VfxView, cx: &mut Context<VfxView>) -> impl IntoEle
             div()
                 .flex()
                 .flex_col()
-                .gap_1()
+                .items_start()
+                .gap_2()
                 .p_2()
-                .rounded(px(4.))
                 .bg(rgb(design::INK_DEEP))
                 .border_1()
                 .border_color(rgb(design::INK_LINE))
+                .child(design::ascii_art(
+                    crate::design_ascii::EMPTY_VFX,
+                    design::INK_MUTED,
+                ))
                 .child(
-                    div()
-                        .text_xs()
-                        .font_weight(FontWeight::SEMIBOLD)
-                        .text_color(rgb(design::INK_TEXT))
-                        .child("No effects yet"),
-                )
-                .child(div().text_xs().text_color(rgb(design::INK_MUTED)).child(
-                    "Copy examples/vfx/explosion.toml into vfx/ and open engine edit vfx <name>.",
-                )),
+                    design::icon_button(
+                        "vfx-empty-fire",
+                        design::Icon::Torch,
+                        copy::FIRE,
+                        design::ButtonKind::OnDarkPrimary,
+                    )
+                    .on_click(cx.listener(|this: &mut VfxView, _, _, cx| {
+                        this.trigger_preview();
+                        cx.notify();
+                    })),
+                ),
         );
     } else {
         let list = effects.into_iter().enumerate().map(|(index, name)| {
             let selected = name == view.session.name;
             let name_for_click = name.clone();
-            let mut row = div()
+            div()
                 .id(("vfx-effect", index))
                 .flex()
                 .flex_row()
@@ -55,28 +63,34 @@ pub(super) fn sidebar(view: &VfxView, cx: &mut Context<VfxView>) -> impl IntoEle
                 .w_full()
                 .px_1()
                 .py(px(4.))
-                .rounded(px(3.))
                 .cursor_pointer()
                 .bg(rgb(if selected {
-                    design::INK_HOVER
+                    design::GOLD
                 } else {
                     design::INK_RAIL
                 }))
-                .hover(|style| style.bg(rgb(design::INK_HOVER)))
+                .hover(|style| {
+                    style.bg(rgb(if selected {
+                        design::GOLD_HOVER
+                    } else {
+                        design::INK_HOVER
+                    }))
+                })
                 .on_click(cx.listener(move |this: &mut VfxView, _, _, cx| {
                     this.open_effect(&name_for_click);
                     cx.notify();
                 }))
                 .child(
                     div()
-                        .w(px(5.))
-                        .h(px(5.))
                         .flex_shrink_0()
-                        .bg(rgb(if selected {
-                            design::GOLD
+                        .font_family(design::font_mono())
+                        .text_xs()
+                        .text_color(rgb(if selected {
+                            design::GOLD_TEXT
                         } else {
-                            design::INK_LINE
-                        })),
+                            design::INK_FAINT
+                        }))
+                        .child(if selected { copy::SELECT_PREFIX } else { " " }),
                 )
                 .child(
                     div()
@@ -91,22 +105,19 @@ pub(super) fn sidebar(view: &VfxView, cx: &mut Context<VfxView>) -> impl IntoEle
                             FontWeight::NORMAL
                         })
                         .text_color(rgb(if selected {
-                            design::INK_TEXT
+                            design::GOLD_TEXT
                         } else {
-                            design::INK_MUTED
+                            design::INK_TEXT
                         }))
                         .child(name),
-                );
-            if selected {
-                row = row.border_1().border_color(rgb(design::GOLD));
-            }
-            row
+                )
         });
         panel = panel.child(div().flex().flex_col().gap(px(2.)).children(list));
     }
     panel = panel.child(rail_rule());
     panel = panel.child(design::rail_header(
-        "Composition",
+        design::Icon::CrossedSwords,
+        copy::COMPOSITION,
         Some("delay order".into()),
     ));
     let plan = view.session.composition_plan();
@@ -115,7 +126,7 @@ pub(super) fn sidebar(view: &VfxView, cx: &mut Context<VfxView>) -> impl IntoEle
             div()
                 .text_xs()
                 .text_color(rgb(design::INK_MUTED))
-                .child("No components"),
+                .child(format!("{} No components", copy::STAMP_INFO)),
         );
     } else {
         let rows = plan.into_iter().map(|step| {
@@ -166,7 +177,11 @@ pub(super) fn sidebar(view: &VfxView, cx: &mut Context<VfxView>) -> impl IntoEle
         panel = panel.child(div().flex().flex_col().children(rows));
     }
     panel = panel.child(rail_rule());
-    panel = panel.child(design::rail_header("Dependencies", None));
+    panel = panel.child(design::rail_header(
+        design::Icon::Shield,
+        copy::DEPENDENCIES,
+        None,
+    ));
     let deps = view.session.dependencies();
     panel = panel.child(dep_row(
         "audio",
@@ -197,7 +212,8 @@ pub(super) fn sidebar(view: &VfxView, cx: &mut Context<VfxView>) -> impl IntoEle
     ));
     panel = panel.child(rail_rule());
     panel = panel.child(design::rail_header(
-        "Diagnostics",
+        design::Icon::Skull,
+        copy::DIAGNOSTICS,
         Some(format!("{}", view.session.issues.len())),
     ));
     if view.session.issues.is_empty() {
@@ -223,7 +239,6 @@ pub(super) fn sidebar(view: &VfxView, cx: &mut Context<VfxView>) -> impl IntoEle
                 .gap(px(2.))
                 .p_2()
                 .mb_2()
-                .rounded(px(4.))
                 .bg(rgb(design::ERR_BG))
                 .border_1()
                 .border_color(rgb(design::ERR))

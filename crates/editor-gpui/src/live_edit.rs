@@ -30,7 +30,6 @@ impl Render for DragGhost {
                     .justify_center()
                     .w(size.width)
                     .h(size.height)
-                    .rounded(px(3.))
                     .bg(rgb(design::GOLD))
                     .border_1()
                     .border_color(rgb(design::INK))
@@ -97,7 +96,7 @@ impl LiveView {
                     active.last_text = text.clone();
                     active.changed = true;
                 }
-                self.status = Some((false, format!("{key}.{field} = {text} (release to save)")));
+                self.status = Some((false, format!("{key}.{field} = {text}")));
             }
             Err(err) => {
                 self.status = Some((true, format!("{}: {}", err.code, err.msg)));
