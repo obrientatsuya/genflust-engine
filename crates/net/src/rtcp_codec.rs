@@ -1,4 +1,4 @@
-//! Codec bin?rio de compound packets RTCP (ENG-12-09).
+//! Codec binário de compound packets RTCP (ENG-12-09).
 
 use super::*;
 

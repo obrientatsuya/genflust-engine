@@ -22,7 +22,7 @@ pub fn frame_hash(fb: &Framebuffer) -> u64 {
 }
 
 /// Escreve o framebuffer como PNG 8-bit RGB (conversão de paleta só aqui,
-/// na saída — ENGINE_VISION2 §3.6-D).
+/// na saída — docs/visao.md §3.6-D).
 pub fn write_png(fb: &Framebuffer, palette: &Palette, path: &Path) -> Result<(), EngineError> {
     write_indexed_png(fb.width, fb.height, fb.pixels(), palette, path)
 }

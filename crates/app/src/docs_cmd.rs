@@ -1,4 +1,4 @@
-//! Contexto L1/L2 (ENGINE_VISION2 §4.6/§4.15): `engine docs <tópico>`,
+//! Contexto L1/L2 (docs/visao.md §4.6/§4.15): `engine docs <tópico>`,
 //! `engine examples <tema>` e `engine search "<intenção>"` derivados do
 //! schema Rust (R14) e do catálogo de exemplos executáveis. Saída estruturada
 //! sempre pelo Formatter (R12) e limitada por `--budget`.

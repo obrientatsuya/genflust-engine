@@ -1,5 +1,5 @@
-//! Shell GPUI do editor (ENGINE_VISION2 Â§6.4 / ENG-07/08): editor de sprites e
-//! editor de VFX atrÃ¡s da feature `editor` do binÃ¡rio; runtime do jogo nÃ£o
+//! Shell GPUI do editor (docs/visao.md §6.4 / ENG-07/08): editor de sprites e
+//! editor de VFX atrás da feature `editor` do binário; runtime do jogo não
 //! depende deste crate. Toda a UI usa o design system RCD/Linear/Zed em
 //! `design.rs`.
 
@@ -124,7 +124,7 @@ use std::path::Path;
 use api::EngineError;
 use editor_core::{ShellState, VfxSession};
 
-/// Valida e abre o shell de sprite jÃ¡ no asset pedido.
+/// Valida e abre o shell de sprite já no asset pedido.
 pub fn open_state(root: &Path, sprite: &str) -> Result<ShellState, EngineError> {
     ShellState::open(root, sprite)
 }
@@ -155,12 +155,12 @@ pub fn import_sprite(
     Ok(summary)
 }
 
-/// Valida e abre o shell de VFX no efeito existente (diagnÃ³stico antes da UI).
+/// Valida e abre o shell de VFX no efeito existente (diagnóstico antes da UI).
 pub fn open_vfx_state(root: &Path, name: &str) -> Result<VfxSession, EngineError> {
     VfxSession::open_existing(root, name)
 }
 
-/// Abre a janela GPUI do editor de sprites e bloqueia atÃ© fechar.
+/// Abre a janela GPUI do editor de sprites e bloqueia até fechar.
 #[cfg(feature = "gpui")]
 pub fn run_shell(root: &Path, sprite: &str) -> Result<(), EngineError> {
     let state = open_state(root, sprite)?;
@@ -177,7 +177,7 @@ pub fn run_shell(root: &Path, sprite: &str) -> Result<(), EngineError> {
     ))
 }
 
-/// Abre a janela GPUI do editor de VFX e bloqueia atÃ© fechar.
+/// Abre a janela GPUI do editor de VFX e bloqueia até fechar.
 #[cfg(feature = "gpui")]
 pub fn run_vfx_shell(root: &Path, name: &str) -> Result<(), EngineError> {
     let session = open_vfx_state(root, name)?;
@@ -194,7 +194,7 @@ pub fn run_vfx_shell(root: &Path, name: &str) -> Result<(), EngineError> {
     ))
 }
 
-/// Roda o shell de sprites com estado jÃ¡ validado.
+/// Roda o shell de sprites com estado já validado.
 #[cfg(feature = "gpui")]
 pub fn run_state(state: ShellState) -> Result<(), EngineError> {
     use gpui::AppContext as _;
@@ -205,7 +205,7 @@ pub fn run_state(state: ShellState) -> Result<(), EngineError> {
     })
 }
 
-/// Roda o shell de VFX com estado jÃ¡ validado.
+/// Roda o shell de VFX com estado já validado.
 #[cfg(feature = "gpui")]
 pub fn run_vfx_state(session: VfxSession, root: &Path) -> Result<(), EngineError> {
     use gpui::AppContext as _;
@@ -227,7 +227,7 @@ pub fn open_scene_state(root: &Path, name: &str) -> Result<editor_core::SceneDoc
     editor_core::SceneDoc::open_rel(root, &rel)
 }
 
-/// Abre a janela GPUI do editor de cenas e bloqueia atÃ© fechar.
+/// Abre a janela GPUI do editor de cenas e bloqueia até fechar.
 #[cfg(feature = "gpui")]
 pub fn run_scene_shell(root: &Path, name: &str) -> Result<(), EngineError> {
     let doc = open_scene_state(root, name)?;
@@ -244,7 +244,7 @@ pub fn run_scene_shell(root: &Path, name: &str) -> Result<(), EngineError> {
     ))
 }
 
-/// Roda o shell de cenas com documento jÃ¡ validado.
+/// Roda o shell de cenas com documento já validado.
 #[cfg(feature = "gpui")]
 pub fn run_scene_state(doc: editor_core::SceneDoc, root: &Path) -> Result<(), EngineError> {
     use gpui::AppContext as _;

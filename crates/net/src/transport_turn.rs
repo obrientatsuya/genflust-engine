@@ -1,10 +1,10 @@
-//! Extens?o TURN do `UdpTransport` (ENG-12-09).
+//! Extensão TURN do `UdpTransport` (ENG-12-09).
 
 use super::*;
 use crate::turn_client::TurnClient;
 
 impl UdpTransport {
-    /// Transporta o socket do jogo via relay UDP expl?cito (registra token).
+    /// Transporta o socket do jogo via relay UDP explícito (registra token).
     pub fn from_socket_relay(
         socket: UdpSocket,
         server: SocketAddr,
@@ -18,7 +18,7 @@ impl UdpTransport {
         Ok(transport)
     }
 
-    /// Transporta o socket do jogo via aloca??o TURN (ChannelData).
+    /// Transporta o socket do jogo via alocação TURN (ChannelData).
     pub fn from_socket_turn(socket: UdpSocket, turn: TurnClient) -> Self {
         let mut transport = Self::from_socket(socket);
         transport.turn = Some(turn);

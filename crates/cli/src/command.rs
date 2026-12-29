@@ -1,4 +1,4 @@
-//! Modelo do comando parseado (ENGINE_VISION2 §5). A execução e a composição
+//! Modelo do comando parseado (docs/visao.md §5). A execução e a composição
 //! ficam no `app`; este crate só descreve a entrada e a saída.
 
 use std::path::PathBuf;
@@ -73,7 +73,7 @@ pub struct Cli {
     /// engine build --target linux|windows / --profile dev|release.
     pub target: Option<String>,
     pub profile: Option<String>,
-    /// `engine net` (host/join headless): identidade e endere?os manuais.
+    /// `engine net` (host/join headless): identidade e endereços manuais.
     pub net_player: u8,
     pub net_players: u8,
     pub net_bind: Option<String>,

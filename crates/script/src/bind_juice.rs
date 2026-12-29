@@ -1,4 +1,4 @@
-//! `juice.*` (ENGINE_VISION2 §7.1): efeitos cosméticos opcionais em Rust.
+//! `juice.*` (docs/visao.md §7.1): efeitos cosméticos opcionais em Rust.
 //! Sem `features = ["juice"]`, cada chamada responde E146 com correção.
 
 use mlua::{Lua, Result, Table};

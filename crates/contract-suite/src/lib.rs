@@ -1,4 +1,4 @@
-//! Suíte de contrato dos traits de fronteira (ENGINE_VISION2 §3.4).
+//! Suíte de contrato dos traits de fronteira (docs/visao.md §3.4).
 //!
 //! As mesmas asserções rodam contra fakes e implementações de referência
 //! (#21): trocar o backend não pode mudar o contrato observável. A suíte é

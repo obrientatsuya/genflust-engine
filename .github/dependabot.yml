@@ -1,0 +1,25 @@
+version: 2
+updates:
+  # Workspace crates and the pinned Cargo.lock. Grouped so a weekly bump is one PR.
+  - package-ecosystem: cargo
+    directory: "/"
+    schedule:
+      interval: weekly
+      day: monday
+    open-pull-requests-limit: 3
+    groups:
+      cargo-patch-minor:
+        update-types: ["minor", "patch"]
+    commit-message:
+      prefix: "deps"
+      include: scope
+
+  # actions/checkout, dtolnay/rust-toolchain, Swatinem/rust-cache, upload-artifact.
+  - package-ecosystem: github-actions
+    directory: "/"
+    schedule:
+      interval: weekly
+      day: monday
+    commit-message:
+      prefix: "ci"
+      include: scope

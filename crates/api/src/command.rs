@@ -1,7 +1,7 @@
 //! Comando de desenho: o que `draw()` produz e o rasterizador consome.
 //!
 //! O Luau nunca toca o framebuffer diretamente; ele só emite comandos
-//! (ENGINE_VISION2 §3.2: draw → command buffer → raster).
+//! (docs/visao.md §3.2: draw → command buffer → raster).
 
 /// Comando visual gerado por `draw()` (Luau) e executado pelo raster (Rust).
 #[derive(Debug, Clone, PartialEq)]

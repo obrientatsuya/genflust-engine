@@ -1,4 +1,4 @@
-//! Editor extension contracts (ENGINE_VISION2 3.5/6.3): commands, panel rows
+//! Editor extension contracts (docs/visao.md 3.5/6.3): commands, panel rows
 //! and asset selection exposed by data-driven tools without touching the core.
 use crate::{EngineError, Value};
 

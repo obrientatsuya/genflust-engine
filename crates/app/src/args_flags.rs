@@ -1,4 +1,4 @@
-//! Flags, Raw e parser de argumentos do `engine` (ENGINE_VISION2 §5).
+//! Flags, Raw e parser de argumentos do `engine` (docs/visao.md §5).
 //! Uso inválido nunca vira valor silencioso (R18): erro + exit 2.
 
 use std::path::PathBuf;

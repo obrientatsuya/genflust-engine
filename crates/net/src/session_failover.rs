@@ -1,4 +1,4 @@
-//! Failover/elei??o e envio de snapshots da sess?o (ENG-12-10).
+//! Failover/eleição e envio de snapshots da sessão (ENG-12-10).
 
 use crate::player_frame::PlayerFrame;
 use crate::rollback_types::RollbackState;

@@ -2,11 +2,11 @@ schema = 1
 tileset = "tiles"
 width = 4
 height = 2
-# c?lula 0 = vazia; tile k >= 1 usa o ?ndice k-1 do recorte do tileset
+# célula 0 = vazia; tile k >= 1 usa o índice k-1 do recorte do tileset
 tiles = [1, 2, 3, 4, 1, 1, 4, 4]
 
-# Autotile b?sico: vizinhan?a exata N/E/S/W -> variante (m?scara de 4 bits).
-# Aus?ncia de regra usa `base` e gera aviso no editor/save.
+# Autotile básico: vizinhança exata N/E/S/W -> variante (máscara de 4 bits).
+# Ausência de regra usa `base` e gera aviso no editor/save.
 [[autotile]]
 name = "grass"
 base = 1

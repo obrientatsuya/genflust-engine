@@ -1,4 +1,4 @@
-//! Orçamento de contexto (ENGINE_VISION2 §4.14): todo comando estruturado
+//! Orçamento de contexto (docs/visao.md §4.14): todo comando estruturado
 //! respeita `--budget N` (padrão 500; `--full` desliga), `--page N` pagina e o
 //! truncamento é sempre encodado pelo Formatter (R12) com contagem e dica.
 

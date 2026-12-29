@@ -1,4 +1,4 @@
-//! Orquestração do tick (ENGINE_VISION2 §3.2), ordem fixa e parte do contrato
+//! Orquestração do tick (docs/visao.md §3.2), ordem fixa e parte do contrato
 //! de replay:
 //!
 //! 1. barreira (feita pelo `app` antes de `frame()`)

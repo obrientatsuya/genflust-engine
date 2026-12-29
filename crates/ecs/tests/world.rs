@@ -1,4 +1,4 @@
-//! Contratos do mundo (ENGINE_VISION2 §4.3): IDs geracionais, barreiras,
+//! Contratos do mundo (docs/visao.md §4.3): IDs geracionais, barreiras,
 //! dependências de componentes e chaves únicas. Tudo por API pública.
 
 use ecs::{ComponentError, Lifecycle, Sprite, Transform, World};

@@ -1,4 +1,4 @@
-//! Renderer por software (ENGINE_VISION2 §3.1/§3.6-D): framebuffer indexado
+//! Renderer por software (docs/visao.md §3.1/§3.6-D): framebuffer indexado
 //! 320×180, paleta → RGBA só na saída, raster determinístico sem GPU.
 
 mod export;

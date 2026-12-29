@@ -1,4 +1,4 @@
-//! Delta `state --since last` (ENGINE_VISION2 §4.14): baseline em
+//! Delta `state --since last` (docs/visao.md §4.14): baseline em
 //! `out/state_last.json`, sem timestamps; só entidades novas/alteradas/removidas.
 
 use std::collections::BTreeMap;

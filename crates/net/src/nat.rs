@@ -124,7 +124,7 @@ pub fn punch_or_relay(
     Ok(NatRoute::Relay(relay))
 }
 
-/// Registra o token local no relay UDP (fallback expl?cito).
+/// Registra o token local no relay UDP (fallback explícito).
 pub fn register_relay(socket: &UdpSocket, relay: SocketAddr, token: u32) -> Result<(), NatError> {
     let mut reg = Vec::from(&RELAY_REG[..]);
     reg.extend_from_slice(&token.to_le_bytes());
@@ -134,10 +134,10 @@ pub fn register_relay(socket: &UdpSocket, relay: SocketAddr, token: u32) -> Resu
     Ok(())
 }
 
-/// Hole punching simult?neo legado para v?rios peers (ENG-12-09; o runtime
+/// Hole punching simultâneo legado para vários peers (ENG-12-09; o runtime
 /// usa ICE full/mesh em `ice`/`ice_mesh`):
-/// responde PUNCH recebidos, casa PONG por endere?o e cai para relay expl?cito
-/// apenas se o peer n?o responder dentro do timeout.
+/// responde PUNCH recebidos, casa PONG por endereço e cai para relay explícito
+/// apenas se o peer não responder dentro do timeout.
 pub fn punch_peers(
     socket: &UdpSocket,
     peers: &[(u8, SocketAddr)],
@@ -198,7 +198,7 @@ pub fn punch_peers(
     Ok(routes)
 }
 
-/// Resposta PONG pura para um probe PUNCH (sem I/O; test?vel).
+/// Resposta PONG pura para um probe PUNCH (sem I/O; testável).
 pub fn pong_for(payload: &[u8]) -> Option<Vec<u8>> {
     if payload.len() == 11 && payload[..7] == PUNCH_MAGIC[..] {
         let mut pong = Vec::from(&PONG_MAGIC[..]);

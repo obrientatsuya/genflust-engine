@@ -35,6 +35,14 @@ members = [
 version = "0.1.0"
 edition = "2024"
 rust-version = "1.99.1"
+description = "Agent-first 2D pixel-art game engine: Rust core, Luau scripting, deterministic software renderer, CLI-first"
+license = "MIT"
+repository = "https://github.com/obrientatsuya/genflust-engine"
+homepage = "https://github.com/obrientatsuya/genflust-engine"
+authors = ["Genflust Engine contributors"]
+keywords = ["game-engine", "2d", "pixel-art", "luau", "ecs"]
+categories = ["game-engines", "game-development"]
+publish = false
 
 [workspace.dependencies]
 api = { path = "crates/api" }

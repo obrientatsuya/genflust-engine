@@ -1,4 +1,4 @@
-//! Barramento de observação (ENGINE_VISION2 §3.9): envelopes imutáveis com
+//! Barramento de observação (docs/visao.md §3.9): envelopes imutáveis com
 //! tick/sequência, assinantes com fila limitada e política de consumidor lento
 //! (descarta o mais antigo e conta). A simulação nunca lê as filas (R9).
 

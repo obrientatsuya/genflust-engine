@@ -1,8 +1,26 @@
 # Contributing to Genflust Engine
 
 Human and agent contributors follow the same contract: small text-first changes
-verified by commands. Read `AGENTS.md` (engineering rules) and `ENGINE_VISION2.md`
-(source of truth for contracts) before changing code.
+verified by commands. Read [AGENTS.md](AGENTS.md) (engineering rules) and
+[docs/visao.md](docs/visao.md) (source of truth for contracts) before changing
+code, and use [docs/README.md](docs/README.md) to find the rest of the docs.
+
+By participating you agree to the [Code of Conduct](CODE_OF_CONDUCT.md). Report
+security issues privately as described in [SECURITY.md](SECURITY.md).
+
+## Workflow
+
+1. Open or pick an issue describing the behavior to change and its verifiable
+   acceptance (a command, `--expect` expression or test).
+2. Write the failing test first (TDD is a rule, not a phase).
+3. Implement the smallest change that makes it pass, then refactor.
+4. Run the required checks below and open a pull request. CI is the arbiter:
+   Linux, Windows and the Fedora container must be green before merge.
+
+Branches: `eng/<topic>` for engine work, `docs/<topic>` for documentation.
+Commits are small and imperative ("Add …", "Fix …", "Docs: …"); mention the
+issue when there is one. Pull requests are merged with a merge commit so the
+phase history stays readable.
 
 ## Setup
 
@@ -31,6 +49,13 @@ cargo test -p app --test phase10_package
 
 CI is the arbiter: Linux and Windows must be green. `perf-budget` is manual on
 a declared self-hosted machine (`cargo xtask perf-budget --machine <name>`).
+Optional feature checks that CI also runs:
+
+```bash
+cargo test -p app --features net --test phase12_net --test phase12_state
+cargo test -p math --features q32 --test backends
+cargo test --manifest-path studies/wasm-host/Cargo.toml --locked
+```
 
 ## Architecture rules (short)
 
@@ -60,14 +85,19 @@ a declared self-hosted machine (`cargo xtask perf-budget --machine <name>`).
 
 ## Reporting bugs
 
-Include: engine version (`Cargo.toml`), OS/architecture, minimal project or
-scene snippet, exact command, observed vs expected output, and a deterministic
-replay (`engine run --frames N --record --out out/input.toon` + `engine replay`)
-when possible. See `docs/triagem.md`.
+Use the issue templates (bug report / feature request). A bug report includes:
+engine version (`Cargo.toml` or the release tag), OS/architecture, minimal
+project or scene snippet, exact command, observed vs expected output, and a
+deterministic replay (`engine run --frames N --record --out out/input.toon` +
+`engine replay`) when possible. See [docs/triagem.md](docs/triagem.md).
 
 ## Release and compatibility
 
 Pre-1.0 the public API follows minor-version compatibility: breaking a contract
-requires a minor bump and a migration note (`docs/versoes.md`). See
-`docs/release.md` for the release checklist and `docs/fase10.md` for phase 10
-distribution evidence.
+requires a minor bump and a migration note ([docs/versoes.md](docs/versoes.md)).
+See [docs/release.md](docs/release.md) for the release checklist and
+[docs/fase10.md](docs/fase10.md) for phase 10 distribution evidence.
+
+Releases are GitHub Releases tagged `vMAJOR.MINOR.PATCH` on `main`; the notes
+mirror [CHANGELOG.md](CHANGELOG.md). Historical milestones from before 0.1.0
+are tagged `fase-N` at the commit where that phase landed on `main`.

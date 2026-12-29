@@ -1,4 +1,4 @@
-//! `engine assets` (ENGINE_VISION2 §4.8 fase 6): catálogo de assets por nome
+//! `engine assets` (docs/visao.md §4.8 fase 6): catálogo de assets por nome
 //! com tamanho, frames, tags, pivô/hitbox e animações dos sidecars TOML.
 
 use std::path::Path;

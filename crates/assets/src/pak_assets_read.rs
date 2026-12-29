@@ -34,7 +34,7 @@ pub(crate) struct LazyAtlas {
 fn err(msg: impl AsRef<str>) -> EngineError {
     EngineError::new(
         "E178",
-        format!("?ndice de assets inv?lido: {}", msg.as_ref()),
+        format!("índice de assets inválido: {}", msg.as_ref()),
         "reconstrua o pak com engine build",
     )
 }

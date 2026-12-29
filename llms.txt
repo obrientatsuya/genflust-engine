@@ -94,6 +94,6 @@ input.axis(neg,pos)               -1/0/1 (ações ou teclas; opostas = 0)
 # E146 capacidade juice/audio ausente · E147 efeito/VFX inválido · E148 sidecar TOML · E149 art/scaffold ·
 # E150 editor/GUI · E151 asset/referência do editor · E152 canvas/atalho (editor)
 # Docs: docs/estado.md · docs/fase4.md · docs/nucleo-howto.md · docs/adr · docs/ambiente.md
-# Fonte de verdade: ENGINE_VISION2.md (§N) · Regras: AGENTS.md (R1–R21, em conflito o doc vence)
+# Fonte de verdade: docs/visao.md (§N) · Regras: AGENTS.md (R1–R21, em conflito o doc vence)
 # E053 tipos/LSP divergentes | E171 limite de memória do script | E172 command buffer inválido | E173 pathfinding
 # Distribuicao (fase 10): E174 pak invalido/ausente | E176 bytecode/versao incompativel | E177 target/profile invalido | E178 atlas/paleta binaria | E179 proveniencia

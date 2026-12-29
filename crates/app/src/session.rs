@@ -1,4 +1,4 @@
-//! Serviço local de sessão persistente (ENGINE_VISION2 §4.10/ENG-04-03):
+//! Serviço local de sessão persistente (docs/visao.md §4.10/ENG-04-03):
 //! sessão em memória com operações agendadas em fronteiras de tick, pausa
 //! recuperável, encerramento com snapshot em `out/session.toml`. Transporte e
 //! protocolo tipado ficam em `session_wire.rs`.

@@ -1,5 +1,5 @@
 //! Relógio de simulação: timestep fixo 60Hz, desacoplado do relógio de parede
-//! (ENGINE_VISION2 §3.2: `dt` constante; headless roda sem tempo real).
+//! (docs/visao.md §3.2: `dt` constante; headless roda sem tempo real).
 
 use api::TICK_DT;
 

@@ -1,4 +1,4 @@
-//! `engine edit sprite <nome>` (ENGINE_VISION2 §6 / ENG-07-01-S03): shell
+//! `engine edit sprite <nome>` (docs/visao.md §6 / ENG-07-01-S03): shell
 //! opcional de pixel art. Sem a feature `editor` responde E150 com correção;
 //! com a feature valida o projeto/asset antes de abrir a janela GPUI.
 

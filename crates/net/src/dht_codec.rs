@@ -68,7 +68,7 @@ pub fn sign_record_with_ice(
     sign_record_full(seed, room, addr, player, ttl_ms, ice_ufrag, ice_pwd, None)
 }
 
-/// Assina registro completo: credenciais ICE e endere?o relay TURN opcional.
+/// Assina registro completo: credenciais ICE e endereço relay TURN opcional.
 #[allow(clippy::too_many_arguments)]
 pub fn sign_record_full(
     seed: [u8; 32],
@@ -98,7 +98,7 @@ pub fn sign_record_full(
 }
 
 impl RoomRecord {
-    /// Verifica assinatura Ed25519 do registro vinculada ? sala.
+    /// Verifica assinatura Ed25519 do registro vinculada à sala.
     pub fn verify(&self, room: &[u8; 32]) -> bool {
         if self.ttl_ms == 0 {
             return false;

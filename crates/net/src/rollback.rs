@@ -68,7 +68,7 @@ impl<S: RollbackState> RollbackSession<S> {
         self.sim.checksum()
     }
 
-    /// Checksum do estado ao final do tick `tick` (hist?rico limitado).
+    /// Checksum do estado ao final do tick `tick` (histórico limitado).
     pub fn checksum_at(&self, tick: u64) -> Option<u64> {
         self.state_hashes.get(&tick).copied()
     }

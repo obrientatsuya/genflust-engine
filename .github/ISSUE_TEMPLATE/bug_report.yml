@@ -1,0 +1,76 @@
+name: Bug report
+description: Something behaves differently from what the docs or contracts say.
+labels: ["bug"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks for the report. The fastest way to a fix is a minimal project and the
+        exact command that reproduces the problem. See `docs/triagem.md` for details.
+  - type: input
+    id: version
+    attributes:
+      label: Engine version / commit
+      description: Output of the commit you built, or the release tag.
+      placeholder: "0.1.0 (abc1234)"
+    validations:
+      required: true
+  - type: input
+    id: env
+    attributes:
+      label: OS and architecture
+      placeholder: "Windows 11 x64 / Ubuntu 24.04 x64"
+    validations:
+      required: true
+  - type: dropdown
+    id: features
+    attributes:
+      label: Cargo features enabled
+      multiple: true
+      options:
+        - default (headless)
+        - desktop
+        - editor
+        - net
+        - math-q32
+        - luau-jit
+    validations:
+      required: false
+  - type: textarea
+    id: command
+    attributes:
+      label: Exact command(s)
+      description: Paste the commands you ran, in order.
+      render: shell
+      placeholder: |
+        engine check
+        engine cycle --frames 120
+    validations:
+      required: true
+  - type: textarea
+    id: observed
+    attributes:
+      label: Observed output
+      description: Paste the actual output (TOON or `--format json` when possible).
+      render: text
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: Expected output
+      description: What you expected, and which doc or contract says so when known.
+      render: text
+    validations:
+      required: true
+  - type: textarea
+    id: repro
+    attributes:
+      label: Minimal project or replay
+      description: |
+        The smallest `main.luau` / scene / asset set that reproduces it, or a
+        deterministic replay (`engine run --frames N --record --out out/input.toon`,
+        then `engine replay out/input.toon`).
+      render: text
+    validations:
+      required: false

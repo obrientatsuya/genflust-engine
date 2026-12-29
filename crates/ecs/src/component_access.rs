@@ -1,4 +1,4 @@
-//! Acessos de componentes com validação de dependência (ENGINE_VISION2 §3.7).
+//! Acessos de componentes com validação de dependência (docs/visao.md §3.7).
 
 use crate::EntityId;
 use crate::components::{Sprite, Transform, Velocity};

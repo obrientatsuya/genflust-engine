@@ -1,4 +1,4 @@
-//! Formatter TOON (ENGINE_VISION2 §4.12): `chave: valor`; listas uniformes
+//! Formatter TOON (docs/visao.md §4.12): `chave: valor`; listas uniformes
 //! como `nome[N]{campos}:` + 1 linha por item; aninhamento por indentação.
 //! Sempre via encoder (R12).
 

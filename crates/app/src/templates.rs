@@ -1,4 +1,4 @@
-//! Kits de gênero para `engine new --template` (ENGINE_VISION2 §4.15/§9
+//! Kits de gênero para `engine new --template` (docs/visao.md §4.15/§9
 //! fase 6). Cada template é um projeto Luau/TOML pequeno e executável; quem
 //! não escolhe o template não carrega nenhuma capacidade extra.
 
