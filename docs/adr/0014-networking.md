@@ -1,6 +1,6 @@
 # ADR 0014 — Networking (fase 11)
 
-**Status:** estudo concluído em 2026-12-19; **sem networking de gameplay no v1**
+**Status:** superseded pelo ADR 0017 (fase 12, 2026-12-20): networking virou feature/plugin opcional; registro historico abaixo. Estudo concluído em 2026-12-19; **sem networking de gameplay no v1**
 (ENG-11-06). **Fontes:** §3.5, §13.2; `docs/pesquisas/11-06-networking.md`.
 
 ## Contexto

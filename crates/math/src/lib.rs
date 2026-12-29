@@ -1,19 +1,38 @@
-//! Matemática determinística Q16.16 (ADR 0005, #50).
-//!
-//! `Fixed` = i32 com 16 bits inteiros e 16 fracionários: faixa ±32768,
-//! resolução 2^-16. Operadores saturam no limite; `checked_*` devolve `None`
-//! quando o chamador precisa distinguir overflow. Aritmética usa i64 como
-//! intermediário; nada de f32/f64 no hot path.
+//! Matemática determinística com backend opcional (ENG-12-05): Q16.16 (`i32`,
+//! default compatível) ou Q32.32 (`i64`, feature `q32`, alinhado ao pixm-net).
+//! Operadores saturam; `checked_*` distinguem overflow; nada de float no hot path.
 
-/// Bits fracionários do Q16.16.
+#[cfg(feature = "q32")]
+pub type Raw = i64;
+#[cfg(not(feature = "q32"))]
+pub type Raw = i32;
+#[cfg(feature = "q32")]
+type Wide = i128;
+#[cfg(not(feature = "q32"))]
+type Wide = i64;
+
+/// Bits fracionários do backend ativo (16 ou 32).
+#[cfg(feature = "q32")]
+pub const FRAC_BITS: u32 = 32;
+#[cfg(not(feature = "q32"))]
 pub const FRAC_BITS: u32 = 16;
 
-/// Timestep fixo de 60 Hz em Q16.16 (aproximação determinística de 1/60).
+/// Id do backend para snapshots/handshake de rede.
+pub const BACKEND_ID: &str = if cfg!(feature = "q32") {
+    "q32_32"
+} else {
+    "q16_16"
+};
+
+/// Timestep fixo de 60 Hz no backend ativo.
+#[cfg(feature = "q32")]
+pub const TICK_DT: Fixed = Fixed::from_bits(71_582_788);
+#[cfg(not(feature = "q32"))]
 pub const TICK_DT: Fixed = Fixed::from_bits(1092);
 
-/// Número de ponto fixo Q16.16 (i32).
+/// Número de ponto fixo no backend ativo.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash, Default)]
-pub struct Fixed(i32);
+pub struct Fixed(Raw);
 
 /// Falha de conversão na borda (NaN ou fora da faixa).
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -25,25 +44,28 @@ pub enum FixedError {
 impl Fixed {
     pub const ZERO: Self = Self(0);
     pub const ONE: Self = Self(1 << FRAC_BITS);
-    pub const MIN: Self = Self(i32::MIN);
-    pub const MAX: Self = Self(i32::MAX);
+    pub const MIN: Self = Self(Raw::MIN);
+    pub const MAX: Self = Self(Raw::MAX);
 
-    pub const fn from_bits(bits: i32) -> Self {
+    pub const fn from_bits(bits: Raw) -> Self {
         Self(bits)
     }
 
-    pub const fn to_bits(self) -> i32 {
+    pub const fn to_bits(self) -> Raw {
         self.0
     }
 
     /// Converte inteiro saturando na faixa representável.
     pub const fn from_int(value: i32) -> Self {
-        if value > i32::MAX >> FRAC_BITS {
+        let v = value as Raw;
+        let max = Raw::MAX >> FRAC_BITS;
+        let min = Raw::MIN >> FRAC_BITS;
+        if v > max {
             Self::MAX
-        } else if value < i32::MIN >> FRAC_BITS {
+        } else if v < min {
             Self::MIN
         } else {
-            Self(value << FRAC_BITS)
+            Self(v << FRAC_BITS)
         }
     }
 
@@ -52,11 +74,7 @@ impl Fixed {
         if value.is_nan() {
             return Err(FixedError::Nan);
         }
-        let scaled = f64::from(value) * f64::from(1u32 << FRAC_BITS);
-        if scaled > f64::from(i32::MAX) || scaled < f64::from(i32::MIN) {
-            return Err(FixedError::OutOfRange);
-        }
-        Ok(Self(scaled.round() as i32))
+        Self::from_f64(f64::from(value))
     }
 
     /// Converte um f64 na borda; NaN e fora da faixa são erro.
@@ -64,24 +82,30 @@ impl Fixed {
         if value.is_nan() {
             return Err(FixedError::Nan);
         }
-        let scaled = value * f64::from(1u32 << FRAC_BITS);
-        if scaled > f64::from(i32::MAX) || scaled < f64::from(i32::MIN) {
+        let scale = (1u64 << FRAC_BITS) as f64;
+        let scaled = value * scale;
+        if scaled > Raw::MAX as f64 || scaled < Raw::MIN as f64 {
             return Err(FixedError::OutOfRange);
         }
-        Ok(Self(scaled.round() as i32))
+        Ok(Self(scaled.round() as Raw))
     }
 
     pub fn to_f32(self) -> f32 {
-        self.0 as f32 / (1u32 << FRAC_BITS) as f32
+        self.to_f64() as f32
     }
 
     pub fn to_f64(self) -> f64 {
-        f64::from(self.0) / f64::from(1u32 << FRAC_BITS)
+        self.0 as f64 / (1u64 << FRAC_BITS) as f64
     }
 
-    /// Parte inteira, arredondando para baixo (floor), como coordenadas.
-    pub const fn to_int(self) -> i32 {
+    /// Parte inteira (piso), como coordenadas e indices.
+    #[cfg(not(feature = "q32"))]
+    pub fn to_int(self) -> i32 {
         self.0 >> FRAC_BITS
+    }
+    #[cfg(feature = "q32")]
+    pub fn to_int(self) -> i32 {
+        (self.0 >> FRAC_BITS) as i32
     }
 
     pub fn checked_add(self, rhs: Self) -> Option<Self> {
@@ -93,8 +117,8 @@ impl Fixed {
     }
 
     pub fn checked_mul(self, rhs: Self) -> Option<Self> {
-        let product = i64::from(self.0) * i64::from(rhs.0);
-        i32::try_from(round_shift(product, FRAC_BITS))
+        let product = Wide::from(self.0) * Wide::from(rhs.0);
+        Raw::try_from(round_shift(product, FRAC_BITS))
             .ok()
             .map(Self)
     }
@@ -103,8 +127,9 @@ impl Fixed {
         if rhs.0 == 0 {
             return None;
         }
-        let numerator = i64::from(self.0) << FRAC_BITS;
-        i32::try_from(round_div(numerator, i64::from(rhs.0)))
+        let numerator = Wide::from(self.0) << FRAC_BITS;
+        let denominator = Wide::from(rhs.0);
+        Raw::try_from(round_div(numerator, denominator))
             .ok()
             .map(Self)
     }
@@ -131,22 +156,32 @@ impl Fixed {
         if self.0 > other.0 { self } else { other }
     }
 
-    /// Raiz quadrada inteira; negativo satura em zero (erro explícito em
-    /// `checked_sqrt`).
+    /// Raiz quadrada; negativo satura em zero (`checked_sqrt` devolve None).
     pub fn sqrt(self) -> Self {
         self.checked_sqrt().unwrap_or(Self::ZERO)
     }
 
+    #[cfg(not(feature = "q32"))]
     pub fn checked_sqrt(self) -> Option<Self> {
         if self.0 < 0 {
             return None;
         }
-        // sqrt(raw / 2^16) * 2^16 = isqrt(raw) * 2^8.
+        // Q16.16: isqrt(raw) << 8 (comportamento preservado dos goldens).
         let root = isqrt(u64::from(self.0 as u32));
         Some(Self(i32::try_from(root << 8).ok()?))
     }
 
-    /// Seno e cosseno por CORDIC, ângulo em radianos Q16.16.
+    #[cfg(feature = "q32")]
+    pub fn checked_sqrt(self) -> Option<Self> {
+        if self.0 < 0 {
+            return None;
+        }
+        // Q32.32: isqrt(raw << 32) = sqrt(raw / 2^32) * 2^32.
+        let n = (self.0 as u128) << FRAC_BITS;
+        i64::try_from(isqrt_u128(n)).ok().map(Self)
+    }
+
+    /// Seno e cosseno por CORDIC (mesmas constantes/iterações do backend).
     pub fn sin_cos(self) -> (Self, Self) {
         let mut angle = self.0.rem_euclid(TWO_PI);
         if angle > PI {
@@ -160,7 +195,6 @@ impl Fixed {
             angle += PI;
             negate = true;
         }
-
         let (mut x, mut y) = (CORDIC_K, 0);
         let mut z = angle;
         for (i, &atan) in ATAN.iter().enumerate() {
@@ -194,8 +228,8 @@ impl Fixed {
 
 mod ops;
 
-fn round_shift(value: i64, bits: u32) -> i64 {
-    let half = 1i64 << (bits - 1);
+fn round_shift(value: Wide, bits: u32) -> Wide {
+    let half = (1 as Wide) << (bits - 1);
     if value >= 0 {
         (value + half) >> bits
     } else {
@@ -203,7 +237,7 @@ fn round_shift(value: i64, bits: u32) -> i64 {
     }
 }
 
-fn round_div(numerator: i64, denominator: i64) -> i64 {
+fn round_div(numerator: Wide, denominator: Wide) -> Wide {
     let quotient = numerator / denominator;
     let remainder = numerator % denominator;
     if remainder.abs() * 2 >= denominator.abs() {
@@ -217,6 +251,7 @@ fn round_div(numerator: i64, denominator: i64) -> i64 {
     }
 }
 
+#[cfg(not(feature = "q32"))]
 fn isqrt(value: u64) -> u64 {
     if value < 2 {
         return value;
@@ -230,15 +265,22 @@ fn isqrt(value: u64) -> u64 {
     x
 }
 
-const PI: i32 = 205_887;
-const HALF_PI: i32 = 102_944;
-const TWO_PI: i32 = 411_775;
-/// 1 / 1.646760258 em Q16.16 (ganho do CORDIC).
-const CORDIC_K: i32 = 39_798;
-/// atan(2^-i) em Q16.16, i = 0..15.
-const ATAN: [i32; 16] = [
-    51_472, 30_387, 16_055, 8_149, 4_091, 2_047, 1_024, 512, 256, 128, 64, 32, 16, 8, 4, 2,
-];
+#[cfg(feature = "q32")]
+fn isqrt_u128(value: u128) -> u128 {
+    if value < 2 {
+        return value;
+    }
+    let mut x = value;
+    let mut y = x.div_ceil(2);
+    while y < x {
+        x = y;
+        y = (x + value / x) / 2;
+    }
+    x
+}
+
+mod consts;
+use consts::{ATAN, CORDIC_K, HALF_PI, PI, TWO_PI};
 
 #[cfg(feature = "serde")]
 mod serde_impl;

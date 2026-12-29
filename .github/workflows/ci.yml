@@ -47,6 +47,12 @@ jobs:
       - name: WASM host study (isolated dev-only crate)
         run: cargo test --manifest-path studies/wasm-host/Cargo.toml --locked
 
+      - name: Network and plugin feature tests
+        run: cargo test -p app --features net --test phase12_net --test phase12_state
+      - name: Math Q32 backend tests
+        run: cargo test -p math --features q32 --test backends && cargo test -p app --features net,math-q32 --test phase12_math --test phase12_net
+      - name: Clippy optional features
+        run: cargo clippy -p app --features net --all-targets -- -D warnings
       - name: Arch check
         run: cargo xtask arch-check
 

@@ -73,6 +73,18 @@ pub struct Cli {
     /// engine build --target linux|windows / --profile dev|release.
     pub target: Option<String>,
     pub profile: Option<String>,
+    /// `engine net` (host/join headless): identidade e endere?os manuais.
+    pub net_player: u8,
+    pub net_players: u8,
+    pub net_bind: Option<String>,
+    pub net_peers: Vec<String>,
+    pub net_dht_bootstrap: Vec<String>,
+    pub net_stun: Vec<String>,
+    pub net_relay: Option<String>,
+    pub net_turn: Option<String>,
+    pub net_turn_user: Option<String>,
+    pub net_turn_pass: Option<String>,
+    pub net_room: Option<String>,
     pub command: Command,
 }
 
@@ -116,4 +128,5 @@ pub enum Command {
     Record,
     Build,
     Board,
+    Net,
 }

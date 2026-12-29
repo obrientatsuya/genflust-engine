@@ -3,12 +3,14 @@
 use std::collections::BTreeMap;
 
 use ecs::{Collider, EntityId, Transform, World};
-use math::Fixed;
+use math::{FRAC_BITS, Fixed, Raw};
 
 pub const CELL_CELLS: i32 = 32;
 
+#[allow(clippy::unnecessary_cast)]
 fn cell(value: Fixed) -> i32 {
-    value.to_bits().div_euclid(CELL_CELLS << 16)
+    let divisor = Raw::from(CELL_CELLS) << FRAC_BITS;
+    value.to_bits().div_euclid(divisor) as i32
 }
 
 fn cells_of(t: Transform, c: Collider) -> ((i32, i32), (i32, i32)) {

@@ -31,23 +31,7 @@ use crate::project_mount::{available_features, load_assets, mount_scene, wire_ti
 /// Erro de montagem do projeto é o próprio `EngineError` (R13) — sem wrapper.
 pub type BuildResult = Result<Project, EngineError>;
 
-/// Caminho de arquivo do projeto: relativo, sem escapar da raiz (ENG-01-05-S02).
-/// Absolutos e `..` são rejeitados com diagnóstico.
-pub fn project_path(root: &Path, rel: &str) -> Result<PathBuf, EngineError> {
-    let p = Path::new(rel);
-    let escapes = p.is_absolute()
-        || p.components()
-            .any(|c| matches!(c, std::path::Component::ParentDir));
-    if escapes {
-        return Err(EngineError::new(
-            "E023",
-            format!("caminho fora do projeto: {rel}"),
-            "use caminhos relativos dentro da pasta do projeto (sem .. nem absoluto)",
-        )
-        .at("engine.toml", 0));
-    }
-    Ok(root.join(p))
-}
+pub use extra::project_path;
 
 pub struct Project {
     palette: Palette,
@@ -108,6 +92,7 @@ impl Project {
         let available = available_features();
         config.validate_features(&available)?;
         registry::resolve(&config.features, &available)?;
+        crate::plugins::validate_native(&config, &available)?;
         let invariants = crate::invariants::InvariantSet::load(root)?;
         let (code_hash, assets_hash) = crate::fingerprint::project_hashes(root);
 
@@ -248,6 +233,23 @@ impl Project {
     /// Enfileira uma transição para a próxima fronteira (replay/testes).
     pub fn queue_input(&mut self, key: &str, down: bool) {
         self.input.lock().expect("poisoned").queue(key, down);
+    }
+
+    /// Enfileira uma transição de um jogador específico (rede/rollback).
+    pub fn queue_input_for(&mut self, player: u8, key: &str, down: bool) {
+        self.input
+            .lock()
+            .expect("poisoned")
+            .queue_for(player, key, down);
+    }
+
+    /// Avança exatamente um tick com as transições explícitas fornecidas
+    /// (passo puro para rollback/rede; nada de teclado/relógio).
+    pub fn tick_with_inputs(&mut self, inputs: &[(u8, String, bool)]) -> Result<(), EngineError> {
+        for (player, key, down) in inputs {
+            self.queue_input_for(*player, key, *down);
+        }
+        self.run_frames(1)
     }
 
     /// Framebuffer do último tick (observação read-only, R9).

@@ -9,7 +9,7 @@ use std::rc::Rc;
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Arc, Mutex};
 
-use api::{Command, EngineError, InputSource};
+use api::{Command, EngineError};
 use assets::Registry;
 use core::math::Fixed;
 use core::{GameBus, Rng};
@@ -114,29 +114,41 @@ fn input_table(lua: &Lua, shared: &Shared) -> Result<mlua::Table> {
     let s = shared.clone();
     table.set(
         "down",
-        lua.create_function(move |_, key: String| {
-            Ok(s.input.lock().expect("poisoned").down(&key))
+        lua.create_function(move |_, (key, player): (String, Option<u8>)| {
+            Ok(s.input
+                .lock()
+                .expect("poisoned")
+                .down_for(player.unwrap_or(0), &key))
         })?,
     )?;
     let s = shared.clone();
     table.set(
         "pressed",
-        lua.create_function(move |_, key: String| {
-            Ok(s.input.lock().expect("poisoned").pressed(&key))
+        lua.create_function(move |_, (key, player): (String, Option<u8>)| {
+            Ok(s.input
+                .lock()
+                .expect("poisoned")
+                .pressed_for(player.unwrap_or(0), &key))
         })?,
     )?;
     let s = shared.clone();
     table.set(
         "released",
-        lua.create_function(move |_, key: String| {
-            Ok(s.input.lock().expect("poisoned").released(&key))
+        lua.create_function(move |_, (key, player): (String, Option<u8>)| {
+            Ok(s.input
+                .lock()
+                .expect("poisoned")
+                .released_for(player.unwrap_or(0), &key))
         })?,
     )?;
     let s = shared.clone();
     table.set(
         "axis",
-        lua.create_function(move |_, (neg, pos): (String, String)| {
-            Ok(s.input.lock().expect("poisoned").axis(&neg, &pos))
+        lua.create_function(move |_, (neg, pos, player): (String, String, Option<u8>)| {
+            Ok(s.input
+                .lock()
+                .expect("poisoned")
+                .axis_for(player.unwrap_or(0), &neg, &pos))
         })?,
     )?;
     // Replay/cenários: enfileira uma tecla para a próxima fronteira do tick.

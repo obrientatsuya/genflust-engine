@@ -144,6 +144,8 @@ pub const KNOWN_FEATURES: &[&str] = &[
     "mcp",
     "live",
     "editor",
+    "net",
+    "math-q32",
 ];
 
 impl EngineConfig {

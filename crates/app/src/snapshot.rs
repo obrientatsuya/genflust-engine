@@ -2,15 +2,21 @@
 //! cena, sessão, filas em voo, input e identidade de código/assets. Arquivo
 //! versionado com checksum e escrita atômica (sem arquivo parcial válido).
 
+use std::collections::BTreeMap;
 use std::path::Path;
 
 use api::EngineError;
 use core::{BusSnapshot, GameBus, Rng};
+use input::InputSnapshot;
 use serde::{Deserialize, Serialize};
 
 use crate::Project;
 
-pub const SNAPSHOT_VERSION: u32 = 1;
+#[path = "snapshot_validate.rs"]
+mod validate;
+
+pub const SNAPSHOT_VERSION: u32 = 2;
+pub const SNAPSHOT_MIN_VERSION: u32 = 1;
 pub const SNAPSHOT_FORMAT: &str = "genflust-snapshot";
 
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
@@ -33,6 +39,9 @@ pub struct ProjectSnapshot {
     pub input_keys: Vec<String>,
     #[serde(default)]
     pub input_frame: u64,
+    /// Snapshot completo por jogador (schema 2); ausente em snapshots v1.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub input_snapshot: Option<InputSnapshot>,
     /// Identidade do projeto: divergência impede restauração silenciosa.
     #[serde(default)]
     pub code_hash: String,
@@ -41,6 +50,13 @@ pub struct ProjectSnapshot {
     /// Estado de juice opcional (shake/partículas/tweens); vazio sem a feature.
     #[serde(default, skip_serializing_if = "juice::JuiceSnapshot::is_empty")]
     pub juice: juice::JuiceSnapshot,
+    /// Estado `self` dos controladores Luau, codificado canonicamente e
+    /// indexado por key de cena (`#ordem` para entidades sem nome).
+    /// Backend matemático que produziu o snapshot (`q16_16`/`q32_32`).
+    #[serde(default)]
+    pub math_backend: String,
+    #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
+    pub controller_states: BTreeMap<String, String>,
 }
 
 const fn default_version() -> u32 {
@@ -58,10 +74,12 @@ struct SnapshotFile {
 impl Project {
     /// Salva o estado completo em memória (não altera a simulação).
     pub fn snapshot(&self) -> Result<ProjectSnapshot, EngineError> {
+        let controller_states = self.host.snapshot_controllers()?;
         let world = self.world.lock().expect("poisoned");
         let bus = self.bus.lock().expect("poisoned").snapshot(&world)?;
         let rng = self.rng.lock().expect("poisoned").state();
         let (input_keys, input_frame) = self.input.lock().expect("poisoned").snapshot_state();
+        let input_snapshot = Some(self.input.lock().expect("poisoned").full_snapshot());
         Ok(ProjectSnapshot {
             version: SNAPSHOT_VERSION,
             seed: self.seed,
@@ -73,6 +91,7 @@ impl Project {
             rng,
             input_keys,
             input_frame,
+            input_snapshot,
             code_hash: self.code_hash.clone(),
             assets_hash: self.assets_hash.clone(),
             juice: self
@@ -80,16 +99,18 @@ impl Project {
                 .as_ref()
                 .map(|j| j.lock().expect("poisoned").snapshot())
                 .unwrap_or_default(),
+            controller_states,
+            math_backend: core::math::BACKEND_ID.to_string(),
         })
     }
 
     /// Restaura um snapshot; valida tudo antes de trocar o estado em execução.
     pub fn restore(&mut self, snapshot: &ProjectSnapshot) -> Result<(), EngineError> {
-        if snapshot.version != SNAPSHOT_VERSION {
+        if !(SNAPSHOT_MIN_VERSION..=SNAPSHOT_VERSION).contains(&snapshot.version) {
             return Err(EngineError::new(
                 "E042",
                 format!("snapshot schema {} não suportado", snapshot.version),
-                format!("use um snapshot schema {SNAPSHOT_VERSION}"),
+                format!("use um snapshot schema {SNAPSHOT_VERSION} (v1 ainda aceito)"),
             ));
         }
         if !snapshot.code_hash.is_empty() && snapshot.code_hash != self.code_hash {
@@ -100,6 +121,17 @@ impl Project {
                     snapshot.code_hash, self.code_hash
                 ),
                 "reverta o código ou regenere o snapshot com a versão atual",
+            ));
+        }
+        if !snapshot.math_backend.is_empty() && snapshot.math_backend != core::math::BACKEND_ID {
+            return Err(EngineError::new(
+                "E047",
+                format!(
+                    "snapshot de backend matemático {} (engine atual {})",
+                    snapshot.math_backend,
+                    core::math::BACKEND_ID
+                ),
+                "use o mesmo build/feature math ou regenere o snapshot no backend atual",
             ));
         }
         if !snapshot.assets_hash.is_empty() && snapshot.assets_hash != self.assets_hash {
@@ -116,14 +148,21 @@ impl Project {
                 "confira keys e relações",
             )
         })?;
+        if snapshot.version >= 2 {
+            validate::controller_states(&world, &snapshot.controller_states)?;
+        }
         let bus = GameBus::restore(&world, &snapshot.bus)?;
         *self.world.lock().expect("poisoned") = world;
         *self.bus.lock().expect("poisoned") = bus;
         *self.rng.lock().expect("poisoned") = Rng::from_state(snapshot.rng);
-        self.input
-            .lock()
-            .expect("poisoned")
-            .restore_state(&snapshot.input_keys, snapshot.input_frame);
+        {
+            let mut input = self.input.lock().expect("poisoned");
+            if let Some(full) = &snapshot.input_snapshot {
+                input.restore_full(full);
+            } else {
+                input.restore_state(&snapshot.input_keys, snapshot.input_frame);
+            }
+        }
         self.clock.frame = snapshot.frame;
         self.frame_hash = snapshot.frame_hash;
         self.seed = snapshot.seed;
@@ -134,8 +173,17 @@ impl Project {
         self.loaded = true;
         self.last_entities.clear();
         self.trace.clear();
-        self.host.clear_controllers();
-        self.sync_controllers()
+        let configs = self.world.lock().expect("poisoned").controllers();
+        if snapshot.version >= 2 {
+            // Restore não executa `new`/`load`/`unload`: só reinstala dados.
+            self.host
+                .restore_controllers(&configs, &snapshot.controller_states)?;
+        } else {
+            // Migração v1: não havia estado de controlador; recria como antes.
+            self.host.clear_controllers();
+            self.sync_controllers()?;
+        }
+        Ok(())
     }
 
     /// Serializa o snapshot em envelope versionado com checksum determinístico.
@@ -196,11 +244,11 @@ fn parse_file(text: &str) -> Result<ProjectSnapshot, EngineError> {
                 "use um arquivo gerado por engine snapshot save",
             ));
         }
-        if file.schema != SNAPSHOT_VERSION {
+        if !(SNAPSHOT_MIN_VERSION..=SNAPSHOT_VERSION).contains(&file.schema) {
             return Err(EngineError::new(
                 "E042",
                 format!("snapshot schema {} não suportado", file.schema),
-                format!("use um snapshot schema {SNAPSHOT_VERSION}"),
+                format!("use um snapshot schema {SNAPSHOT_VERSION} (v1 ainda aceito)"),
             ));
         }
         let payload = file.snapshot.to_toml();

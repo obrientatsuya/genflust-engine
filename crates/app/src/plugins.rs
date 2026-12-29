@@ -5,14 +5,21 @@
 use std::collections::BTreeMap;
 use std::path::{Path, PathBuf};
 
+use crate::native_host::NativePluginHost;
 use api::EngineError;
 
 #[path = "plugins_manifest.rs"]
 mod manifest;
+#[path = "plugins_native.rs"]
+mod native;
 #[path = "plugins_pak.rs"]
 mod pak_impl;
 
 pub use manifest::{PluginManifest, scan_manifests, validate_manifest};
+pub use native::{
+    find_desc as find_native, statuses as native_statuses, validate_native,
+    write_feature as write_native_feature,
+};
 
 #[derive(Debug, Clone)]
 pub struct PluginStatus {
@@ -26,6 +33,7 @@ pub struct PluginStatus {
 pub struct PluginHost {
     pub loaded: Vec<String>,
     pub disabled: Vec<(String, String)>,
+    pub native: NativePluginHost,
 }
 
 impl PluginHost {
@@ -35,12 +43,16 @@ impl PluginHost {
         script: &script::ScriptHost,
     ) -> Result<Self, EngineError> {
         let enabled = &config.plugins.enabled;
+        let native = NativePluginHost::load(config, &crate::project_mount::available_features())?;
+        let mut host = Self {
+            native,
+            ..Self::default()
+        };
         if enabled.is_empty() {
-            return Ok(Self::default());
+            return Ok(host);
         }
         let installed = scan_manifests(root)?;
         let order = resolve_order(enabled, &installed)?;
-        let mut host = Self::default();
         for name in order {
             let Some((dir, manifest)) = installed.get(&name) else {
                 return Err(EngineError::new(

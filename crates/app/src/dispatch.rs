@@ -24,6 +24,7 @@ pub(crate) fn run(cli: Cli, root: &Path, fmt: &dyn Formatter) -> Result<i32, Eng
             crate::build_cmd::run(root, fmt, cli.target.as_deref(), cli.profile.as_deref())
         }
         Command::Board => crate::board::run(root, fmt, cli.out_set.then_some(cli.out.as_path())),
+        Command::Net => crate::net_cli::run(root, fmt, &cli),
         Command::Test => crate::testcmd::run(
             root,
             fmt,

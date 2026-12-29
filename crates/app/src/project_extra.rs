@@ -1,12 +1,30 @@
 //! Métodos de fase 4 do `Project` (hot reload, eval, identidade, plugins):
 //! separados para manter `project.rs` <=300 linhas (R1).
 
-use std::path::Path;
+use std::path::{Path, PathBuf};
 use std::rc::Rc;
 
 use api::{EngineError, Value};
 
 use super::Project;
+
+/// Caminho de arquivo do projeto: relativo, sem escapar da raiz (ENG-01-05-S02).
+/// Absolutos e `..` são rejeitados com diagnóstico.
+pub fn project_path(root: &Path, rel: &str) -> Result<PathBuf, EngineError> {
+    let p = Path::new(rel);
+    let escapes = p.is_absolute()
+        || p.components()
+            .any(|c| matches!(c, std::path::Component::ParentDir));
+    if escapes {
+        return Err(EngineError::new(
+            "E023",
+            format!("caminho fora do projeto: {rel}"),
+            "use caminhos relativos dentro da pasta do projeto (sem .. nem absoluto)",
+        )
+        .at("engine.toml", 0));
+    }
+    Ok(root.join(p))
+}
 
 impl Project {
     /// Hot reload seguro: recompila `main.luau` em VM nova preservando mundo,
@@ -111,6 +129,16 @@ impl Project {
     /// Plugins Luau carregados com sucesso nesta sessão.
     pub fn loaded_plugins(&self) -> &[String] {
         &self.plugins.loaded
+    }
+
+    /// Plugins nativos ativos (ordem de ativa??o topol?gica).
+    pub fn active_native_plugins(&self) -> Vec<String> {
+        self.plugins.native.active_names()
+    }
+
+    /// L0 apenas dos plugins nativos ativos.
+    pub fn active_native_l0(&self) -> Vec<(String, String)> {
+        self.plugins.native.active_l0()
     }
 
     /// Plugins opcionais desativados por falha (nome, diagnóstico).

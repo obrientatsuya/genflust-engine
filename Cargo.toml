@@ -11,6 +11,7 @@ members = [
   "crates/pak",
   "crates/assets",
   "crates/input",
+  "crates/net",
   "crates/window",
   "crates/events",
   "crates/physics",
@@ -47,6 +48,7 @@ assets = { path = "crates/assets" }
 pak = { path = "crates/pak" }
 memmap2 = "0.9"
 input = { path = "crates/input" }
+net = { path = "crates/net" }
 window = { path = "crates/window" }
 events = { path = "crates/events" }
 physics = { path = "crates/physics" }

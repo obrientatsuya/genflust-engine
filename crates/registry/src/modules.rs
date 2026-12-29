@@ -133,6 +133,59 @@ pub const MODULES: &[ModuleDesc] = &[
         Some("editor"),
         "editores (fase 7+)"
     ),
+    module!(
+        "net",
+        "^0.1",
+        &[
+            dep("net_udp", "^0.1"),
+            dep("net_rollback", "^0.1"),
+            dep("net_session", "^0.1")
+        ],
+        Some("net"),
+        "netcode modular opcional (UDP/rollback/sessão)"
+    ),
+    module!(
+        "net_udp",
+        "^0.1",
+        &[],
+        Some("net"),
+        "plugin nativo transporte UDP + ACK"
+    ),
+    module!(
+        "net_rollback",
+        "^0.1",
+        &[],
+        Some("net"),
+        "plugin nativo rollback/predição"
+    ),
+    module!(
+        "net_dht",
+        "^0.1",
+        &[dep("net_udp", "^0.1")],
+        Some("net"),
+        "plugin nativo DHT/descoberta"
+    ),
+    module!(
+        "net_nat",
+        "^0.1",
+        &[dep("net_udp", "^0.1")],
+        Some("net"),
+        "plugin nativo NAT/STUN/relay"
+    ),
+    module!(
+        "net_session",
+        "^0.1",
+        &[dep("net_udp", "^0.1"), dep("net_rollback", "^0.1")],
+        Some("net"),
+        "plugin nativo sessão/failover/resync"
+    ),
+    module!(
+        "math_q32",
+        "^0.1",
+        &[],
+        Some("math-q32"),
+        "plugin nativo backend matemática Q32.32"
+    ),
 ];
 
 /// Módulos sempre compilados no binário base (não são features opcionais).

@@ -95,6 +95,8 @@ Direção de dependência *(derivada de §3.3/3.4)*: ferramentas → capacidades
 
 ## 4. Performance (§3.6)
 
+> **Atualização fase 12 (ADR 0017):** o teto rígido de 5 MB vale só como meta aspiracional do build base/default; builds com plugins/net/math-q32 e versões >= v1.1 não têm teto rígido de 5 MB. Tamanho/boot/RSS continuam medidos.
+
 Metas (validar por benchmark, por perfil de build e hardware declarado): boot <100ms · ~1000 entidades <2ms CPU/frame (orçamento 16,6ms @60Hz) · 10k entidades em systems Rust <2ms · FFI <200/frame · alocação no hot path 0 · headless >10k fps · input→tela ≤1 frame · pausa de GC Luau <0,5ms · idle <30MB · binário <5MB.
 
 - **Fronteira Rust↔Luau:** estado em buffer contíguo SoA lido pelo tipo `buffer`; comandos voltam por outro buffer; posições em `vector`. Handles inteiros, sem tabela por entidade. Nomes (asset, cena, componente) resolvidos em carga/check, não no hot path. O agente **nunca vê buffers**: API simples (`ent.pos(e)`, `ent.set_vel(e,vx,vy)`).

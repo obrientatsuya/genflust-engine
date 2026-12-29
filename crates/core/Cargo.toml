@@ -4,6 +4,9 @@ version.workspace = true
 edition.workspace = true
 rust-version.workspace = true
 
+[features]
+q32 = ["math/q32"]
+
 [dependencies]
 api = { workspace = true }
 math = { workspace = true, features = ["serde"] }

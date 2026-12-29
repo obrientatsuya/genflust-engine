@@ -7,6 +7,9 @@ use api::{EngineError, Formatter, Value};
 
 use crate::plugins::{self, PluginStatus};
 
+#[path = "plugincmd_native.rs"]
+mod native_cli;
+
 pub fn run(
     root: &Path,
     fmt: &dyn Formatter,
@@ -19,14 +22,25 @@ pub fn run(
         "list" => list(root, fmt, &config),
         "info" => {
             let name = require_name(name)?;
+            if let Some(code) = native_cli::info(&config, fmt, name)? {
+                return Ok(code);
+            }
             info(root, fmt, &config, name)
         }
         "add" => {
             let name = require_name(name)?;
+            if let Some(code) = native_cli::add(root, &config, name)? {
+                crate::lsp::sync(root)?;
+                return Ok(code);
+            }
             add(root, fmt, &config, name)
         }
         "rm" => {
             let name = require_name(name)?;
+            if let Some(code) = native_cli::remove(root, &config, name)? {
+                crate::lsp::sync(root)?;
+                return Ok(code);
+            }
             remove(root, fmt, &config, name)
         }
         other => Err(usage(&format!(
@@ -50,7 +64,8 @@ fn usage(msg: &str) -> EngineError {
 
 fn list(root: &Path, fmt: &dyn Formatter, config: &cli::EngineConfig) -> Result<i32, EngineError> {
     let statuses = plugins::statuses(root, config)?;
-    let rows: Vec<Vec<Value>> = statuses.iter().map(status_row).collect();
+    let mut rows: Vec<Vec<Value>> = statuses.iter().map(status_row).collect();
+    native_cli::append_rows(config, &mut rows)?;
     let table = Value::table(
         vec![
             "name".into(),

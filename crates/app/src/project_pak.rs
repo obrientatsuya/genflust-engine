@@ -85,6 +85,7 @@ pub(crate) fn build(root: &Path, seed: u64) -> BuildResult {
     let available = available_features();
     config.validate_features(&available)?;
     registry::resolve(&config.features, &available)?;
+    crate::plugins::validate_native(&config, &available)?;
     for feature in &config.features {
         if !meta.features.contains(feature) {
             return Err(EngineError::new(
