@@ -4,7 +4,7 @@
 use std::collections::BTreeSet;
 
 use gfx::Rgba;
-use live::{LiveView, Theme, LIVE_PALETTE, render};
+use live::{LIVE_PALETTE, LiveView, Theme, render};
 
 /// Tabela da secao 3 do contrato, na ordem dos indices 0..31 (0xRRGGBB).
 const CONTRACT: [u32; 32] = [
@@ -101,7 +101,9 @@ fn builtin_themes_resolve_inside_the_achromatic_palette() {
     for name in ["default", "high_contrast", "neon"] {
         let theme = Theme::builtin(name).unwrap_or_else(|e| panic!("tema {name}: {e:?}"));
         assert_eq!(theme.name, name);
-        theme.validate().unwrap_or_else(|e| panic!("tema {name}: {e:?}"));
+        theme
+            .validate()
+            .unwrap_or_else(|e| panic!("tema {name}: {e:?}"));
         for (key, idx) in theme.colors() {
             let color = LIVE_PALETTE
                 .get(idx as usize)
