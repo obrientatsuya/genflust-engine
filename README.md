@@ -52,8 +52,8 @@ engine cycle --frames 120                    # check + run + verify in one call
 engine screenshot --out out/frame.png        # deterministic PNG of a frame
 ```
 
-Prefer not to install? Run the binary from the workspace instead:
-`cargo run -p app -- cycle --frames 120` inside the project folder.
+Prefer not to install? Build from the engine checkout with `cargo build -p app --release`
+and call `target/release/engine` directly. Commands always run inside the project folder.
 
 ## Hello, Genflust
 

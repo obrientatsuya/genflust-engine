@@ -53,8 +53,8 @@ engine cycle --frames 120                    # check + run + verificação em um
 engine screenshot --out out/frame.png        # PNG determinístico de um frame
 ```
 
-Sem instalar? Rode o binário direto do workspace:
-`cargo run -p app -- cycle --frames 120` dentro da pasta do projeto.
+Sem instalar? Compile no checkout da engine com `cargo build -p app --release` e chame
+`target/release/engine` direto. Os comandos sempre rodam dentro da pasta do projeto.
 
 ## Olá, Genflust
 
