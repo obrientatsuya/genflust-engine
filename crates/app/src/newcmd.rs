@@ -36,6 +36,7 @@ Docs sob demanda: `engine docs <módulo|função>`, `engine examples <tema>`, `e
 Saída é TOON (`chave: valor`, `nome[N]{campos}:` + linhas); use `--format json` se precisar.
 `main.luau` tem `load/update(dt)/draw`; `engine.toml` tem nome, input e cena.
 Use placeholders de arte por nome (`gfx.spr("player")`); pixels finais são humanos.
+Design: todo texto na tela luta pela própria existência; se a mecânica só se explica com texto, revise a mecânica ou dê uma affordance (forma, som, animação, feedback) antes de escrever texto.
 Não edite `out/`; `engine check` aponta arquivo/linha e correção.
 "#;
 
