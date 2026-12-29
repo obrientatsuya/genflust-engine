@@ -1,0 +1,16 @@
+[package]
+name = "wasm-host-study"
+version = "0.1.0"
+edition = "2024"
+rust-version = "1.99.1"
+publish = false
+
+# Isolated dev-only study crate: real WASM runtime dependency is NOT part of
+# the engine workspace/runtime binary. Own lockfile for reproducible study.
+[workspace]
+
+[dependencies]
+wasmi = { version = "=2.0.6", default-features = false, features = ["stable", "std", "validate", "auto-dispatch"] }
+
+[build-dependencies]
+wat = "1"
