@@ -76,6 +76,27 @@ fn default_theme_has_no_contrast_warnings_and_aa_pairs() {
 }
 
 #[test]
+fn contrast_warnings_flag_pairs_below_aa() {
+    // Indice 7 (#595959) sobre bg 4 (#BDBDBD) = 3.73:1: passa num limiar frouxo
+    // (2.0), mas reprova no piso AA de 4.5:1 do contrato.
+    let theme = Theme {
+        bg: 4,
+        text: 7,
+        ..Theme::default()
+    };
+    let ratio = theme.contrast_ratio(7);
+    assert!(
+        (2.0..4.5).contains(&ratio),
+        "preparo do teste: contraste {ratio:.2}:1 fora da faixa (2.0..4.5)"
+    );
+    let warnings = theme.contrast_warnings();
+    assert!(
+        warnings.iter().any(|w| w.contains("text")),
+        "par text abaixo de 4.5:1 deveria avisar: {warnings:?}"
+    );
+}
+
+#[test]
 fn builtin_themes_resolve_inside_the_achromatic_palette() {
     for name in ["default", "high_contrast", "neon"] {
         let theme = Theme::builtin(name).unwrap_or_else(|e| panic!("tema {name}: {e:?}"));
