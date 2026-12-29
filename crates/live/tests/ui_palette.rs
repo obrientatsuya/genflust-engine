@@ -127,7 +127,9 @@ fn headless_dashboard_png_uses_only_achromatic_palette_colors() {
     let (w, h, rgb) = gfx::read_rgb(&out).unwrap();
     assert_eq!((w, h), (640, 360));
     let allowed: BTreeSet<u32> = LIVE_PALETTE.iter().map(|c| hex(*c)).collect();
-    for px in rgb.chunks_exact(3) {
+    let (pixels, rest) = rgb.as_chunks::<3>();
+    assert!(rest.is_empty(), "RGB com sobra de {} bytes", rest.len());
+    for px in pixels {
         let value = (u32::from(px[0]) << 16) | (u32::from(px[1]) << 8) | u32::from(px[2]);
         assert!(
             px[0] == px[1] && px[1] == px[2],

@@ -3,8 +3,8 @@
 //! value and are reported as structured warnings.
 use std::path::Path;
 
-use crate::palette::LIVE_PALETTE;
-pub use crate::palette::live_palette;
+// Seam do contrato UI (secao 3): testes leem a tabela de 32 indices.
+pub use crate::palette::{LIVE_PALETTE, live_palette};
 use crate::theme_parse::parse_theme;
 use api::EngineError;
 use gfx::Rgba;

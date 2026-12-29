@@ -21,12 +21,10 @@ pub mod timelapse;
 mod timeline;
 pub use builtin_plugins::{ActivityPanel, DataFx, DataPanel, SemanticFx, TaskPanel};
 pub use metrics::LiveMetrics;
-// Seam do contrato UI (secao 3): testes e plugins leem a tabela de 32 indices.
-pub use palette::LIVE_PALETTE;
 pub use plugins::LiveRegistry;
 pub use sound::{LiveSound, MAX_VOICES, SoundCue};
 pub use spec::{Category, Spec, icon_for_role, spec};
-pub use theme::{FONTS, PALETTE_SIZE, Role, Theme};
+pub use theme::{FONTS, LIVE_PALETTE, PALETTE_SIZE, Role, Theme};
 pub use timeline::{
     MAX_TIMELINE, SelectedEvent, Timeline, TimelineEvent, TimelinePage, TimelineRow,
 };
