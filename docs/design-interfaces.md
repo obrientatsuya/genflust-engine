@@ -311,3 +311,47 @@ Using `examples/bomberman` (copied to a scratch dir for edits):
   feed rows), Sprite editor `tiles`, VFX editor `explosion` with zero
   diagnostics; `phase7`, `phase7_runtime`, `phase8` app tests, editor-core
   and live suites, clippy and `arch-check` green.
+## 9. Scriptorium redesign (2026-12-29)
+
+- **Direction:** SCRIPTORIUM, a medieval scriptorium rebuilt as a monochrome
+  terminal. Every interface token is achromatic (black shell `#000000`, vellum
+  `#FFFFFF`/`#F2F2F2`, grey hairlines); colour stays only in content (game
+  framebuffer, sprite pixels, VFX preview, artist palette swatches). Token
+  table and rules: `DESIGN.md`.
+- **Tokens:** `crates/editor-gpui/src/design_tokens.rs` (pure module) holds
+  the contract ramp, `is_achromatic`, `contrast_ratio` and `REQUIRED_PAIRS`;
+  `design.rs` re-exports the same names. No hex literal lives outside
+  `design_tokens.rs`/`design_icons.rs` (test enforced).
+- **ASCII art:** `design_ascii.rs` exposes `BRAND_CARTOUCHE` (`+--[
+  GENFLUST ]--+`), `WORDMARK`, `RULE_LIGHT`/`RULE_HEAVY`, `EMPTY_LIVE`,
+  `EMPTY_SPRITE`, `EMPTY_VFX`, `EMPTY_SCENE`, `STAGE_CORNER`,
+  `KEY_BRACKET_L`/`KEY_BRACKET_R`; all 7-bit ASCII, no trailing spaces.
+- **Icons:** RPG Awesome 0.0.2 TTF embedded via `include_bytes!` (sha256
+  `0e6bb47167ac866f369332fb505de076e600604509ddd48d911e714635bcde9a`,
+  148988 bytes), CSS glyph map in `rpg-awesome-map.tsv` (496 lines), curated
+  `Icon` enum of 22 glyphs. Registered with `add_fonts` before any window in
+  `window.rs` and `live_open.rs`; failure returns an explicit `E150` error.
+- **State by glyph:** `[+]` ok, `[x]` error, `[!]` warn, `[i]` info, `[~]`
+  change, `[*]` new, `[>]` live, `[||]` paused, `>` + inversion for selected
+  rows; `status_dot` is an ASCII lamp and `meter` is `[####------]`; timeline
+  cells paint 5x5 pixel glyphs so state never depends on colour.
+- **Copy / text-affordance:** all UI text lives in `design_copy.rs` (<= 28
+  chars, ASCII, no `click`/`press`/`you`/`your`); `BANNED_COPY` is scanned
+  across every `.rs` under `crates/editor-gpui/src`. Empty states are an
+  `EMPTY_*` art plus one primary action; the sprite flow is four numbered
+  steps `[1]..[4]` with the current step inverted; hints are keycap + short
+  verb. The rule also entered `AGENTS.md`.
+- **Surfaces:** the four windows keep layout, navigation, controls and
+  shortcuts (Operate); only chrome changed. Live View, Sprite, VFX and Scene
+  all use black bars/rails, vellum work surfaces, glyph transport buttons and
+  square corners; canvas, stage and preview content stay coloured.
+- **Verification:** contract suites `crates/editor-gpui/tests/ui_tokens.rs`,
+  `ui_ascii.rs`, `ui_icons.rs`, `ui_copy.rs` run on the default build
+  (`cargo test -p editor-gpui`); GPUI compile/tests with
+  `cargo check -p editor-gpui --features gpui` and `cargo test -p
+  editor-gpui --features gpui`; gates in `evidence/frontend-ui-scriptorium.md`.
+- **Limits:** GPUI windows have no automated screenshot in headless CI; the
+  four windows are verified locally by the owner (`cargo run -p app --features
+  editor -- live --window`, `edit sprite tiles`, `edit vfx explosion`,
+  `edit scene level1`). Headless palette in `crates/live/src/palette.rs` is
+  owned by Backend.

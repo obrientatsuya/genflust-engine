@@ -35,6 +35,7 @@ projeto.
 | GIF (`engine record`) | encoder LZW próprio em `crates/app/src/record_gif.rs` | sem dependência externa |
 | MP4 (`engine record --mp4`) | opcional via `ffmpeg` externo (`ENGINE_FFMPEG`) | não redistribuído; usuário instala o ffmpeg |
 | Fonte 5x7 embutida | bitmap próprio em `crates/gfx/src/glyphs.in` | sem fonte externa |
+| Fonte de ícones RPG Awesome 0.0.2 (`crates/editor-gpui/assets/fonts/`) | nagoshiashumari/Rpg-Awesome (Daniela Howe, Ivan Montiel) | repositório BSD-2-Clause (`LICENSE-rpg-awesome.md`); fonte SIL OFL 1.1; CSS MIT; iconografia derivada de Game Icons (game-icons.net), CC BY 3.0. Credito em `assets/fonts/CREDITS.md` |
 | PNG/PSD/TOML de exemplos | gerados/vazios no repositório | sem arte final de terceiros |
 
 ## Conformidade
