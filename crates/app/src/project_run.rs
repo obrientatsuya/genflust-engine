@@ -135,6 +135,19 @@ impl Project {
         self.host.call_test_finish()
     }
 
+    /// Scenario by logical name (tests/<file>.luau) from dir or pak.
+    pub fn run_scenario_name(&mut self, rel: &str, frames: u64) -> Result<(), EngineError> {
+        if !self.loaded {
+            self.run_frames(0)?;
+        }
+        self.host.exec_named(rel)?;
+        for frame in 0..frames {
+            self.host.call_test_update(frame)?;
+            self.run_frames(1)?;
+        }
+        self.host.call_test_finish()
+    }
+
     /// Sincroniza controladores com as entidades ativas (cria/troca/encerra).
     pub(crate) fn sync_controllers(&self) -> Result<(), EngineError> {
         let configs = self.world.lock().expect("poisoned").controllers();
@@ -144,21 +157,39 @@ impl Project {
     /// Troca de cena: prepara e valida em um mundo separado; só publica se
     /// tudo passou (§3.7). Handles antigos deixam de valer.
     pub(crate) fn apply_scene(&mut self, name: &str) -> Result<(), EngineError> {
-        let path = if name.ends_with(".toml") {
-            project_path(&self.root, name)?
+        let (scene, label) = if let Some(pak) = &self.pak {
+            let key = if name.ends_with(".toml") {
+                name.to_string()
+            } else {
+                format!("scenes/{name}.toml")
+            };
+            let bytes = pak.entry(&key)?;
+            let text = String::from_utf8(bytes.to_vec()).map_err(|_| {
+                EngineError::new(
+                    "E174",
+                    format!("cena {key} n?o ? UTF-8 no pak"),
+                    "reconstrua o pak com engine build",
+                )
+            })?;
+            (Scene::from_toml(&text, &key)?, key)
         } else {
-            project_path(&self.root, &format!("scenes/{name}.toml"))?
+            let path = if name.ends_with(".toml") {
+                project_path(&self.root, name)?
+            } else {
+                project_path(&self.root, &format!("scenes/{name}.toml"))?
+            };
+            let label = path.display().to_string();
+            (Scene::load(&path)?, label)
         };
-        let scene = Scene::load(&path)?;
         let mut probe = World::new();
-        scene.mount(&mut probe, &path)?;
+        scene.mount(&mut probe, Path::new(&label))?;
         // `unload` roda com os handles ainda válidos, antes de limpar o mundo.
         self.host.sync_controllers(&[])?;
         // Só depois do probe válido o mundo em execução é limpo. Reutiliza o
         // mesmo `World` para incrementar gerações e invalidar handles antigos.
         let mut world = self.world.lock().expect("poisoned");
         world.clear();
-        scene.mount(&mut world, &path)?;
+        scene.mount(&mut world, Path::new(&label))?;
         drop(world);
         self.bus.lock().expect("poisoned").clear();
         self.host.clear_controllers();

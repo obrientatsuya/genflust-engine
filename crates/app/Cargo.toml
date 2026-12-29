@@ -22,6 +22,7 @@ core = { workspace = true }
 ecs = { workspace = true }
 gfx = { workspace = true }
 assets = { workspace = true }
+pak = { workspace = true }
 input = { workspace = true }
 window = { workspace = true }
 events = { workspace = true }

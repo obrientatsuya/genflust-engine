@@ -4,7 +4,6 @@
 //!
 //! Estado compartilhado via `Arc<Mutex<...>>`: o `app` é o dono dos dados e
 //! o Luau só os enxerga através dos bindings (§3.6-A). Sem `io`/`os`/rede.
-
 mod bind_audio;
 mod bind_ent;
 mod bind_game;
@@ -18,6 +17,9 @@ mod deliver;
 mod errors;
 mod eval;
 mod plugins;
+mod source;
+
+pub use source::{Chunk, ChunkSource, DirSource, PakSource, compile_chunk, runtime_version};
 
 use std::cell::{Cell, RefCell};
 use std::collections::HashMap;
@@ -31,23 +33,23 @@ use assets::Registry;
 use core::{GameBus, Rng};
 use ecs::World;
 use input::InputState;
-use mlua::{Lua, Value, VmState};
+use mlua::{Lua, Value};
 
 use callbacks::Callback;
 use controllers::Instance;
-use errors::script_error;
 
 /// Orçamento por frame: número máximo de interrupções da VM por callback
 /// (§4.9: script lento não trava o loop; loop infinito interrompe aqui).
-const INTERRUPT_BUDGET: u64 = 10_000_000;
+pub(crate) const INTERRUPT_BUDGET: u64 = 10_000_000;
 
 /// Default Luau heap ceiling (ENG-06-02-S04): overflow becomes E171 instead
-/// of aborting the host; projects can override `[script] memory_limit_kib`.
+/// aborting host; projects can override `[script] memory_limit_kib`.
 pub const DEFAULT_MEMORY_LIMIT_BYTES: usize = 64 * 1024 * 1024;
 
 pub struct ScriptHost {
     pub(crate) lua: Lua,
     pub(crate) root: PathBuf,
+    pub(crate) source: Arc<dyn ChunkSource>,
     pub(crate) world: Arc<Mutex<World>>,
     pub(crate) rng: Arc<Mutex<Rng>>,
     pub(crate) commands: Arc<Mutex<Vec<Command>>>,
@@ -110,88 +112,58 @@ impl ScriptHost {
         audio: Option<Arc<Mutex<audio::Mixer>>>,
         memory_limit: usize,
     ) -> Result<Self, EngineError> {
-        let lua = Lua::new();
-        lua.sandbox(true)
-            .map_err(|e| EngineError::new("E050", format!("sandbox: {e}"), "erro interno"))?;
-        lua.set_memory_limit(memory_limit).map_err(|e| {
-            EngineError::new(
-                "E171",
-                format!("não consegui aplicar limite de memória do script: {e}"),
-                "reduza [script] memory_limit_kib ou use um build com controle de memória",
-            )
-        })?;
-        let last_error = Arc::new(Mutex::new(None));
-        let pending_scene: Arc<Mutex<Option<String>>> = Arc::new(Mutex::new(None));
-        let current: Rc<Cell<Option<u64>>> = Rc::new(Cell::new(None));
-        bindings::install(
-            &lua,
-            bindings::Shared {
-                world: world.clone(),
-                rng: rng.clone(),
-                commands: commands.clone(),
-                registry: registry.clone(),
-                input: input.clone(),
-                last_error: last_error.clone(),
-                in_draw: in_draw.clone(),
-                bus: bus.clone(),
-                pending_scene: pending_scene.clone(),
-                current: current.clone(),
-                juice: juice.clone(),
-                audio: audio.clone(),
-            },
-        )
-        .map_err(|e| script_error("E051", "bindings", &e))?;
-
-        let source = std::fs::read_to_string(main).map_err(|e| {
-            EngineError::new(
-                "E050",
-                format!("não consegui ler {}: {e}", main.display()),
-                "o projeto precisa de um main.luau",
-            )
-        })?;
-        let strict = format!("--!strict\n{source}");
-        lua.load(&strict)
-            .set_name("main.luau")
-            .exec()
-            .map_err(|e| script_error("E050", "main.luau", &e))?;
-
-        let budget = Arc::new(AtomicU64::new(0));
-        {
-            let budget = budget.clone();
-            lua.set_interrupt(move |_| {
-                if budget.fetch_add(1, Ordering::Relaxed) > INTERRUPT_BUDGET {
-                    return Err(mlua::Error::external(
-                        "script excedeu o orçamento de instruções por frame",
-                    ));
-                }
-                Ok(VmState::Continue)
-            });
-        }
-
-        Ok(Self {
-            lua,
-            root: main.parent().unwrap_or(Path::new(".")).to_path_buf(),
+        let root = main.parent().unwrap_or(Path::new(".")).to_path_buf();
+        let source = Arc::new(DirSource::new(root.clone()));
+        Self::construct(
+            source,
+            root,
             world,
             rng,
             commands,
             registry,
             input,
-            bus,
-            pending_scene,
-            last_error,
-            budget,
             in_draw,
-            current,
+            bus,
             juice,
             audio,
             memory_limit,
-            modules: RefCell::new(HashMap::new()),
-            instances: RefCell::new(std::collections::BTreeMap::new()),
-        })
+        )
     }
 
-    /// Schema/type divergence check (ENG-05-03-S03): confirms the installed
-    /// Luau bindings expose exactly the expected module/global function.
+    /// Builds a host from an explicit chunk source (`.pak` bytecode or dir).
+    #[allow(clippy::too_many_arguments)]
+    pub fn new_with_source_limit(
+        source: Arc<dyn ChunkSource>,
+        root: PathBuf,
+        world: Arc<Mutex<World>>,
+        rng: Arc<Mutex<Rng>>,
+        commands: Arc<Mutex<Vec<Command>>>,
+        registry: Arc<Mutex<Registry>>,
+        input: Arc<Mutex<InputState>>,
+        in_draw: Arc<AtomicBool>,
+        bus: Arc<Mutex<GameBus>>,
+        juice: Option<Arc<Mutex<juice::Juice>>>,
+        audio: Option<Arc<Mutex<audio::Mixer>>>,
+        memory_limit: usize,
+    ) -> Result<Self, EngineError> {
+        Self::construct(
+            source,
+            root,
+            world,
+            rng,
+            commands,
+            registry,
+            input,
+            in_draw,
+            bus,
+            juice,
+            audio,
+            memory_limit,
+        )
+    }
+
+    /// Schema/type divergence check (ENG-05-03-S03): confirms installed
+    /// Luau bindings expose exactly expected module/global function.
     pub fn has_binding(&self, module: &str, name: &str) -> bool {
         let globals = self.lua.globals();
         if module == "global" {

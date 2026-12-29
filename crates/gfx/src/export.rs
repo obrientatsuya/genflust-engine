@@ -103,7 +103,7 @@ pub fn encode_indexed_rgba_png(
             "garanta width*height == pixels.len()",
         ));
     }
-    let rgba = indexed_rgba_bytes(pixels, palette);
+    let rgba = crate::simd::indexed_rgba_bytes(pixels, palette);
     let mut out = Vec::new();
     {
         let mut enc = png::Encoder::new(&mut out, width as u32, height as u32);
@@ -125,24 +125,6 @@ pub fn encode_indexed_rgba_png(
         })?;
     }
     Ok(out)
-}
-
-/// Converts indexed pixels to RGBA through a 256-entry palette LUT (ENG-06-17).
-pub fn indexed_rgba_bytes(pixels: &[u8], palette: &Palette) -> Vec<u8> {
-    let mut lut = [[0u8; 4]; 256];
-    for (i, entry) in lut.iter_mut().enumerate() {
-        if i == api::TRANSPARENT as usize {
-            *entry = [0, 0, 0, 0];
-        } else {
-            let c = palette.rgba(i as u8);
-            *entry = [c.r, c.g, c.b, 255];
-        }
-    }
-    let mut rgba = Vec::with_capacity(pixels.len() * 4);
-    for &p in pixels {
-        rgba.extend_from_slice(&lut[p as usize]);
-    }
-    rgba
 }
 
 /// Escreve pixels indexados como PNG RGBA (transparência preservada).

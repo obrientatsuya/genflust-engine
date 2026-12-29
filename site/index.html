@@ -1,0 +1,55 @@
+<!doctype html>
+<html lang="pt-BR"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Genflust Engine</title>
+<style>
+body{{font-family:system-ui,sans-serif;max-width:860px;margin:2rem auto;padding:0 1rem;line-height:1.55;color:#132a46;background:#edf2f5}}
+h1,h2{{font-family:Bahnschrift,system-ui,sans-serif;letter-spacing:.02em}}
+code,pre{{font-family:ui-monospace,monospace;background:#e2e9ee;padding:.1rem .3rem}}
+pre{{padding:.8rem;overflow:auto}}a{{color:#c84516}}header{{border-bottom:2px solid #132a46}}
+table{{border-collapse:collapse;width:100%}}td,th{{border:1px solid #b8c6d2;padding:.35rem;text-align:left}}
+</style></head><body>
+<header><h1>Genflust Engine</h1>
+<p>Rust core + Luau scripting. Pixel art 2D. Open source, modular, CLI-first e agent-first.</p></header>
+<main>
+<h2>Tese</h2>
+<ul>
+<li><strong>Rápido por design, provado por medição:</strong> framebuffer indexado, raster software determinístico, ECS/SoA, ponto fixo Q16.16, dispatch SIMD baseline+AVX2 em runtime.</li>
+<li><strong>Luau decide, Rust executa:</strong> API pequena (~60 funções), sandbox strict, sistemas Rust em lote, mensagens/eventos no próximo tick.</li>
+<li><strong>CLI é a verdade:</strong> todo recurso funciona sem janela; GUI/MCP são wrappers do mesmo core. Saída TOON determinística e orçada em tokens.</li>
+<li><strong>Arte é humana:</strong> PNG + TOML são a fonte; agente usa nomes/placeholders e registra <code>ART_TODO.md</code>, nunca gera arte final.</li>
+<li><strong>Distribuição:</strong> <code>engine build</code> deriva bytecode Luau + atlas + metadados binários em <code>.pak</code> com mmap, carga preguiçosa e checksums; fontes nunca são substituídas.</li>
+</ul>
+<h2>Quickstart</h2>
+<pre>engine new meu_jogo --template platformer
+cd meu_jogo
+engine cycle
+engine screenshot --frames 30 --out out/shot.png
+engine build --target linux --profile release
+# copie out/build/meu_jogo/game.pak + engine para um diretório limpo:
+engine run --frames 60
+engine test
+engine run --frames 60 --out out/in.toon --record
+engine replay out/in.toon</pre>
+<h2>Limites declarados</h2>
+<ul>
+<li>Runtime headless em Linux/Windows x86_64; janela desktop é feature opcional; editores GPUI são feature/binário separado.</li>
+<li>Editor de cenas cobre entidades/componentes/relações/mensagens; tilemaps, state machines e diálogos continuam via TOML/CLI/editores plugáveis <code>EditorTool</code>.</li>
+<li>PGO fica opt-in/fora do padrão até medição self-hosted representativa; baseline+AVX2 tem fallback escalar obrigatório.</li>
+<li>MP4 depende de ffmpeg externo; GIF é encoder nativo determinístico.</li>
+<li>Licença MIT; ferramentas de terceiros redistribuídas mantêm seus avisos (<code>docs/licencas.md</code>).</li>
+</ul>
+<h2>Documentação</h2>
+<ul>
+<li><a href="docs/api.html">Referência da API</a> (<a href="docs/api.md">markdown</a>, <a href="docs/engine.d.luau">tipos Luau</a>) — gerada do schema Rust.</li>
+<li><a href="docs/agent-bench.md">Benchmark de agentes</a> — reproduzível por <code>cargo xtask agent-bench</code>.</li>
+<li><a href="docs/downloads.md">Downloads, checksums e instalação</a> — pacotes reproduzíveis por plataforma.</li>
+</ul>
+<h2>CLI</h2>
+<pre>engine check | cycle | test | run | replay | state | log | profile | bench
+engine screenshot | filmstrip | ascii | record | diff
+engine docs | examples | search | api | map | status | resume
+engine live | mcp | edit sprite|vfx|scene | build [--target linux|windows] [--profile dev|release]
+engine new | scaffold | plugin | assets | art todo | snapshot | rewind | playtest | why</pre>
+<p>Erros têm <code>code</code> estável, <code>file</code>, <code>line</code>, <code>msg</code>, <code>fix</code>; sucesso é silencioso.</p>
+</main></body></html>

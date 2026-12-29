@@ -177,14 +177,19 @@ impl EngineConfig {
         let text = std::fs::read_to_string(&path).map_err(|e| {
             EngineError::new(
                 "E020",
-                format!("não consegui ler {}: {e}", path.display()),
+                format!("n?o consegui ler {}: {e}", path.display()),
                 "rode engine new <nome> ou crie engine.toml com name = \"...\"",
             )
         })?;
-        let cfg: EngineConfig = toml::from_str(&text).map_err(|e| {
+        Self::parse(&text)
+    }
+
+    /// Parses and validates config text (also used by packaged runtime).
+    pub fn parse(text: &str) -> Result<Self, EngineError> {
+        let cfg: EngineConfig = toml::from_str(text).map_err(|e| {
             EngineError::new(
                 "E021",
-                format!("engine.toml inválido: {e}"),
+                format!("engine.toml inv?lido: {e}"),
                 "confira o schema: name = \"...\", palette/scene opcionais",
             )
         })?;

@@ -11,15 +11,19 @@ use crate::tilemap::load_maps_dir;
 use crate::{NavGrid, NavRequest, Registry};
 
 pub(crate) struct MapRuntime {
-    grid: NavGrid,
-    tile_w: i32,
-    tile_h: i32,
+    pub(crate) grid: NavGrid,
+    pub(crate) tile_w: i32,
+    pub(crate) tile_h: i32,
 }
 
 impl Registry {
     /// Índice de um tilemap assado em `load_maps`.
-    pub fn resolve_map(&self, name: &str) -> Option<u32> {
-        self.maps.get(name).copied()
+    pub fn resolve_map(&mut self, name: &str) -> Result<Option<u32>, EngineError> {
+        let Some(index) = self.maps.get(name).copied() else {
+            return Ok(None);
+        };
+        self.ensure_lazy_loaded(index)?;
+        Ok(Some(index))
     }
 
     /// Optional tile collision query: solid tile at world pixel (px, py).

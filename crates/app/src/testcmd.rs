@@ -3,7 +3,7 @@
 //! A linguagem é declarativa (sem eval); a falha devolve
 //! `test/frame/expected/actual` e pode salvar o screenshot do frame.
 
-use std::path::{Path, PathBuf};
+use std::path::Path;
 
 use api::{EngineError, Formatter, Value};
 
@@ -102,52 +102,27 @@ pub fn collect(
     Ok(failures)
 }
 
-/// Total de testes do projeto: cenários em `tests/*.luau` ou 1 smoke.
+/// Total de testes do projeto: cen?rios em tests/*.luau ou 1 smoke.
 pub fn scenario_count(root: &Path) -> u64 {
-    let dir = root.join("tests");
-    let count = std::fs::read_dir(dir)
-        .map(|entries| {
-            entries
-                .flatten()
-                .filter(|e| e.path().extension().is_some_and(|ext| ext == "luau"))
-                .count() as u64
-        })
+    let count = crate::project::pak::test_names(root)
+        .map(|names| names.len() as u64)
         .unwrap_or(0);
     count.max(1)
 }
 
-/// Cenários `tests/*.luau`: cada arquivo roda em um projeto/sandbox novo.
+/// Cen?rios `tests/*.luau`: cada arquivo roda em um projeto/sandbox novo.
 fn scenarios(root: &Path, frames: u64, out: Option<&Path>) -> Result<Vec<Failure>, EngineError> {
-    let dir = root.join("tests");
-    if !dir.is_dir() {
-        return smoke(root, frames, out);
-    }
-    let mut files: Vec<PathBuf> = std::fs::read_dir(&dir)
-        .map_err(|e| {
-            EngineError::new(
-                "E120",
-                format!("não consegui ler {}: {e}", dir.display()),
-                "verifique permissões de tests/",
-            )
-        })?
-        .filter_map(|entry| entry.ok().map(|e| e.path()))
-        .filter(|path| path.extension().is_some_and(|ext| ext == "luau"))
-        .collect();
-    files.sort();
-    if files.is_empty() {
+    let names = crate::project::pak::test_names(root)?;
+    if names.is_empty() {
         return smoke(root, frames, out);
     }
     let mut failures = Vec::new();
-    for file in files {
+    for name in names {
         let mut project = Project::build(root, core::DEFAULT_SEED)?;
-        match project.run_scenario(&file, frames.max(1)) {
+        match project.run_scenario_name(&name, frames.max(1)) {
             Ok(()) => {}
             Err(e) => failures.push(Failure {
-                test: file
-                    .strip_prefix(root)
-                    .unwrap_or(&file)
-                    .display()
-                    .to_string(),
+                test: name.clone(),
                 frame: project.clock.frame,
                 expected: "scenario ok".into(),
                 actual: format!("{}: {}", e.code, e.msg),

@@ -51,7 +51,8 @@ pub(crate) fn table(lua: &Lua, shared: &Shared) -> Result<Table> {
                     .registry
                     .lock()
                     .expect("poisoned")
-                    .resolve_or_placeholder(&name);
+                    .try_resolve_or_placeholder(&name)
+                    .map_err(|err| s.fail(err))?;
                 s.push(Command::Spr {
                     index,
                     x,
@@ -67,7 +68,12 @@ pub(crate) fn table(lua: &Lua, shared: &Shared) -> Result<Table> {
     gfx.set(
         "tilemap",
         lua.create_function(move |_, (name, x, y): (String, i32, i32)| {
-            let index = s.registry.lock().expect("poisoned").resolve_map(&name);
+            let index = s
+                .registry
+                .lock()
+                .expect("poisoned")
+                .resolve_map(&name)
+                .map_err(|err| s.fail(err))?;
             match index {
                 Some(index) => s.push(Command::Spr {
                     index,

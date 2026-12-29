@@ -142,36 +142,38 @@ impl Scene {
         let text = std::fs::read_to_string(path).map_err(|e| {
             EngineError::new(
                 "E030",
-                format!("não consegui ler a cena {}: {e}", path.display()),
-                "verifique o caminho e as permissões do arquivo",
+                format!("n?o consegui ler a cena {}: {e}", path.display()),
+                "verifique o caminho e as permiss?es do arquivo",
             )
         })?;
-        let mut scene: Scene = toml::from_str(&text).map_err(|e| {
+        Self::from_toml(&text, &path.display().to_string())
+    }
+
+    /// Parses, resolves presets and validates TOML text from a logical origin
+    /// (packaged runtime reads the same scene text from the .pak).
+    pub fn from_toml(text: &str, origin: &str) -> Result<Self, EngineError> {
+        let mut scene: Scene = toml::from_str(text).map_err(|e| {
             EngineError::new(
                 "E031",
-                format!("cena {}: TOML inválido: {e}", path.display()),
+                format!("cena {origin}: TOML inv?lido: {e}"),
                 "confira o schema da cena (schema = 1, [[entities]])",
             )
         })?;
         if scene.schema != 1 {
             return Err(EngineError::new(
                 "E032",
-                format!(
-                    "cena {}: schema {} não suportado",
-                    path.display(),
-                    scene.schema
-                ),
+                format!("cena {origin}: schema {} n?o suportado", scene.schema),
                 "use schema = 1",
             ));
         }
         scene
             .resolve_presets()
-            .map_err(|e| e.at(path.display().to_string(), 0))?;
-        // Valida ANTES de qualquer mutação: carga que falha não deixa a cena
-        // parcialmente construída (ENG-01-09-S04).
+            .map_err(|e| e.at(origin.to_string(), 0))?;
+        // Valida ANTES de qualquer muta??o: carga que falha n?o deixa a cena
+        // parcialmente constru?da (ENG-01-09-S04).
         scene.validate().map_err(|e| {
             let mut e = e;
-            e.file = path.display().to_string();
+            e.file = origin.to_string();
             e
         })?;
         Ok(scene)

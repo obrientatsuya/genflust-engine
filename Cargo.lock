@@ -120,6 +120,7 @@ dependencies = [
  "juice",
  "live",
  "mcp",
+ "pak",
  "physics",
  "png 0.18.1",
  "registry",
@@ -250,6 +251,7 @@ dependencies = [
  "api",
  "contract-suite",
  "gfx",
+ "pak",
  "png 0.18.1",
  "serde",
  "toml 0.9.12+spec-1.1.0",
@@ -4343,6 +4345,14 @@ dependencies = [
 ]
 
 [[package]]
+name = "pak"
+version = "0.1.0"
+dependencies = [
+ "api",
+ "memmap2",
+]
+
+[[package]]
 name = "parking"
 version = "2.2.1"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -5388,6 +5398,7 @@ dependencies = [
  "input",
  "juice",
  "mlua",
+ "pak",
  "physics",
 ]
 

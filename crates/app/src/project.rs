@@ -3,6 +3,8 @@
 
 #[path = "project_extra.rs"]
 mod extra;
+#[path = "project_pak.rs"]
+pub(crate) mod pak;
 #[path = "project_run.rs"]
 mod run;
 
@@ -92,11 +94,16 @@ pub struct Project {
     /// Capacidades opcionais (fase 6): `None` quando o projeto não declara.
     pub(crate) juice: Option<Arc<Mutex<Juice>>>,
     pub(crate) audio: Option<Arc<Mutex<Mixer>>>,
+    /// Backing pak when running a packaged project (None for sources).
+    pub(crate) pak: Option<Arc<::pak::Pak>>,
 }
 
 impl Project {
     /// Monta o projeto em `root` (cwd). Seed fixa por padrão (R7).
     pub fn build(root: &Path, seed: u64) -> BuildResult {
+        if pak::is_package(root) {
+            return pak::build(root, seed);
+        }
         let config = EngineConfig::load(root)?;
         let available = available_features();
         config.validate_features(&available)?;
@@ -183,6 +190,7 @@ impl Project {
             plugins,
             juice,
             audio,
+            pak: None,
         })
     }
 

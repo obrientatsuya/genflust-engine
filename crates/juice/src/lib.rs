@@ -22,7 +22,7 @@ pub use types::{
 };
 pub use vfx_io::{
     default_vfx_text, dependency_errors, fnv1a, fx_references, load_vfx_dir, load_vfx_file,
-    render_vfx, vfx_revision,
+    load_vfx_text, render_vfx, vfx_revision,
 };
 pub use vfx_particle::{hash_unit, spawn_doc_particle, spawn_emission};
 pub use vfx_preview::{Cost, PreviewFrame, VfxPreviewSim, effect_duration};

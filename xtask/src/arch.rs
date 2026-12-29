@@ -34,7 +34,8 @@ pub const ALLOWED_DEPS: &[(&str, &[&str])] = &[
     ("ecs", &["api", "math"]),
     ("core", &["api", "ecs", "math"]),
     ("gfx", &["api"]),
-    ("assets", &["api", "gfx"]),
+    ("pak", &["api"]),
+    ("assets", &["api", "gfx", "pak"]),
     ("input", &["api"]),
     ("window", &["api", "gfx", "input"]),
     ("events", &["api"]),
@@ -42,7 +43,7 @@ pub const ALLOWED_DEPS: &[(&str, &[&str])] = &[
     (
         "script",
         &[
-            "api", "ecs", "core", "gfx", "assets", "input", "physics", "juice", "audio",
+            "api", "ecs", "core", "gfx", "assets", "pak", "input", "physics", "juice", "audio",
         ],
     ),
     ("fmt-toon", &["api"]),
@@ -72,6 +73,7 @@ pub const ALLOWED_DEPS: &[(&str, &[&str])] = &[
             "ecs",
             "gfx",
             "assets",
+            "pak",
             "input",
             "window",
             "events",

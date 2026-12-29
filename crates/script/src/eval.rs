@@ -21,8 +21,9 @@ impl ScriptHost {
     /// Recarrega `main.luau` em VM nova preservando mundo, RNG, props e
     /// controladores da mesma cena (hot reload seguro, §4.4).
     pub fn reload(&self) -> Result<ScriptHost, EngineError> {
-        ScriptHost::new_with_limit(
-            &self.main_path(),
+        ScriptHost::new_with_source_limit(
+            self.source.clone(),
+            self.root.clone(),
             self.world.clone(),
             self.rng.clone(),
             self.commands.clone(),
