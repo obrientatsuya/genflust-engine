@@ -17,7 +17,7 @@ use cli::EngineConfig;
 
 use crate::project::project_path;
 
-/// Capacidades opcionais compiladas neste bin?rio (features Cargo).
+/// Capacidades opcionais compiladas neste binário (features Cargo).
 pub(crate) fn available_features() -> Vec<&'static str> {
     let mut v = vec!["mcp", "live", "juice", "audio", "tilemap", "animation"];
     if cfg!(feature = "desktop") {

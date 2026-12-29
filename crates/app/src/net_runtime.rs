@@ -170,7 +170,7 @@ impl NetRuntime {
         {
             dht.announce_full(room, addr, player, ttl, &ufrag, &pwd, relay_addr)
                 .map_err(|e| {
-                    cfg_err("E190", e, "confira o bootstrap DHT para refresh do an?ncio")
+                    cfg_err("E190", e, "confira o bootstrap DHT para refresh do anúncio")
                 })?;
         }
         let local_id = self.session.config().local_id;

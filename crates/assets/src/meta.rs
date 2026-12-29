@@ -1,4 +1,4 @@
-//! Tipos do sidecar TOML de asset (ENGINE_VISION2 §4.8 / §6.1): animações,
+//! Tipos do sidecar TOML de asset (docs/visao.md §4.8 / §6.1): animações,
 //! fps, pivô, hitbox, camadas, sockets, slices, ramps, timeline e tileset.
 //! Validação em `meta_check`, leitura/escrita em `meta_io`.
 use serde::{Deserialize, Serialize};

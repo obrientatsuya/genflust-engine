@@ -1,4 +1,4 @@
-//! Áudio opcional (ENGINE_VISION2 §9 fase 6): mixer em memória atrás de
+//! Áudio opcional (docs/visao.md §9 fase 6): mixer em memória atrás de
 //! `AudioSink`. O backend de dispositivo é opcional e fica fora do runtime
 //! mínimo; `snd.play` só existe quando o projeto declara `features = ["audio"]`.
 //!

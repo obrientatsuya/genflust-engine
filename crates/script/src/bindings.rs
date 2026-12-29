@@ -1,4 +1,4 @@
-//! Bindings Luau (ENGINE_VISION2 §5): `gfx.*`, `ent.*`, `msg`, `evt`,
+//! Bindings Luau (docs/visao.md §5): `gfx.*`, `ent.*`, `msg`, `evt`,
 //! `scene`, `phys`, `input` e `rnd`.
 //!
 //! Instalados uma vez. Toda validação/conversão de erro passa por helpers;

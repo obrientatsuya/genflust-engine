@@ -1,5 +1,5 @@
 //! Comando `engine check`: config + cena + script + assets. Falta de arte
-//! ? aviso (placeholders s?o primeira classe, ?4.8), nunca erro.
+//! É aviso (placeholders são primeira classe, §4.8), nunca erro.
 
 use std::path::Path;
 

@@ -1,6 +1,6 @@
-//! ICE full agent (ENG-12-09): pap?is controlling/controlled, credenciais
+//! ICE full agent (ENG-12-09): papéis controlling/controlled, credenciais
 //! curtas, MESSAGE-INTEGRITY, checklist com timers/retries, peer-reflexive,
-//! nomina??o regular, mesh multi-peer e fallback relay/TURN expl?cito.
+//! nominação regular, mesh multi-peer e fallback relay/TURN explícito.
 
 use crate::stun_ice::IceRoleAttr;
 use std::net::SocketAddr;

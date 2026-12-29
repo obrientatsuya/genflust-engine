@@ -1,4 +1,4 @@
-//! Opera??es de aloca??o/relay do servidor TURN (ENG-12-09).
+//! Operações de alocação/relay do servidor TURN (ENG-12-09).
 
 use super::*;
 

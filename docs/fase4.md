@@ -22,7 +22,7 @@ Status: concluída em 2026-12-14. Entrega verificável em testes Rust e CLI
 | ENG-04-13 arch-check | `xtask` dividido; R1 ≤300 (alvo 200), R2 traits ≤5 métodos, R4 direção + ciclos + membros do workspace, orçamento de API pública (≤60, atual 34), exclusão `// @generated`; CI ganhou passo explícito das suítes de contrato/schema/registry | `xtask/src/{arch,arch_deps}.rs`, `.github/workflows/ci.yml` |
 | ENG-04-14 checkpoint Git | após `cycle: ok` cria commit em `engine/auto` sem trocar branch/HEAD nem tocar index do usuário (temp `GIT_INDEX_FILE`/`commit-tree`/`update-ref`); só caminhos de projeto (exclui `out/`, `.env` etc.); detecta conflito (`MERGE_HEAD`/rebase), branch ocupada/lock, projeto dentro de repo maior; opt-out `[auto] checkpoint=false` ou `ENGINE_AUTO_CHECKPOINT=0`; sem Git é silencioso e não falha | `crates/app/src/gitcheckpoint.rs`, `tests/phase4_snapshot_git.rs::git_checkpoint_is_isolated_and_respects_policy` |
 
-## Aceite da fase (ENGINE_VISION2 §9)
+## Aceite da fase (docs/visao.md §9)
 
 - **Dependência ausente/cíclica:** registry E080/E081/E082 (`crates/registry`), plugin E094/E095 no check/runtime (`phase4_plugins`).
 - **Destino removido:** `GameBus` mantém `message_dropped` e `engine why no-message <alvo>` diagnostica com sugestão (`phase4_why`).

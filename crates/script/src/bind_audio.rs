@@ -1,4 +1,4 @@
-//! `snd.play` (ENGINE_VISION2 §9 fase 6): áudio opcional atrás de `AudioSink`.
+//! `snd.play` (docs/visao.md §9 fase 6): áudio opcional atrás de `AudioSink`.
 //! Sem `features = ["audio"]`, responde E146 com correção.
 
 use mlua::{Lua, Result, Table};

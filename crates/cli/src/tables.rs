@@ -1,4 +1,4 @@
-//! Tabelas de domínio da saída estruturada (ENGINE_VISION2 §4.5/§4.12):
+//! Tabelas de domínio da saída estruturada (docs/visao.md §4.5/§4.12):
 //! o formatter só serializa; o schema nasce aqui.
 
 use api::Value;

@@ -142,8 +142,8 @@ impl IceAgent {
             return Ok(false);
         };
         self.checks_received += 1;
-        // XOR-MAPPED-ADDRESS ? o endere?o observado do requisitante (nosso
-        // candidato local); o peer remoto ? a origem `from` da resposta.
+        // XOR-MAPPED-ADDRESS é o endereço observado do requisitante (nosso
+        // candidato local); o peer remoto é a origem `from` da resposta.
         self.pairs[i].remote.addr = from;
         self.pairs[i].state = PairState::Succeeded;
         self.pairs[i].last_sent = None;

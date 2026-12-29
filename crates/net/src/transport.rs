@@ -26,7 +26,7 @@ pub enum PacketKind {
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct PacketHeader {
     pub sequence: u8,
-    /// ACK s? ? v?lido se o emissor j? recebeu algum pacote (bit baixo).
+    /// ACK só é válido se o emissor já recebeu algum pacote (bit baixo).
     pub ack_valid: bool,
     pub ack: u8,
     pub ack_bits: u32,
@@ -93,7 +93,7 @@ pub struct UdpTransport {
     pub dropped_packets: u64,
 }
 
-/// Endere?o l?gico de peer via relay (IP n?o especificado + token na porta).
+/// Endereço lógico de peer via relay (IP não especificado + token na porta).
 pub fn relay_peer_addr(token: u32) -> SocketAddr {
     SocketAddr::new(IpAddr::V4(Ipv4Addr::UNSPECIFIED), token as u16)
 }

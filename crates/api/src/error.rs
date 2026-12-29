@@ -1,4 +1,4 @@
-//! Erro estruturado (R13 / ENGINE_VISION2 §4.5): `code` estável, local, `msg`
+//! Erro estruturado (R13 / docs/visao.md §4.5): `code` estável, local, `msg`
 //! curta, `fix` de correção e `docs`. Sem stack trace por padrão.
 
 use std::fmt;

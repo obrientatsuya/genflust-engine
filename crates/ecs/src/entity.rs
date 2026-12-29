@@ -3,7 +3,7 @@
 
 use std::fmt;
 
-/// ID opaco: índice no registro + geração do slot (ENGINE_VISION2 §3.7).
+/// ID opaco: índice no registro + geração do slot (docs/visao.md §3.7).
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
 pub struct EntityId {
     index: u32,
@@ -43,7 +43,7 @@ impl fmt::Display for EntityId {
     }
 }
 
-/// Estado de ciclo de vida (ENGINE_VISION2 §3.7):
+/// Estado de ciclo de vida (docs/visao.md §3.7):
 /// pendente → ativa → remoção pendente → removida.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Lifecycle {

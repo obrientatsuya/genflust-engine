@@ -51,7 +51,7 @@ impl DhtNode {
         Self::bind_with_seed(addr, node_id, bootstrap, seed)
     }
 
-    /// Bind com seed Ed25519 expl?cita (32 bytes) para identidade DHT.
+    /// Bind com seed Ed25519 explícita (32 bytes) para identidade DHT.
     pub fn bind_with_seed(
         addr: SocketAddr,
         node_id: u64,
@@ -180,7 +180,7 @@ impl DhtNode {
                     || !record.verify(&room)
                 {
                     return Err(DhtError::Malformed(
-                        "registro DHT inv?lido/assinatura".into(),
+                        "registro DHT inválido/assinatura".into(),
                     ));
                 }
                 self.store_local(room, record, id);
@@ -199,7 +199,7 @@ impl DhtNode {
                 if let Some(rec) = record {
                     if rec.ttl_ms == 0 || rec.ttl_ms > MAX_ROOM_TTL_MS || !rec.verify(&room) {
                         return Err(DhtError::Malformed(
-                            "registro DHT inv?lido/assinatura".into(),
+                            "registro DHT inválido/assinatura".into(),
                         ));
                     }
                     self.store_local(room, rec, id);

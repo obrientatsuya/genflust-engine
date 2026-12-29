@@ -16,7 +16,7 @@ Status: concluída em 2026-12-14. Entrega verificável por testes Rust e CLI
 | ENG-05-07 Live View MVP | crate `live`: assina `events::EventBus`, mapeia evento→cor semântica fixa (ok=11, error=8, change=10, new=12), efeitos ≤400ms, feed limitado, `--calm` (sem shake, ≤160ms), temas `default`/`neon`/`high_contrast` ou `.toml` (E145), moldura 1px que nunca cobre o jogo; `engine live [--theme] [--calm] [--frames]` mostra feed de check/test/reload/file_changed; `Project::hot_reload` publica `reload` | `crates/live/`, `crates/app/src/live_cmd.rs`, `crates/live/tests/live_view.rs`, `tests/phase5_runtime.rs::live_view_feeds_check_test_reload_and_respects_theme_and_calm` |
 | ENG-05-08 telemetria local opt-in | `engine telemetry on\|off\|export`: `[telemetry] enabled` em `engine.toml` (padrão desligado), registra códigos de erro e ciclos por tarefa em `out/telemetry.jsonl`, export TOON determinístico (`errors[N]{code,count}`, `cycles[N]{task,cycles,ok,fail}`), nada enviado; `off` para de gravar; `export --out` grava arquivo | `crates/app/src/telemetry.rs`, `dispatch.rs`, `tests/phase5_context.rs` (seção telemetria) |
 
-## Aceite da fase (ENGINE_VISION2 §9)
+## Aceite da fase (docs/visao.md §9)
 
 **Repetir as tarefas do jogo de referência com orçamento de contexto medido:**
 o fluxo do agente passa a ser `engine map/status/resume` → `engine docs/examples/search`

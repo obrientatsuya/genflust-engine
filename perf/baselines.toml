@@ -1,6 +1,6 @@
 # Baseline declarada para `cargo xtask perf-budget --machine <nome>`.
 # Rode em máquina própria/self-hosted; números não são comparáveis entre
-# hardwares diferentes (ENGINE_VISION2 §3.6/R19).
+# hardwares diferentes (docs/visao.md §3.6/R19).
 #
 # Campos: headless_fps (piso = 95%), warmup_frames, sample_frames, profile,
 # hardware e tier documentam as condições da amostragem.

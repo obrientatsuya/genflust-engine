@@ -8,7 +8,7 @@ use crate::meta::{
 fn bad(msg: &str) -> EngineError {
     EngineError::new(
         "E178",
-        format!("metadados bin?rios de asset inv?lidos: {msg}"),
+        format!("metadados binários de asset inválidos: {msg}"),
         "reconstrua o pak com engine build",
     )
 }

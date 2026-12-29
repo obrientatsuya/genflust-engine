@@ -1,4 +1,4 @@
-//! Orçamentos de contexto (ENGINE_VISION2 §4.14 / AGENTS.md §6):
+//! Orçamentos de contexto (docs/visao.md §4.14 / AGENTS.md §6):
 //! `cargo xtask token-budget` mede a saída real do CLI nos cenários do jogo
 //! de referência (L0, cycle ok/fail, erro, state, map, resume) e falha se
 //! algum passar do alvo. Determinístico: mesma entrada = mesmos bytes.

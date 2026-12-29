@@ -1,4 +1,4 @@
-//! Leitura do log JSONL + cursor de `--since last` (ENGINE_VISION2 §4.14).
+//! Leitura do log JSONL + cursor de `--since last` (docs/visao.md §4.14).
 
 use std::fs;
 use std::io::{BufRead, BufReader};

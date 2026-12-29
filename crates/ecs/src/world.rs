@@ -2,7 +2,7 @@
 //! componentes contíguos em SoA (Transform, Sprite, Velocity).
 //!
 //! Comandos estruturais (`Op`) só mudam o mundo na **barreira** do tick
-//! (ENGINE_VISION2 §3.2: criar/remover nunca invalidam a iteração em curso).
+//! (docs/visao.md §3.2: criar/remover nunca invalidam a iteração em curso).
 
 use std::collections::{BTreeMap, HashMap, VecDeque};
 

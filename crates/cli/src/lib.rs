@@ -1,4 +1,4 @@
-//! CLI (ENGINE_VISION2 §2.4/§4.5): modelo do comando, formatação de saída e
+//! CLI (docs/visao.md §2.4/§4.5): modelo do comando, formatação de saída e
 //! erros estruturados. A execução fica no `app` (composition root).
 
 mod command;

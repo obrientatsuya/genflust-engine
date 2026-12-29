@@ -1,4 +1,4 @@
-//! Diário local da sessão (ENGINE_VISION2 §4.14 `status`/`resume`): eventos
+//! Diário local da sessão (docs/visao.md §4.14 `status`/`resume`): eventos
 //! determinísticos em `out/session.jsonl` (sem timestamps) + impressão digital
 //! dos arquivos para detectar alterações desde o último comando.
 

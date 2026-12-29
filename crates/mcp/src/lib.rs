@@ -1,4 +1,4 @@
-//! MCP server (ENGINE_VISION2 4.10): thin wrapper around the CLI core over
+//! MCP server (docs/visao.md 4.10): thin wrapper around the CLI core over
 //! JSON-RPC 2.0 stdio. Tools are workflows (<=8), resources are versioned and
 //! scoped to active plugins, prompts are verifiable recipes; `app` injects
 //! the backend with the same core and this crate never touches disk.

@@ -1,4 +1,4 @@
-//! Projeto carregado: composition root das capacidades (ENGINE_VISION2
+//! Projeto carregado: composition root das capacidades (docs/visao.md
 //! §3.3 — só o `app` conhece impls concretas; aqui elas ficam reunidas).
 
 #[path = "project_extra.rs"]

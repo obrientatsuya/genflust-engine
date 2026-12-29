@@ -167,7 +167,7 @@ impl Project {
             let text = String::from_utf8(bytes.to_vec()).map_err(|_| {
                 EngineError::new(
                     "E174",
-                    format!("cena {key} n?o ? UTF-8 no pak"),
+                    format!("cena {key} não é UTF-8 no pak"),
                     "reconstrua o pak com engine build",
                 )
             })?;

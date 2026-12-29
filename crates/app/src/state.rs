@@ -1,4 +1,4 @@
-//! `engine state`: projeção somente-leitura do mundo (ENGINE_VISION2 §4.2),
+//! `engine state`: projeção somente-leitura do mundo (docs/visao.md §4.2),
 //! com filtros `tag:`/`name:`/`id:` e delta `--since last` persistido em
 //! `out/state_last.json` (sem timestamps; determinístico).
 

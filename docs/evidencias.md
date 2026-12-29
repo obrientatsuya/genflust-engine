@@ -33,12 +33,12 @@ Verificado em 2026-12-14: 192/192 testes verdes no working tree atual (192/192 n
 | ENG-02-05 state | `crates/app/src/state.rs` (projeção read-only, filtros tag/name/id, `--full`), `crates/cli/src/tables.rs::entities(_full)`, getters `World::name/tags`, testes `crates/app/tests/cli.rs::state_lists_entities_and_filters`/`state_invalid_filter_is_structured` |
 | ENG-02-06 log JSONL | `crates/app/src/log.rs` (append-only `out/log.jsonl`, flush, rotação 1 MiB, filtros kind/tick, leitura), `run --log`/`engine log` em `commands.rs`, testes unitários + `log_writes_jsonl_and_reads_with_filter`/`log_missing_is_structured_error`; `fmt-json::line` |
 | ENG-02-07 replay | `crates/input` (`InputEvent`, captura por frame), `crates/app/src/capture.rs` (JSONL -> TOON), `replay_format.rs` (encoder/decoder), `replay.rs` (`engine replay`, seed/hash), `run --record`; testes `crates/app/tests/replay.rs` (mesmo hash, E108/E109) |
-| ENG-02-08 filmstrip/ascii | `crates/app/src/filmstrip.rs` (captura por frame + mosaico), `ascii.rs` (64x18 por lumin?ncia), `gfx::write_indexed_png`, getters `Project::framebuffer/palette`; testes `crates/app/tests/visual.rs` |
+| ENG-02-08 filmstrip/ascii | `crates/app/src/filmstrip.rs` (captura por frame + mosaico), `ascii.rs` (64x18 por luminância), `gfx::write_indexed_png`, getters `Project::framebuffer/palette`; testes `crates/app/tests/visual.rs` |
 | ENG-02-09 overlay | `crates/app/src/overlay.rs` (grade/caixas/IDs/tick em comandos), `Project::set_overlay`, CLI `--overlay [--select N]` em run/screenshot/filmstrip/ascii; testes `crates/app/tests/overlay.rs` (pixels mudam, mundo nao) |
-| ENG-02-09 profile/bench | `crates/app/src/profile.rs` (acumula ns por fase; tabela profile/bench), `Project::start_profiling/take_profile` e marcos `Instant` condicionais no `run_inner`; testes `crates/app/tests/profile.rs` (fases/hash e bench repet?vel) |
+| ENG-02-09 profile/bench | `crates/app/src/profile.rs` (acumula ns por fase; tabela profile/bench), `Project::start_profiling/take_profile` e marcos `Instant` condicionais no `run_inner`; testes `crates/app/tests/profile.rs` (fases/hash e bench repetível) |
 | ENG-02-10 diff | `crates/app/src/diff.rs` (changed/total/percent/bbox + PNG visual), `gfx::read_rgb/write_rgb_png`, `engine diff a.png b.png [--out]`; testes `crates/app/tests/diff.rs` (igual/diferente/E111) |
 | ENG-E03 Bomberman | `examples/bomberman` (grid 13x11, bombas/explosoes, inimigos, power-ups, morte/reinicio, HUD), `crates/app/tests/bomberman.rs` (check, mesma seed = PNG, seed diferente muda, replay com input muda hash), ADR 0007 |
-| Backlog import | 643 itens no `ENGINE_BACKLOG.toon`; 433 issues abertas (fases 4-11; fase 3 fechada); fase 11 com `scope:future`/Deferred; IDs e parentes criados a partir do backlog |
+| Backlog import | 643 itens no `docs/arquivo/ENGINE_BACKLOG.toon`; 433 issues abertas (fases 4-11; fase 3 fechada); fase 11 com `scope:future`/Deferred; IDs e parentes criados a partir do backlog |
 | ENG-02-01-S03/S04 input mouse/foco | `crates/window/src/lib.rs` (`Viewport::map_mouse`, `WindowInput::on_focus` limpa o `InputState`); testes de viewport/foco |
 | ENG-01-17-S04 latência | `docs/medicoes.md` (30 amostras release: mediana 8,60 ms sem typecheck e 24,47 ms com o analisador) |
 | ENG-01-12-S01/S02/S04 bindings | `crates/app/tests/evidence.rs::pending_kill_cancels_spawn_from_script`, `draw_cannot_mutate_world` (E016), `ent_pos_and_set_vel_roundtrip`, `pos_without_transform_is_error`, `set_vel_without_transform_is_error` |
@@ -63,7 +63,7 @@ Verificado em 2026-12-14: 192/192 testes verdes no working tree atual (192/192 n
 ## Aceite da fase 2 (2026-12-14)
 
 - **Inputs repetem estado/imagem:** `cargo test -p app --test replay recorded_inputs_replay_to_same_hash` (1/1) grava down/up em 3 frames, gera `inputs.toon` e `engine replay` reproduz o mesmo hash; `run_record_flags_write_and_replay_default_path` cobre o fluxo CLI.
-- **Observa??o n?o altera gameplay:** `cargo test -p app --test events observation_does_not_change_the_frame_hash` (1/1) compara o hash com/sem assinante; `cargo test -p app --test determinism` passa 4/4.
+- **Observação não altera gameplay:** `cargo test -p app --test events observation_does_not_change_the_frame_hash` (1/1) compara o hash com/sem assinante; `cargo test -p app --test determinism` passa 4/4.
 - **Cobertura:** 150/150 no workspace, 11/11 em `cargo test -p window --features desktop`; fmt/clippy/arch-check/token-budget verdes.
 - **Condicional:** trilha causal explicita fica para msg/evt (fase 3), pois nao ha eventos derivados no runtime da fase 2; `origin` + `sequence` preservam a ordem atual.
 
@@ -82,8 +82,8 @@ Verificado em 2026-12-14: 192/192 testes verdes no working tree atual (192/192 n
 - **#121 state:** projeção id/nome/tags/pos/vel/asset + gen/lifecycle em `--full`; controlador/relações ainda não existem no runtime. A consulta abre um projeto novo (build + load), não uma sessão viva.
 - **#127 log:** `out/log.jsonl` opt-in, fila de 100k eventos e rotacao em 1 MiB; gravacao so headless (janela + `--log` retorna E107); trilha causal fica para msg/evt (fase 3).
 - **#133 replay:** `run --record` grava JSONL incremental e converte para `inputs.toon`; `engine replay` reaplica antes de cada tick e exige seed/frames/hash iguais. A captura em janela compila via `FrameSource::finish`, mas o CI ainda nao abre janela; `engine record` de video (GIF/MP4) segue fora desta entrega.
-- **#139 filmstrip/ascii:** `filmstrip` exige lista crescente de frames e grava um unico PNG; `ascii` usa grade fixa 64x18. A lista `--frames` com v?rgula ? exclusiva do filmstrip (E110 em outros comandos).
-- **#144 profile/bench:** mede barrier/tick/raster/hash e o total headless; `profile` usa 120 frames e `bench` 300 por padr?o. A medi??o liga timestamps s? quando solicitada; n?o altera o hash.
+- **#139 filmstrip/ascii:** `filmstrip` exige lista crescente de frames e grava um unico PNG; `ascii` usa grade fixa 64x18. A lista `--frames` com vírgula é exclusiva do filmstrip (E110 em outros comandos).
+- **#144 profile/bench:** mede barrier/tick/raster/hash e o total headless; `profile` usa 120 frames e `bench` 300 por padrão. A medição liga timestamps só quando solicitada; não altera o hash.
 - **#149 diff:** compara PNGs RGB8 e reporta percentual/bbox; `--out` pinta a regiao alterada em vermelho e o resto em cinza. Dimensoes diferentes retornam E111.
 
 ## Fase 3 (2026-12-14)

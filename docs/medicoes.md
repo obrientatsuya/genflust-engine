@@ -1,7 +1,7 @@
 # Medições (fase 1)
 
 Registro de medições manuais com máquina, build, seed e amostragem declarados
-(ENGINE_VISION2 §3.6; R19: medir antes de otimizar). Números de máquina local
+(docs/visao.md §3.6; R19: medir antes de otimizar). Números de máquina local
 não são baseline de CI.
 
 ## Check inicial (#86)
@@ -217,16 +217,16 @@ voltam por buffer separado com versao/epoch.
   amostras para reportar spread. O perfil `low-end` fica registrado como
   baseline declarada para máquinas menores; CI compartilhado não roda
   `perf-budget`.
-## Fase 10 ? distribuicao, SIMD e qualidade de release (2026-12-19)
+## Fase 10 — distribuicao, SIMD e qualidade de release (2026-12-19)
 
 - **Maquina/build:** AMD Ryzen 5 5600GT, Windows 11; `cargo build -p app --release --locked` (LTO fat, codegen-units 1, panic abort, strip).
-- **SIMD LUT de paleta:** `cargo test -p gfx --test simd_dispatch --release -- --ignored --nocapture` ? variante `avx2`, 400 frames 320x180: escalar 10,37 ms vs dispatch 7,89 ms (**1,31x**), `hash_equal=true`, checksum igual (fallback baseline permanece testado).
+- **SIMD LUT de paleta:** `cargo test -p gfx --test simd_dispatch --release -- --ignored --nocapture` → variante `avx2`, 400 frames 320x180: escalar 10,37 ms vs dispatch 7,89 ms (**1,31x**), `hash_equal=true`, checksum igual (fallback baseline permanece testado).
 - **Pacote/release:** `cargo xtask release --no-build --verify --out out/release` gerou `genflust-0.1.0-windows` com `engine.exe` 5.242.880 bytes (5,00 MiB), `llms.txt`, `tools/luau-analyze.exe` + licenca, `provenance.toon`/checksums SHA-256; verificacao limpa `build -> clean run/test/record/replay` ok.
 - **Perf release:** `cargo xtask perf-budget --machine release-windows` **17.491,0 fps** (runs 17.739,3/17.491,0, spread 248,3; baseline 12.000, piso 11.400); `docs/perf-report.md`: binario 5,00 MiB, boot 21,83 ms, RSS idle 6,05 MB; `examples/hello bench --frames 300` 17.715,4 fps / 0,056 ms hash `e18cc9764c1547b1`; `bomberman bench --frames 300` 5.279,1 fps / 0,189 ms.
-- **Metas de entidades (release):** cena 1000 entidades (transform+sprite) `bench --frames 120` 0,067 ms/frame (tick 0,008 ms); cena 10k entidades com velocity `bench --frames 120` 0,260 ms/frame com system tick 0,182 ms ? ambas <2 ms.
+- **Metas de entidades (release):** cena 1000 entidades (transform+sprite) `bench --frames 120` 0,067 ms/frame (tick 0,008 ms); cena 10k entidades com velocity `bench --frames 120` 0,260 ms/frame com system tick 0,182 ms — ambas <2 ms.
 - **Pacote empacotado:** `phase10_package` 3/3 (hash fonte=pacote em hello/bomberman/tileset/template/VFX; atlas carregado so no primeiro sprite; mmap; E176/E025/E177; plugin opcional fora do pak quando desabilitado e carregando quando habilitado; instalacao limpa run/test/cycle/replay).
 
-## Fase 11 ? pesquisas futuras (2026-12-19)
+## Fase 11 — pesquisas futuras (2026-12-19)
 
 - **Maquina/build:** AMD Ryzen 5 5600GT / Windows 11; rustc 1.99.1; release para benchmarks ignorados.
 - **Software limit:** 2000x2000 (4M px) com 1000 sprites 160x160 = **17,41 ms/frame** (>16,6 ms); 320x180 = 0,20 ms; 1920x1080 = 15,40 ms (160x160) / 10,90 ms (128x128).
@@ -235,7 +235,7 @@ voltam por buffer separado com versao/epoch.
 - **Cenas:** montar cena de 1000 entidades = 0,510 ms; snapshot 105.522 bytes; transicao com Registry real compartilhado (asset shared.png 4096 px, mesmo Arc/storage, sem recarga/dup) = 6,215 ms, snapshot 129.860 bytes, deterministico=true.
 - **WASM real (studies/wasm-host, wasmi 2.0.6, crate dev-only):** Windows x86_64, 5 execucoes release: host_binary_bytes=1.519.104 (1,45 MiB), valid_wasm_bytes=126, compile 6,98-7,44 us, instantiate 32,15-33,66 us, run_call 110,5-111,3 ns (com memoria + import env.log, fuel 12/chamada); 3/3 testes de sandbox; grafo normal 8 crates; engine+host 6,76 MB > teto 5 MB; Linux apenas compile-check/CI (sem execucao local).
 
-## Fase 12 ? netcode modular, snapshot completo e math Q32 (2026-12-20)
+## Fase 12 — netcode modular, snapshot completo e math Q32 (2026-12-20)
 - **Maquina/build:** AMD Ryzen 5 5600GT / Windows 11; rustc 1.99.1; testes debug e benchmark release offline.
 - **Rollback Bomberman (release, seed 42):** snapshot 23.128 bytes (~1.355,2 KiB/s a 60 Hz se replicado inteiro), rollback 4 ticks 2,304 ms vs tick 0,1921 ms, janela 8 frames ~185 KB, `rollback_hash_equal=true` (antes divergia por estado self de controlador).
 - **Testes:** `net` 3 unit + 8 integracao (perda/dup/reordenacao/retry/wrap, rollback/predicao, STUN/hole-punch/relay, DHT announce/resolve/revoke, sessao sync/resync/failover/snapshot corrompido); `phase12_state` 4/4; `phase12_net` com feature net 3/3 (2 processos UDP + CLI); `phase12_math` Q16 1/1 e Q32 2/2; math q32 1/1; `arch-check` 402 arquivos/15 traits/50 API/0 gerados.
@@ -243,5 +243,5 @@ voltam por buffer separado com versao/epoch.
 - **Orcamento:** feature opcional `net`/`math-q32` fora do binario default; sem teto rigido de 5 MB para builds com plugins/v1.1+; default segue minimo e medido pelo `perf-budget`.
 - **Limites:** DHT/NAT/relay testados em loopback/local (STUN fake/bootstrap local); sem smoke WAN real, sem anticheat, CLI headless sem teclado/janela.
 - **Complemento P12-08/09/11/13:** DHT Ed25519 (rejeita registro/relay adulterado); host nativo com hooks/ciclo/L0 e active_native_l0; runtime/CLI DHT descoberta.
-- **Complemento ICE full/mesh + TURN (P12-09):** ICE com pap?is/credenciais ufrag+pwd/MESSAGE-INTEGRITY HMAC-SHA1/checklist timers+retries/peer-reflexive/USE-CANDIDATE/nomina??o e mesh multi-peer; NAT restrito simulado via proxy sockets; TURN UDP subset com long-term auth (401+REALM/NONCE+MD5+MI), Allocate/Refresh/CreatePermission/ChannelBind/ChannelData/Send+Data Indication e transporte UdpTransport sobre ChannelData; runtime/CLI fallback TURN e mesh 3 peers. Testes: `net` 8 unit + 14 `phase12_net` + 4 `phase12_turn` + 1 `phase12_rtcp`; `app --features net --test phase12_net` 10/10; `arch-check` 427 arquivos/16 traits/50 API.
-- **Complemento RTP/RTCP subset (P12-09):** codec RTP V=2 (marker/PT/seq/timestamp/SSRC/CSRC/padding, sem extens?es) + RTCP SR/RR/BYE/APP compound com padding e report blocks, mux RFC 5761 (`is_rtcp`/`demux`, PT RTP 64..95 rejeitado); roundtrip RTP+RTCP sobre ChannelData TURN; testes unit?rios RTCP/RTP e `phase12_rtcp`.
+- **Complemento ICE full/mesh + TURN (P12-09):** ICE com papéis/credenciais ufrag+pwd/MESSAGE-INTEGRITY HMAC-SHA1/checklist timers+retries/peer-reflexive/USE-CANDIDATE/nominação e mesh multi-peer; NAT restrito simulado via proxy sockets; TURN UDP subset com long-term auth (401+REALM/NONCE+MD5+MI), Allocate/Refresh/CreatePermission/ChannelBind/ChannelData/Send+Data Indication e transporte UdpTransport sobre ChannelData; runtime/CLI fallback TURN e mesh 3 peers. Testes: `net` 8 unit + 14 `phase12_net` + 4 `phase12_turn` + 1 `phase12_rtcp`; `app --features net --test phase12_net` 10/10; `arch-check` 427 arquivos/16 traits/50 API.
+- **Complemento RTP/RTCP subset (P12-09):** codec RTP V=2 (marker/PT/seq/timestamp/SSRC/CSRC/padding, sem extensões) + RTCP SR/RR/BYE/APP compound com padding e report blocks, mux RFC 5761 (`is_rtcp`/`demux`, PT RTP 64..95 rejeitado); roundtrip RTP+RTCP sobre ChannelData TURN; testes unitários RTCP/RTP e `phase12_rtcp`.

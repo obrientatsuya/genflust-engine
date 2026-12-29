@@ -1,5 +1,5 @@
 //! Impressão digital de arquivos do projeto para `status`/`resume`/`map`
-//! (ENGINE_VISION2 §4.14): detecta alterações desde o último comando.
+//! (docs/visao.md §4.14): detecta alterações desde o último comando.
 
 use std::collections::BTreeMap;
 use std::path::{Path, PathBuf};

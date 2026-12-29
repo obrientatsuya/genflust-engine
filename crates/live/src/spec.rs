@@ -1,4 +1,4 @@
-//! Linguagem visual única do Live View (ENGINE_VISION2 §7.2 / ENG-08-05):
+//! Linguagem visual única do Live View (docs/visao.md §7.2 / ENG-08-05):
 //! mesma cor, ícone e categoria para o mesmo evento em feed, painel, timeline
 //! e efeito. Cores semânticas fixas: ok=verde, error=vermelho, change=amarelo,
 //! new=azul.

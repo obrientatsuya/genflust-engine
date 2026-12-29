@@ -189,7 +189,7 @@ fn controller_snapshot_rejects_non_serializable_and_missing_state() {
     assert_eq!(
         r.snapshot().unwrap().world,
         before.world,
-        "restore inv?lido n?o muta o mundo"
+        "restore inválido não muta o mundo"
     );
     std::fs::remove_dir_all(&dir).ok();
     std::fs::remove_dir_all(&dir2).ok();

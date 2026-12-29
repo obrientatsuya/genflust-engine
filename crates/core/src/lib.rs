@@ -1,4 +1,4 @@
-//! Núcleo (ENGINE_VISION2 §3.2/§3.7): relógio fixo, RNG semeado, cena
+//! Núcleo (docs/visao.md §3.2/§3.7): relógio fixo, RNG semeado, cena
 //! implícita + cena TOML e barreiras do tick.
 //!
 //! O núcleo não importa backends nem ferramentas (R4): a orquestração do tick

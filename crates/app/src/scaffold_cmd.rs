@@ -1,4 +1,4 @@
-//! `engine scaffold system|entity|controller|scene <nome>` (ENGINE_VISION2
+//! `engine scaffold system|entity|controller|scene <nome>` (docs/visao.md
 //! §4.15): gera Luau para comportamento e TOML para dados, com tipos/TODOs.
 //! Nunca sobrescreve arquivo existente (R18).
 
@@ -25,7 +25,7 @@ pub fn run(
         "controller" => (
             format!("controllers/{name}.luau"),
             format!(
-                "--!strict\n-- TODO: {name} controller (ENGINE_VISION2 §3.7)\nlocal M = {{}}\n\nfunction M.load(self, e: number)\nend\n\nfunction M.update(self, e: number, dt: number)\nend\n\nfunction M.on_message(self, e: number, name: string, payload: any)\nend\n\nfunction M.on_event(self, e: number, origin: number, name: string, payload: any)\nend\n\nfunction M.unload(self, e: number)\nend\n\nreturn M\n"
+                "--!strict\n-- TODO: {name} controller (docs/visao.md §3.7)\nlocal M = {{}}\n\nfunction M.load(self, e: number)\nend\n\nfunction M.update(self, e: number, dt: number)\nend\n\nfunction M.on_message(self, e: number, name: string, payload: any)\nend\n\nfunction M.on_event(self, e: number, origin: number, name: string, payload: any)\nend\n\nfunction M.unload(self, e: number)\nend\n\nreturn M\n"
             ),
         ),
         "system" => (

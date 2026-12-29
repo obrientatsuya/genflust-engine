@@ -489,10 +489,10 @@ fn dht_rejects_invalid_signature_and_tampered_records() {
     assert_eq!(
         node.resolve(room, Duration::from_millis(1)).unwrap(),
         Some(addr),
-        "registro assinado v?lido ? armazenado"
+        "registro assinado válido é armazenado"
     );
 
-    // Assinatura alterada / campo alterado ap?s assinar: rejeitado em Store/Value.
+    // Assinatura alterada / campo alterado após assinar: rejeitado em Store/Value.
     let room2 = [0x44u8; 32];
     let mut tampered = sign_record([8u8; 32], room2, addr, 0, 5_000);
     tampered.addr = "127.0.0.1:48002".parse().unwrap();
@@ -512,7 +512,7 @@ fn dht_rejects_invalid_signature_and_tampered_records() {
     assert_eq!(
         node.resolve(room2, Duration::from_millis(1)).unwrap(),
         None,
-        "registro com assinatura inv?lida n?o foi armazenado"
+        "registro com assinatura inválida não foi armazenado"
     );
     let err = node
         .handle_datagram(
@@ -529,8 +529,8 @@ fn dht_rejects_invalid_signature_and_tampered_records() {
     let mut bad_sig = sign_record([9u8; 32], room2, addr, 0, 5_000);
     bad_sig.signature[0] ^= 1;
     assert!(!bad_sig.verify(&room2));
-    assert!(!good.verify(&room2), "assinatura ? vinculada ? sala");
-    // relay TURN opcional tamb?m entra na assinatura e no wire.
+    assert!(!good.verify(&room2), "assinatura é vinculada à sala");
+    // relay TURN opcional também entra na assinatura e no wire.
     let relay: SocketAddr = "203.0.113.50:5000".parse().unwrap();
     let signed = net::dht_codec::sign_record_full(
         [7u8; 32],
@@ -580,12 +580,12 @@ fn simulated_restricted_nat_requires_simultaneous_hole_punch() {
         nat_b.inbound(a_ext, &probe).is_none(),
         "NAT restrito descarta inbound sem hole aberto"
     );
-    // Hole punching simult?neo: ambos abrem o mapeamento para o exterior do outro.
+    // Hole punching simultâneo: ambos abrem o mapeamento para o exterior do outro.
     nat_a.outbound(b_ext);
     nat_b.outbound(a_ext);
     let delivered_b = nat_b
         .inbound(a_ext, &probe)
-        .expect("NAT B j? abriu hole para A");
+        .expect("NAT B já abriu hole para A");
     let pong = pong_for(&delivered_b).expect("PUNCH gera PONG com token");
     let delivered_a = nat_a
         .inbound(b_ext, &pong)
@@ -637,7 +637,7 @@ fn ice_connect_selects_prioritized_direct_pair_and_relay_fallback() {
         "check inicial + nomination USE-CANDIDATE"
     );
 
-    // Sem resposta direta: relay fallback expl?cito, nunca silencioso.
+    // Sem resposta direta: relay fallback explícito, nunca silencioso.
     let quiet = UdpSocket::bind("127.0.0.1:0").unwrap();
     quiet.set_nonblocking(true).unwrap();
     let dead: SocketAddr = "127.0.0.1:9".parse().unwrap();
@@ -703,7 +703,7 @@ fn udp_transport_relay_path_roundtrips_and_filters_malformed() {
     let pkt = got.expect("transporte relay precisa entregar mensagem");
     assert_eq!(pkt.payload, b"hello");
     assert_eq!(pkt.from, net::relay_peer_addr(1));
-    // Resposta de B para A tamb?m atravessa o relay com token de origem 2.
+    // Resposta de B para A também atravessa o relay com token de origem 2.
     b.send(net::relay_peer_addr(1), b"pong", false).unwrap();
     let mut reply = None;
     for _ in 0..200 {

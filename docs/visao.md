@@ -2,7 +2,7 @@
 
 > Rust core + Luau scripting. Pixel art/2D. Open source, full modular, CLI-first, extremely agent friendly (FIRST).
 
-> **Status:** fase 1 (núcleo executável) implementada e verificada no `main` — ver [docs/evidencias.md](docs/evidencias.md). Fases 2+ em planejamento; itens marcados *(proposta)* ainda não são contrato. Revisão integrada em 16/10/2026.
+> **Status:** fases 1–12 implementadas e verificadas no `main` — ver [estado.md](estado.md) e [evidencias.md](evidencias.md); o histórico por fase está em `fase3.md`–`fase12.md`. A interface atual (Live View interativa + editores) está especificada em [design-interfaces.md](design-interfaces.md); itens marcados *(proposta)* ainda não são contrato.
 
 ---
 
@@ -649,15 +649,16 @@ engine playtest [--frames N]
 engine diff <a.png> <b.png>
 engine docs <tópico> | examples <tema> | search "<intenção>"
 engine api
-engine live [--theme <t>] [--calm] [--window]
+engine live [--theme <t>] [--calm]
 engine plugin add|rm|list|info <nome>
 engine snapshot save|restore <nome> | rewind <frames>
-engine map | status | resume
+engine map | status | resume | board [--out out/kanban.md]
 engine scaffold system|entity|controller|scene <nome>
-engine mcp [install <agente>]
+engine mcp [install|uninstall <agente>]
 engine telemetry on|off|export
-engine edit sprite|vfx <nome>
-engine build [--target linux|windows]   # bytecode Luau + .pak
+engine edit sprite|vfx|scene <nome>
+engine build [--target linux|windows] [--profile dev|release]  # bytecode Luau + atlas + .pak em out/build/<nome>/
+cargo xtask agent-bench --out docs/agent-bench.md  # benchmark reproduzível de agente (TOON x JSON)
 engine profile [--frames N]    # ms por sistema, FFI, alocações
 engine bench [--frames N]      # headless determinístico
 
@@ -758,8 +759,6 @@ Easings prontos, partículas em Rust (batch), flash, trails, números flutuantes
 7. Custo ~0 quando desligado: é plugin.
 
 **Tudo plugável:** painéis, temas (`.toml`), efeitos e sons por evento. `engine live --theme neon`.
-
-**Implementação atual:** `engine live --window` (feature `editor`) abre o Live View interativo: o jogo em tempo real no centro, jogável pelo teclado, pause/step/restart, seleção por clique, atributos numéricos arrastáveis (salvos no mesmo TOML de cena e validados por `core::Scene`), componentes por drag-and-drop, timeline e feed/detalhe do agente. O feed lê `out/session.jsonl`, diffs automáticos de cena/Luau/testes e o trace explícito `out/live-events.jsonl` (seleção, clique de janela, replay). `engine live` sem `--window` continua headless e determinístico. O plano visual completo (minimalista monocrômico, sem neon) está em `docs/design-interfaces.md`.
 
 ---
 

@@ -1,5 +1,5 @@
 //! Formatter de texto humano (`--format text`): mesma árvore `Value` dos
-//! encoders TOON/JSON, sem ramificação no core (ENGINE_VISION2 §4.12).
+//! encoders TOON/JSON, sem ramificação no core (docs/visao.md §4.12).
 
 use api::{Formatter, Value};
 

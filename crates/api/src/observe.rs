@@ -1,4 +1,4 @@
-//! Contratos de observação do Live View (ENGINE_VISION2 §7.2 / ENG-08-04):
+//! Contratos de observação do Live View (docs/visao.md §7.2 / ENG-08-04):
 //! painéis e efeitos só leem eventos tipados e desenham na própria ferramenta;
 //! nenhum método recebe mundo, RNG, comandos ou qualquer mutação de simulação.
 use crate::Value;

@@ -1,4 +1,4 @@
-//! `engine art todo [nome] [tamanho] [frames] [descrição]` (ENGINE_VISION2
+//! `engine art todo [nome] [tamanho] [frames] [descrição]` (docs/visao.md
 //! §4.8): registra arte pendente em `ART_TODO.md`; o agente nunca gera pixels.
 //! Sem nome, lista pendências do arquivo + sprites ausentes referenciados.
 

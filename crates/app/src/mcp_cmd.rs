@@ -1,4 +1,4 @@
-//! `engine mcp [install|uninstall <agent>]` (ENGINE_VISION2 §4.10): stdio MCP
+//! `engine mcp [install|uninstall <agent>]` (docs/visao.md §4.10): stdio MCP
 //! server or deterministic, reversible config/skill installation for
 //! claude-code, cursor and codex. User servers/rules are never overwritten.
 use std::path::Path;

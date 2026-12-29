@@ -1,4 +1,4 @@
-# Efeito de referência do editor de VFX (ENGINE_VISION2 §6.2).
+# Efeito de referência do editor de VFX (docs/visao.md §6.2).
 # Formato: PNG+TOML continua sendo pixel; VFX é parâmetro em TOML e o mesmo
 # arquivo é usado por `juice.fx("explosion", x, y)`, pelo preview do editor e
 # pelo `engine check`. Cores são SEMPRE índices da paleta do projeto (0..31).

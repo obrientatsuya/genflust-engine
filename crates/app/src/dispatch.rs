@@ -1,4 +1,4 @@
-//! Dispatch dos comandos do CLI (ENGINE_VISION2 §5): funções diretas no core
+//! Dispatch dos comandos do CLI (docs/visao.md §5): funções diretas no core
 //! do `app`, sem subprocesso. Separado de `commands.rs` para manter módulos
 //! pequenos (R1).
 

@@ -1,4 +1,4 @@
-//! `engine live [--theme <t>] [--calm] [--sound]` (ENGINE_VISION2 §7.2 /
+//! `engine live [--theme <t>] [--calm] [--sound]` (docs/visao.md §7.2 /
 //! ENG-08): assina o barramento de observação, alimenta painéis/efeitos/
 //! timeline/métricas/som opcionais, grava pacote de sessão (`out/live-session.json`),
 //! trace do bot do playtest e, com `--out`, o preview PNG do dashboard.

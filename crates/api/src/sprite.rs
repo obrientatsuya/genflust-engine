@@ -1,7 +1,7 @@
 //! Sprite indexado: dado de fronteira entre assets, renderer e bindings.
 //!
 //! Os pixels são índices da paleta (0..31), nunca RGBA; a conversão acontece
-//! só na saída (ENGINE_VISION2 §3.6-D).
+//! só na saída (docs/visao.md §3.6-D).
 
 /// Sprite em pixels indexados (carregado de PNG ou gerado como placeholder).
 #[derive(Debug, Clone, PartialEq)]
@@ -21,7 +21,7 @@ impl Sprite {
         }
     }
 
-    /// Placeholder legível (ENGINE_VISION2 §4.8): caixa com borda e miolo
+    /// Placeholder legível (docs/visao.md §4.8): caixa com borda e miolo
     /// derivados deterministicamente do nome, visível até a arte chegar.
     pub fn placeholder(name: &str, width: u32, height: u32) -> Self {
         let mut pixels = vec![0u8; (width * height) as usize];

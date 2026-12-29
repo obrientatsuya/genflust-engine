@@ -1,4 +1,4 @@
-//! `engine map` (ENGINE_VISION2 §4.14): mapa do projeto, 1 linha por arquivo
+//! `engine map` (docs/visao.md §4.14): mapa do projeto, 1 linha por arquivo
 //! (`path,lines,exports`) no lugar de ler os arquivos. Somente leitura.
 
 use std::path::{Path, PathBuf};

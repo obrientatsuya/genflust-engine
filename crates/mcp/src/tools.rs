@@ -1,4 +1,4 @@
-//! MCP tool catalog (ENGINE_VISION2 4.10): <=8 workflow tools, 1-line
+//! MCP tool catalog (docs/visao.md 4.10): <=8 workflow tools, 1-line
 //! descriptions (<100 chars), budget per call, complete annotations
 //! (readOnly/destructive/idempotent/openWorld) and plugin tools grouped by
 //! category only while the plugin is active.
