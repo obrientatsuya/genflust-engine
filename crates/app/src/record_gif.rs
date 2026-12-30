@@ -233,6 +233,21 @@ mod tests {
     }
 
     #[test]
+    fn gif_roundtrip_survives_lzw_code_size_growth_and_dictionary_reset() {
+        // Frames grandes o bastante para o dicionario LZW passar de 512, 1024 e 2048
+        // codigos e encher (4096): forca o crescimento do code size e o CLEAR.
+        let palette = Palette::default();
+        let (w, h) = (96usize, 96usize);
+        let frame: Vec<u8> = (0..w * h)
+            .map(|i| ((i * 7 + i / 13 + i / 97) % 32) as u8)
+            .collect();
+        let gif = encode_gif(w, h, &[frame.clone()], &palette, 5).unwrap();
+        let (dw, dh, pixels) = decode_first_frame(&gif);
+        assert_eq!((dw, dh), (w, h));
+        assert_eq!(pixels, frame);
+    }
+
+    #[test]
     fn gif_roundtrip_preserves_indices_and_delay() {
         let palette = Palette::default();
         let frames = vec![vec![1u8, 2, 3, 4], vec![4u8, 3, 2, 1]];
