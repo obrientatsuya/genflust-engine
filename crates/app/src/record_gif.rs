@@ -245,7 +245,7 @@ mod tests {
         let frame: Vec<u8> = (0..w * h)
             .map(|i| ((i * 7 + i / 13 + i / 97) % 32) as u8)
             .collect();
-        let gif = encode_gif(w, h, &[frame.clone()], &palette, 5).unwrap();
+        let gif = encode_gif(w, h, std::slice::from_ref(&frame), &palette, 5).unwrap();
         let (dw, dh, pixels) = decode_first_frame(&gif);
         assert_eq!((dw, dh), (w, h));
         assert_eq!(pixels, frame);
