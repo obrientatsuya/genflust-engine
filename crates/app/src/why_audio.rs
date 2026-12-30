@@ -180,3 +180,23 @@ fn scan_sound_calls(root: &Path) -> Vec<String> {
     }
     names.into_iter().collect()
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn scan_sound_calls_handles_truncated_call_and_multibyte_after_prefix() {
+        let dir = std::env::temp_dir().join(format!("genflust-why-audio-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&dir);
+        std::fs::create_dir_all(dir.join("controllers")).unwrap();
+        // Chamada truncada no fim do arquivo (sem fechar o parêntese).
+        std::fs::write(dir.join("controllers/a.luau"), "snd.play(").unwrap();
+        // Caractere multibyte logo após o prefixo, seguido de chamada válida.
+        std::fs::write(dir.join("controllers/b.luau"), "snd.play(é) snd.play(\"coin\")").unwrap();
+        std::fs::write(dir.join("controllers/c.luau"), "snd.play(\"hit\")").unwrap();
+        let names = scan_sound_calls(&dir);
+        assert_eq!(names, vec!["coin".to_string(), "hit".to_string()]);
+        let _ = std::fs::remove_dir_all(&dir);
+    }
+}
