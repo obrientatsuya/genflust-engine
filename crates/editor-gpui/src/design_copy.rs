@@ -28,15 +28,8 @@ pub const BANNED_COPY: &[&str] = &[
     "1x",
 ];
 
-// State glyphs (contract section 6): the glyph is the state, colour is a hint.
-pub const STAMP_OK: &str = "[+]";
-pub const STAMP_ERROR: &str = "✗";
-pub const STAMP_WARN: &str = "[!]";
-pub const STAMP_INFO: &str = "[i]";
-pub const STAMP_CHANGE: &str = "[~]";
-pub const STAMP_NEW: &str = "[*]";
-pub const STAMP_LIVE: &str = "[>]";
-pub const STAMP_PAUSED: &str = "[||]";
+// Row selection prefix is a marker, not copy. State glyphs (contract section
+// 6) are declared inside copy_texts! so TEXTS enforces their copy limits.
 pub const SELECT_PREFIX: &str = ">";
 pub const RAIL_MARKER: &str = ">";
 
@@ -49,6 +42,16 @@ macro_rules! copy_texts {
 }
 
 copy_texts! {
+    // Contract section 6 state glyphs: inside the copy limits (ASCII 7-bit,
+    // <= 28 chars, no trailing period).
+    STAMP_OK => "[+]",
+    STAMP_ERROR => "[x]",
+    STAMP_WARN => "[!]",
+    STAMP_INFO => "[i]",
+    STAMP_CHANGE => "[~]",
+    STAMP_NEW => "[*]",
+    STAMP_LIVE => "[>]",
+    STAMP_PAUSED => "[||]",
     // Brand and surface names.
     GENFLUST => "GENFLUST",
     LIVE => "LIVE",

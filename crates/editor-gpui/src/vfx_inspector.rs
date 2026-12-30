@@ -128,7 +128,7 @@ pub(super) fn inspector(view: &VfxView, cx: &mut Context<VfxView>) -> impl IntoE
                 }))
                 .border_1()
                 .border_color(rgb(if selected {
-                    design::INFO
+                    crate::design_state::selection_border()
                 } else {
                     design::BORDER
                 }))

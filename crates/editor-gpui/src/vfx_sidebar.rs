@@ -247,7 +247,7 @@ pub(super) fn sidebar(view: &VfxView, cx: &mut Context<VfxView>) -> impl IntoEle
                         .text_xs()
                         .font_weight(FontWeight::SEMIBOLD)
                         .text_color(rgb(design::ERR))
-                        .child(format!("{}: {}", issue.code, issue.msg)),
+                        .child(crate::design_state::diagnostic_head(issue.code, &issue.msg)),
                 )
                 .child(div().text_xs().text_color(rgb(design::ERR)).child(format!(
                     "{}: {}",
