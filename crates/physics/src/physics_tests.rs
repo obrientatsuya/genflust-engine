@@ -250,3 +250,28 @@ fn bench_broadphase_many_entities() {
     );
     assert_eq!(indexed.workspace_capacity(), indexed.workspace_capacity());
 }
+
+#[test]
+fn raycast_normalizes_large_directions_without_saturating_squares() {
+    let mut w = World::new();
+    let target = body(&mut w, "wall", 50.0, 0.0, true);
+    let diag = body(&mut w, "diag", 5.0, 5.0, true);
+    w.barrier();
+    // (1000,0) e (1,0) são a mesma direção: alcance 10 não chega ao alvo em x=50.
+    assert!(
+        raycast(&w, fx(0.0), fx(5.0), fx(1000.0), Fixed::ZERO, fx(10.0)).is_none(),
+        "direção grande saturava dx*dx e esticava o alcance"
+    );
+    assert!(raycast(&w, fx(0.0), fx(5.0), fx(1.0), Fixed::ZERO, fx(10.0)).is_none());
+    // Alcance 80 alcança o alvo com qualquer magnitude e distância não depende dela.
+    let big = raycast(&w, fx(0.0), fx(5.0), fx(1000.0), Fixed::ZERO, fx(80.0)).unwrap();
+    let small = raycast(&w, fx(0.0), fx(5.0), fx(1.0), Fixed::ZERO, fx(80.0)).unwrap();
+    assert_eq!(big.entity, target);
+    assert_eq!(big.distance, small.distance);
+    assert_eq!(big.distance, fx(50.0));
+    // (3000,4000) tem a mesma direção que (3,4): mesma distância de hit.
+    let b = raycast(&w, fx(0.0), fx(0.0), fx(3000.0), fx(4000.0), fx(10.0)).unwrap();
+    let s = raycast(&w, fx(0.0), fx(0.0), fx(3.0), fx(4.0), fx(10.0)).unwrap();
+    assert_eq!(b.entity, diag);
+    assert_eq!(b.distance, s.distance);
+}
