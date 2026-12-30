@@ -279,3 +279,7 @@ pub fn parse(iter: impl Iterator<Item = String>) -> Result<cli::Cli, ExitCode> {
         command: parsed,
     })
 }
+
+#[cfg(test)]
+#[path = "args_tests.rs"]
+mod tests;
