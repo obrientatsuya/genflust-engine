@@ -220,7 +220,10 @@ mod tests {
         let err = parse("x==\"abc").unwrap_err();
         assert_eq!(err.code, "E120");
         // Aspas vazias continuam string vazia válida.
-        assert_eq!(parse("x==\"\"").unwrap().expected, Actual::Str(String::new()));
+        assert_eq!(
+            parse("x==\"\"").unwrap().expected,
+            Actual::Str(String::new())
+        );
     }
 
     #[test]
