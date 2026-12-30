@@ -156,9 +156,12 @@ impl Registry {
         &self.sprites
     }
 
-    /// Nomes conhecidos (para `check`: referência não-placeholder).
+    /// Nomes conhecidos (para `check`: referência não-placeholder), em ordem
+    /// estável (HashMap não garante ordem; R7).
     pub fn known(&self) -> impl Iterator<Item = &str> {
-        self.names.keys().map(|s| s.as_str())
+        let mut names: Vec<&str> = self.names.keys().map(String::as_str).collect();
+        names.sort_unstable();
+        names.into_iter()
     }
 
     /// Metadados do sidecar; assets sem TOML ganham defaults.
