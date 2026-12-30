@@ -72,7 +72,7 @@ fn parse(spec: &str) -> Result<Expect, EngineError> {
         frame,
         path: path.trim().to_string(),
         op,
-        expected: parse_value(value.trim()),
+        expected: parse_value(value.trim()).map_err(|_| malformed(spec))?,
     })
 }
 
@@ -92,21 +92,24 @@ fn split_operator(body: &str) -> Option<(&str, Op, &str)> {
     None
 }
 
-fn parse_value(text: &str) -> Actual {
+fn parse_value(text: &str) -> Result<Actual, ()> {
     let text = text.trim();
-    if (text.starts_with('"') && text.ends_with('"'))
-        || (text.starts_with('\'') && text.ends_with('\''))
-    {
-        return Actual::Str(text[1..text.len() - 1].to_string());
+    for quote in ['"', '\''] {
+        if let Some(rest) = text.strip_prefix(quote) {
+            return match rest.strip_suffix(quote) {
+                Some(inner) => Ok(Actual::Str(inner.to_string())),
+                None => Err(()),
+            };
+        }
     }
-    match text {
+    Ok(match text {
         "true" => Actual::Bool(true),
         "false" => Actual::Bool(false),
         _ => text
             .parse::<f64>()
             .map(Actual::Num)
             .unwrap_or_else(|_| Actual::Str(text.to_string())),
-    }
+    })
 }
 
 fn evaluate(path: &str, world: &World, tick: u64) -> Actual {
