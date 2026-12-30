@@ -189,3 +189,20 @@ impl Parser<'_> {
         }
     }
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn oversized_lengths_are_errors_not_panics() {
+        // Antes: `self.pos + len` estourava (panic em debug, wrap+slice em release).
+        assert!(StateValue::decode("S18446744073709551615:x").is_err());
+        assert!(StateValue::decode("K18446744073709551615:x").is_err());
+        assert!(StateValue::decode("S5:ab").is_err());
+        assert_eq!(
+            StateValue::decode("S2:ab").unwrap(),
+            StateValue::Str("ab".to_string())
+        );
+    }
+}
