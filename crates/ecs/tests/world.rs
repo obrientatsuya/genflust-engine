@@ -260,3 +260,21 @@ fn snapshot_roundtrips_through_toml() {
 fn fx(v: f32) -> math::Fixed {
     math::Fixed::from_f32(v).unwrap()
 }
+
+#[test]
+fn duplicate_name_is_rejected_without_corrupting_the_index() {
+    let mut w = World::new();
+    let a = w.spawn("a", None, None);
+    let b = w.spawn("b", None, None);
+    w.barrier();
+    w.set_name(a, "x").unwrap();
+    w.set_name(b, "y").unwrap();
+    assert_eq!(w.set_name(b, "x"), Err(ComponentError::DuplicateKey("x".into())));
+    // A rejeição não pode roubar o nome de `a` nem deixar `b` sem nome.
+    assert_eq!(w.resolve("x").map(|e| e.index()), Some(a.index()));
+    assert_eq!(w.resolve("y").map(|e| e.index()), Some(b.index()));
+    assert_eq!(w.name(b).unwrap(), Some("y"));
+    // Renomear para o próprio nome é idempotente.
+    w.set_name(a, "x").unwrap();
+    assert_eq!(w.resolve("x").map(|e| e.index()), Some(a.index()));
+}
