@@ -109,6 +109,11 @@ impl ScriptHost {
         self.pending_scene.lock().expect("poisoned").take()
     }
 
+    /// Recoloca um pedido de troca de cena (rollback de `eval`).
+    pub fn set_pending_scene(&self, name: String) {
+        *self.pending_scene.lock().expect("poisoned") = Some(name);
+    }
+
     /// Propriedades extraíveis para testes/snapshot (sem ponteiros da VM).
     pub fn props(&self, entity: EntityId) -> Option<Vec<(String, PropValue)>> {
         let world = self.world.lock().expect("poisoned");

@@ -5,6 +5,7 @@ use std::path::{Path, PathBuf};
 use std::rc::Rc;
 
 use api::{EngineError, Value};
+use script::ScriptHost;
 
 use super::Project;
 
@@ -52,15 +53,36 @@ impl Project {
             self.run_frames(0)?;
         }
         let backup = self.snapshot()?;
+        // `pending_scene` não entra no snapshot: guardar/limpar à mão para um
+        // `scene.load` do código que falha não trocar a cena no próximo tick.
+        let pending_before = self.host.take_pending_scene();
+        let restore_scene = |host: &ScriptHost, name: Option<String>| {
+            host.take_pending_scene();
+            if let Some(name) = name {
+                host.set_pending_scene(name);
+            }
+        };
         match self.host.eval(code) {
             Ok(value) => {
+                // Mantém o pedido feito pelo eval; sem pedido novo, devolve o anterior.
+                let pending_after = self.host.take_pending_scene();
+                if let Some(name) = pending_after.or(pending_before) {
+                    self.host.set_pending_scene(name);
+                }
                 self.world.lock().expect("poisoned").barrier();
                 self.sync_controllers()?;
                 Ok(value)
             }
             Err(err) => {
-                let _ = self.restore(&backup);
-                Err(err)
+                restore_scene(&self.host, pending_before);
+                match self.restore(&backup) {
+                    Ok(()) => Err(err),
+                    Err(rollback) => Err(EngineError::new(
+                        err.code,
+                        format!("{} (rollback também falhou: {})", err.msg, rollback.msg),
+                        err.fix,
+                    )),
+                }
             }
         }
     }
