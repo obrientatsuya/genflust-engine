@@ -22,14 +22,14 @@ jobs:
       - name: Build, provenance, checksums and clean-install verification
         run: cargo xtask release --verify --out out/release
       - name: Upload release package
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: genflust-${{ matrix.os }}
           path: out/release/**
       - name: Build static site
         run: cargo xtask site --out site
       - name: Upload site
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: site-${{ matrix.os }}
           path: site/**
