@@ -314,3 +314,106 @@ cargo tree -p app -e normal | grep -c gpui: 0
 - A leitura do `cmap` do TTF no teste cobre format 4 e 12 (os presentes no
   pack); nao valida glifos desenhados, so o mapa de codepoints.
 - Verificacao visual das 4 janelas GPUI continua local (comandos na secao 6).
+
+## Correcoes pos-REPROVADO (rodada 3, QA_REPORT 96618e5)
+
+Fecha R2-1 (ALTO, mutacao sobrevivente de wiring) e R2-2 (BAIXO, literais dos
+stamps e limites de texto). R2-3 segue como limitacao documentada do scanner
+lexical. Commits: `fa088fa` (RED: testes novos + call sites revertidos aos
+mutantes e `STAMP_ERROR` trocado por `✗`) e `2e1afc0` (GREEN: wiring restaurado
+e `STAMP_*` dentro de `TEXTS`). Logs:
+`evidence/logs/frontend-ui-scriptorium/{red,green,gates}-round3.txt`. Escopo
+intocado (`crates/live`, site, runtime, paleta de arte; zero dependencia nova).
+
+### R2-1 - wiring das telas aos helpers de estado fixado por teste
+
+Testes novos em `tests/ui_state.rs`:
+
+- `state_helpers_are_wired_into_the_screens`: le `crates/editor-gpui/src` e
+  exige `design_state::field_origin_color(` em
+  `scene_inspector_components.rs`, `design_state::selection_border(` em
+  `vfx_inspector.rs`, `design_state::diagnostic_head(` em `vfx_sidebar.rs` e
+  `design_state::pending_row_text(` em `scene_pending.rs` (acumula todos os
+  ausentes antes de falhar).
+- `no_screen_module_paints_with_design_info`: varre os modulos de tela (mesmo
+  escopo do `ui_copy`) e falha se qualquer linha de codigo usar `design::INFO`
+  diretamente como tinta.
+
+RED (`fa088fa`, com os call sites revertidos aos mutantes a1/b2/b1/c1 e
+`STAMP_ERROR` = `✗`): `cargo test -p editor-gpui` falhou em 2 alvos
+(`ui_state` 5 failed, `ui_copy` 1 failed). Saida real:
+
+```
+test contract_stamp_glyphs_are_in_texts_and_within_limits ... FAILED
+contract stamp "[+]" missing from design_copy::TEXTS
+test state_helpers_are_wired_into_the_screens ... FAILED
+    "scene_inspector_components.rs must call design_state::field_origin_color(...)",
+    "vfx_inspector.rs must call design_state::selection_border(...)",
+    "vfx_sidebar.rs must call design_state::diagnostic_head(...)",
+    "scene_pending.rs must call design_state::pending_row_text(...)",
+test no_screen_module_paints_with_design_info ... FAILED
+    "scene_inspector_components.rs:120: FieldOrigin::Preset => design::INFO,",
+    "vfx_inspector.rs:131: design::INFO",
+test every_contract_state_tone_emits_a_unique_glyph ... FAILED
+  left: "✗"  right: "[x]"
+test stamps_are_the_exact_contract_literals ... FAILED
+```
+
+GREEN (`2e1afc0`): call sites restaurados para os helpers e o mesmo teste passa
+(`ui_state` 9/9, `ui_copy` 7/7). Prova de mutacao no HEAD GREEN, cada mutante
+reaplicado e revertido com `git checkout --` (`gates-round3.txt`):
+
+| Mutante | Resultado no HEAD GREEN |
+|---|---|
+| `MUT-a1` `scene_inspector_components.rs` volta a `match` com `FieldOrigin::Preset => design::INFO` | MORTO: `state_helpers_are_wired_into_the_screens` e `no_screen_module_paints_with_design_info` FAILED (`scene_inspector_components.rs:120: FieldOrigin::Preset => design::INFO,`), `ui_state` 7 passed / 2 failed |
+| `MUT-b2` `vfx_sidebar.rs` troca `diagnostic_head` por `format!("{}: {}", ...)` | MORTO: `state_helpers_are_wired_into_the_screens` FAILED (`vfx_sidebar.rs must call design_state::diagnostic_head(...)`), `ui_state` 8 passed / 1 failed |
+| `MUT-b1` `vfx_inspector.rs` troca `selection_border()` por `design::INFO` | MORTO: wiring + `design::INFO` FAILED (`vfx_inspector.rs:131: design::INFO`), `ui_state` 7 passed / 2 failed |
+| `MUT-c1` `scene_pending.rs` troca `pending_row_text` por `format!("{old} -> {new}")` | MORTO: wiring FAILED (`scene_pending.rs must call design_state::pending_row_text(...)`), `ui_state` 8 passed / 1 failed |
+| `MUT-extra` `STAMP_ERROR` de `"[x]"` para `"✗"` (U+2717) | MORTO: `ui_copy` 5 passed / 2 failed (`contract_stamp_glyphs_are_in_texts_and_within_limits`, `ui_texts_are_centralised_and_obey_the_copy_limits`) e `ui_state` 6 passed / 3 failed (`left: "✗" right: "[x]"`) |
+
+Working tree restaurado e limpo depois dos mutantes (so
+`?? evidence/logs/backend-live-bw/`, de outro dono).
+
+### R2-2 - literais exatos dos stamps e limites de texto
+
+- `tests/ui_state.rs`: `stamps_are_the_exact_contract_literals` afirma
+  `STAMP_OK == "[+]"`, `STAMP_ERROR == "[x]"`, `STAMP_WARN == "[!]"`,
+  `STAMP_INFO == "[i]"`, `STAMP_CHANGE == "[~]"`, `STAMP_NEW == "[*]"`,
+  `STAMP_LIVE == "[>]"`, `STAMP_PAUSED == "[||]"`.
+  `every_contract_state_tone_emits_a_unique_glyph` compara `tone_glyph` com
+  literais (`"[+]"`, `"[x]"`, `"[!]"`, `"[i]"`, `"[~]"`) e nao mais com as
+  constantes; `diagnostic_card_head_carries_error_glyph` exige prefixo `"[x]"`
+  literal e `pending_row_carries_change_glyph` exige `"[~]"` literal.
+- `design_copy.rs`: os 8 `STAMP_*` saíram das constantes soltas e entraram na
+  macro `copy_texts!`, logo entram em `TEXTS` e passam pelas regras de
+  `ui_texts_are_centralised_and_obey_the_copy_limits` (ASCII 7-bit, <= 28
+  chars, sem `.` final, sem click/press/you/your, sem duplicatas).
+- `tests/ui_copy.rs`: `contract_stamp_glyphs_are_in_texts_and_within_limits`
+  exige os 8 literais do contrato em `TEXTS` e dentro dos limites.
+
+### Gates da rodada 3 (saida real em `gates-round3.txt`)
+
+```
+cargo test -p editor-gpui: 3 + 6 + 7 + 7 + 9 + 9 passed (0 failed; 41 total)
+cargo check -p editor-gpui --features gpui: Finished
+cargo test -p editor-gpui --features gpui: 5 + 6 + 7 + 7 + 9 + 9 passed
+cargo fmt --check: exit 0
+cargo clippy --all-targets -- -D warnings: Finished
+cargo clippy -p editor-gpui --features gpui --all-targets -- -D warnings: Finished
+cargo xtask arch-check: ok (435 arquivos Rust, 16 traits, 50 funcoes API)
+cargo xtask token-budget: ok (llms.txt ~2264/3000; cycle 3/10 e 30/200; state 413/500; map 39/300; resume 82/400; error 42/150)
+cargo test (workspace): 154 binarios ok, 497 passed, 0 failed, 11 ignored, EXIT=0
+cargo tree -p app -e normal | grep -c gpui: 0
+```
+
+### Limitacoes da rodada 3
+
+- O teste de wiring e lexical (padrao do repo, igual a
+  `ui_icons::font_is_registered_before_every_window_opens` e
+  `ui_ascii::ascii_art_is_used_in_the_screens`): exige a chamada qualificada
+  `design_state::<helper>(` no arquivo da tela e proibe `design::INFO` em
+  modulos de tela; nao executa a janela GPUI.
+- R2-3 permanece: o scanner de cor e lexical (hex 6/8 e `rgb`/`rgba`
+  numericos; nao cobre hex de 3/4 digitos, `hsl(...)` ou nome de cor CSS; hoje
+  0 ocorrencias em `src/`).
+- Verificacao visual das 4 janelas GPUI continua local (comandos na secao 6).

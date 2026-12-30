@@ -1,0 +1,150 @@
+   Compiling editor-gpui v0.1.0 (C:\Users\Administrator\Documents\genflust-engine\crates\editor-gpui)
+    Finished `test` profile [optimized + debuginfo] target(s) in 0.90s
+     Running unittests src\lib.rs (target\debug\deps\editor_gpui-5696cb357c88bebc.exe)
+
+running 3 tests
+test tests::open_state_reports_missing_project_before_ui ... ok
+test tests::open_vfx_state_validates_before_ui ... ok
+test tests::open_scene_state_validates_before_ui ... ok
+
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests\ui_ascii.rs (target\debug\deps\ui_ascii-61c8262bcfd65cb2.exe)
+
+running 6 tests
+test brand_cartouche_fits_one_line_of_64_columns ... ok
+test empty_states_fit_48_by_8 ... ok
+test rules_fit_one_line_of_80_columns ... ok
+test stage_corner_and_key_brackets_are_small_ascii_tokens ... ok
+test wordmark_fits_64_by_10 ... ok
+test ascii_art_is_used_in_the_screens ... ok
+
+test result: ok. 6 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests\ui_copy.rs (target\debug\deps\ui_copy-f1f93fe5a0765ad5.exe)
+
+running 7 tests
+test banned_copy_list_matches_the_contract_exactly ... ok
+test banned_phrases_are_detected_by_the_scanner ... ok
+test prose_scanner_flags_screen_copy_and_allows_format_skeletons ... ok
+test contract_stamp_glyphs_are_in_texts_and_within_limits ... FAILED
+test ui_texts_are_centralised_and_obey_the_copy_limits ... ok
+test screen_literals_with_prose_must_live_in_design_copy ... ok
+test no_banned_phrase_survives_in_any_source_file ... ok
+
+failures:
+
+---- contract_stamp_glyphs_are_in_texts_and_within_limits stdout ----
+
+thread 'contract_stamp_glyphs_are_in_texts_and_within_limits' (15924) panicked at crates\editor-gpui\tests\ui_copy.rs:95:9:
+contract stamp "[+]" missing from design_copy::TEXTS
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+
+failures:
+    contract_stamp_glyphs_are_in_texts_and_within_limits
+
+test result: FAILED. 6 passed; 1 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.02s
+
+error: test failed, to rerun pass `-p editor-gpui --test ui_copy`
+     Running tests\ui_icons.rs (target\debug\deps\ui_icons-54574ece5986dda5.exe)
+
+running 7 tests
+test curated_icon_set_is_between_12_and_40_and_every_icon_is_in_the_map ... ok
+test embedded_ttf_has_contract_size_and_true_type_header ... ok
+test font_family_and_sha_are_the_contract_values ... ok
+test every_mapped_glyph_exists_in_the_ttf_cmap ... ok
+test known_contract_codepoints_are_mapped ... ok
+test glyph_map_has_the_496_css_entries_in_the_private_use_range ... ok
+test font_is_registered_before_every_window_opens ... ok
+
+test result: ok. 7 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests\ui_state.rs (target\debug\deps\ui_state-d0457c26235aa1da.exe)
+
+running 9 tests
+test every_tone_pair_meets_aa_contrast ... ok
+test field_origin_labels_read_on_surface ... ok
+test diagnostic_card_head_carries_error_glyph ... FAILED
+test every_contract_state_tone_emits_a_unique_glyph ... FAILED
+test pending_row_carries_change_glyph ... ok
+test selected_keyframe_border_reads_on_elevated_and_surface ... ok
+test stamps_are_the_exact_contract_literals ... FAILED
+test state_helpers_are_wired_into_the_screens ... FAILED
+test no_screen_module_paints_with_design_info ... FAILED
+
+failures:
+
+---- diagnostic_card_head_carries_error_glyph stdout ----
+
+thread 'diagnostic_card_head_carries_error_glyph' (19092) panicked at crates\editor-gpui\tests\ui_state.rs:97:5:
+diagnostic head "✗ E160: bad value" must start with "[x]"
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+---- every_contract_state_tone_emits_a_unique_glyph stdout ----
+
+thread 'every_contract_state_tone_emits_a_unique_glyph' (12712) panicked at crates\editor-gpui\tests\ui_state.rs:51:9:
+assertion `left == right` failed: glyph for Err
+  left: "✗"
+ right: "[x]"
+
+---- stamps_are_the_exact_contract_literals stdout ----
+
+thread 'stamps_are_the_exact_contract_literals' (19872) panicked at crates\editor-gpui\tests\ui_state.rs:31:5:
+assertion `left == right` failed
+  left: "✗"
+ right: "[x]"
+
+---- state_helpers_are_wired_into_the_screens stdout ----
+
+thread 'state_helpers_are_wired_into_the_screens' (20516) panicked at crates\editor-gpui\tests\ui_state.rs:133:5:
+screens not wired to state helpers: [
+    "scene_inspector_components.rs must call design_state::field_origin_color(...)",
+    "vfx_inspector.rs must call design_state::selection_border(...)",
+    "vfx_sidebar.rs must call design_state::diagnostic_head(...)",
+    "scene_pending.rs must call design_state::pending_row_text(...)",
+]
+
+---- no_screen_module_paints_with_design_info stdout ----
+
+thread 'no_screen_module_paints_with_design_info' (17912) panicked at crates\editor-gpui\tests\ui_state.rs:158:5:
+screen modules must use named state helpers, not design::INFO: [
+    "scene_inspector_components.rs:120: FieldOrigin::Preset => design::INFO,",
+    "vfx_inspector.rs:131: design::INFO",
+]
+
+
+failures:
+    diagnostic_card_head_carries_error_glyph
+    every_contract_state_tone_emits_a_unique_glyph
+    no_screen_module_paints_with_design_info
+    stamps_are_the_exact_contract_literals
+    state_helpers_are_wired_into_the_screens
+
+test result: FAILED. 4 passed; 5 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+error: test failed, to rerun pass `-p editor-gpui --test ui_state`
+     Running tests\ui_tokens.rs (target\debug\deps\ui_tokens-8f2c4c046c49607f.exe)
+
+running 9 tests
+test contrast_ratio_matches_known_reference_values ... ok
+test every_token_matches_the_contract_hex_and_is_achromatic ... ok
+test design_tokens_file_has_only_achromatic_contract_hexes ... ok
+test ink_text_on_ink_reaches_five_point_five ... ok
+test layout_constants_are_unchanged ... ok
+test required_pairs_meet_wcag_contrast ... ok
+test scanner_catches_eight_digit_hex_and_numeric_rgb ... ok
+test state_pairs_are_all_encoded_in_the_contrast_table ... ok
+test no_hex_colour_literals_outside_design_tokens ... ok
+
+test result: ok. 9 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.01s
+
+   Doc-tests editor_gpui
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+error: 2 targets failed:
+    `-p editor-gpui --test ui_copy`
+    `-p editor-gpui --test ui_state`
