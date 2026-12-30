@@ -4,6 +4,7 @@
 //! `design.rs`.
 
 pub mod design_ascii;
+pub mod design_brand;
 pub mod design_copy;
 pub mod design_icons;
 pub mod design_state;
@@ -209,10 +210,15 @@ pub fn run_vfx_shell(root: &Path, name: &str) -> Result<(), EngineError> {
 pub fn run_state(state: ShellState) -> Result<(), EngineError> {
     use gpui::AppContext as _;
     let mut state = Some(state);
-    open_editor_window(design::WINDOW_W, design::WINDOW_H, move |window, cx| {
-        let state = state.take().expect("single sprite shell");
-        cx.new(|cx| EditorView::new(state, window, cx))
-    })
+    open_editor_window(
+        "Genflust: Sprite editor",
+        design::WINDOW_W,
+        design::WINDOW_H,
+        move |window, cx| {
+            let state = state.take().expect("single sprite shell");
+            cx.new(|cx| EditorView::new(state, window, cx))
+        },
+    )
 }
 
 /// Roda o shell de VFX com estado já validado.
@@ -221,10 +227,15 @@ pub fn run_vfx_state(session: VfxSession, root: &Path) -> Result<(), EngineError
     use gpui::AppContext as _;
     let root = root.to_path_buf();
     let mut session = Some(session);
-    open_editor_window(design::WINDOW_W, design::WINDOW_H, move |window, cx| {
-        let session = session.take().expect("single vfx shell");
-        cx.new(|cx| VfxView::new(session, &root, window, cx))
-    })
+    open_editor_window(
+        "Genflust: VFX editor",
+        design::WINDOW_W,
+        design::WINDOW_H,
+        move |window, cx| {
+            let session = session.take().expect("single vfx shell");
+            cx.new(|cx| VfxView::new(session, &root, window, cx))
+        },
+    )
 }
 
 /// Valida e abre a cena textual `<name>.toml` (ou caminho relativo) no editor.
@@ -260,10 +271,15 @@ pub fn run_scene_state(doc: editor_core::SceneDoc, root: &Path) -> Result<(), En
     use gpui::AppContext as _;
     let root = root.to_path_buf();
     let mut doc = Some(doc);
-    open_editor_window(design::WINDOW_W, design::WINDOW_H, move |window, cx| {
-        let doc = doc.take().expect("single scene shell");
-        cx.new(|cx| SceneView::new(doc, &root, window, cx))
-    })
+    open_editor_window(
+        "Genflust: Scene editor",
+        design::WINDOW_W,
+        design::WINDOW_H,
+        move |window, cx| {
+            let doc = doc.take().expect("single scene shell");
+            cx.new(|cx| SceneView::new(doc, &root, window, cx))
+        },
+    )
 }
 #[cfg(test)]
 mod tests;

@@ -29,6 +29,7 @@ pub(crate) fn fitted_bounds(
 
 #[cfg(feature = "gpui")]
 pub(crate) fn open_editor_window<V: gpui::Render + 'static>(
+    title: &str,
     width: f32,
     height: f32,
     build: impl FnOnce(&mut gpui::Window, &mut gpui::App) -> gpui::Entity<V> + 'static,
@@ -36,7 +37,8 @@ pub(crate) fn open_editor_window<V: gpui::Render + 'static>(
     use std::cell::RefCell;
     use std::rc::Rc;
 
-    use gpui::{App, Application, WindowBounds, WindowOptions};
+    use gpui::{App, Application, TitlebarOptions, WindowBounds, WindowOptions};
+    let title: gpui::SharedString = title.to_string().into();
 
     let outcome: Rc<RefCell<Option<String>>> = Rc::new(RefCell::new(None));
     let outcome_window = outcome.clone();
@@ -55,9 +57,17 @@ pub(crate) fn open_editor_window<V: gpui::Render + 'static>(
         let result = cx.open_window(
             WindowOptions {
                 window_bounds: Some(WindowBounds::Windowed(bounds)),
+                titlebar: Some(TitlebarOptions {
+                    title: Some(title.clone()),
+                    ..Default::default()
+                }),
                 ..Default::default()
             },
-            build,
+            move |window, cx| {
+                // Brand icon (owner ICO): WM_SETICON on Windows; no-op elsewhere.
+                let _ = crate::design_brand::apply_window_icon(window);
+                build(window, cx)
+            },
         );
         if let Err(err) = result {
             *outcome_window.borrow_mut() = Some(err.to_string());

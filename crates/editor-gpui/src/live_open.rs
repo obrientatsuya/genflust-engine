@@ -3,7 +3,7 @@ use std::path::Path;
 use std::rc::Rc;
 
 use api::EngineError;
-use gpui::{App, Application, WindowBounds, WindowOptions, prelude::*};
+use gpui::{App, Application, TitlebarOptions, WindowBounds, WindowOptions, prelude::*};
 
 use super::live_backend::LiveBackend;
 use super::live_view::LiveView;
@@ -35,9 +35,14 @@ pub(crate) fn run_window(
         let result = cx.open_window(
             WindowOptions {
                 window_bounds: Some(WindowBounds::Windowed(bounds)),
+                titlebar: Some(TitlebarOptions {
+                    title: Some("Genflust: Live View".into()),
+                    ..Default::default()
+                }),
                 ..Default::default()
             },
             move |window, cx| {
+                let _ = crate::design_brand::apply_window_icon(window);
                 let backend = backend.take().expect("single live view");
                 cx.new(|cx| LiveView::new(backend, &root, &project_name, calm, window, cx))
             },

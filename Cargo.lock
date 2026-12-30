@@ -112,6 +112,7 @@ dependencies = [
  "ecs",
  "editor-core",
  "editor-gpui",
+ "embed-resource",
  "events",
  "fmt-json",
  "fmt-toon",
@@ -1693,6 +1694,7 @@ dependencies = [
  "gpui",
  "juice",
  "live",
+ "raw-window-handle",
 ]
 
 [[package]]
