@@ -199,3 +199,118 @@ arquivos tocados (grep vazio).
   MetalGate, Key, ScrollUnfurled); ajuste fino de gosto e do dono na
   verificacao visual.
 - `docs/estado.md` nao foi alterado (fica com o Reviewer).
+
+## Correcoes pos-REPROVADO (rodada 2, QA_REPORT 0419fd4)
+
+Ordem no git: `ae569e8` (RED: testes de regressao + seam `design_state.rs` com o
+comportamento atual) e depois `66a57bb` (GREEN: fixes + docs). Logs:
+`evidence/logs/frontend-ui-scriptorium/{red,green,gates}-round2.txt`. Fora do
+escopo permaneceu intocado (`crates/live`, site, runtime, paleta de arte; zero
+dependencia nova).
+
+### Achado 1 (ALTO) - FieldOrigin::Preset invisivel sobre SURFACE
+
+- RED (`ae569e8`): `ui_state::field_origin_labels_read_on_surface` falhou com
+  `origin Preset ink 0xFFFFFF on SURFACE = 1.12:1 < 4.5`.
+- GREEN: `design_state::field_origin_color` agora mapeia `Explicit -> TEXT`,
+  `Preset -> TEXT_MUTED`, `SchemaDefault -> TEXT_FAINT` (todos >= 4.5:1 em
+  `SURFACE`); `scene_inspector_components.rs` usa o helper. Teste verde.
+
+### Achado 2 (MEDIO) - borda de keyframe selecionado (INFO sobre ELEVATED)
+
+- RED: `ui_state::selected_keyframe_border_reads_on_elevated_and_surface`
+  falhou com `selection border 0xFFFFFF on ELEVATED = 1.25:1 < 3.0`.
+- GREEN: `design_state::selection_border()` devolve `TEXT` (#000000, >= 3:1 em
+  `ELEVATED` e `SURFACE`); `vfx_inspector.rs` pinta a borda de selecao com ele.
+  Teste verde nos dois fundos.
+
+### Achado 3 (MEDIO) - AC-6 em diagnostics e pending; teste de Tone/stamp
+
+- RED: `ui_state::diagnostic_card_head_carries_error_glyph` falhou
+  (`diagnostic head "E160: bad value" must start with "[x]"`) e
+  `ui_state::pending_row_carries_change_glyph` falhou
+  (`pending row "1 -> 2" must start with "[~]"`).
+- GREEN: `design_state::diagnostic_head` prefixa `STAMP_ERROR` (`[x]`) e
+  `pending_row_text` prefixa `STAMP_CHANGE` (`[~]`); `vfx_sidebar.rs` (cards de
+  diagnostico, com `issue.fix` via `copy::FIX`) e `scene_pending.rs` usam os
+  helpers. `Tone`, `tone_colors`, `tone_glyph`, `stamp` passaram para o modulo
+  puro `design_state.rs`; `tests/ui_state.rs` prova pares AA por tone, glifos
+  unicos do contrato e que todo `stamp` comeca com o glifo do tone. 6/6 verdes.
+
+### Achado 4 (MEDIO) - auditoria de copy do AC-5 + DESIGN.md
+
+- RED: `ui_copy::screen_literals_with_prose_must_live_in_design_copy` falhou
+  listando 180+ literais de prosa em telas (ex.: `"{} in palette"`,
+  `"Play preview"`, `"sample min ... (clip at extremes)"`,
+  `"E153: invalid color | type 6 hex digits..."`,
+  `"E170: dropped file must be ..."`, `"Save sprite + TOML"`,
+  `"target validated before preview"`).
+- GREEN: `design_copy.rs` reescrito com a macro `copy_texts!` (fonte unica dos
+  textos + `TEXTS`, sem duplicacao) e todas as telas migradas para constantes
+  (`copy::*`); textos longos ou explicativos encurtados (ex.:
+  `"E153: invalid color #rrggbb"`, `"E170: use .psd or .png"`,
+  `"E170: no import file"`, `"PSD 8-bit | PNG"`, `"validated"`,
+  `"min / max / range"` sem "(clip at extremes)"). Novo teste barra prosa em
+  modulos de tela (apos remover placeholders `{...}`, literal com espaco e
+  palavra de 2+ letras precisa vir de `design_copy`); IDs, chaves, format
+  skeletons e rotulos de um token passam. `DESIGN.md` foi corrigido para dizer
+  exatamente isso e documentar que `lib.rs`, `window.rs`, `live_open.rs` e
+  internals do design system carregam erros de bootstrap fora do scanner de
+  tela. `BANNED_COPY` continua igual ao contrato.
+
+### Achado 5 (BAIXO) - docs/design-interfaces.md contraditorio
+
+- Titulo e intro atualizados para SCRIPTORIUM (2026-12-29), com nota de
+  supersessao apontando para a secao 9 e delimitando o que das secoes 1-8 segue
+  valido (contratos funcionais 3-6) e o que e historico (mundo/paleta). Secoes
+  2 e 8 marcadas como superseded by section 9; a frase da secao 1 sobre o shell
+  do editor de cena foi alinhada ao shell preto/vellum atual.
+
+### Achado 6 (processo)
+
+- Commits novos separados: `ae569e8` (RED) e `66a57bb` (GREEN). Este arquivo de
+  evidencia entra em commit proprio.
+
+### Achado 7 (recomendado)
+
+- (a) Scanner de cor: RED `ui_tokens::scanner_catches_eight_digit_hex_and_numeric_rgb`
+  falhou (`8-digit hex literal not detected: []`). GREEN: `colour_literals`
+  detecta hex de 6 e 8 digitos e `rgb(...)`/`rgba(...)` numericos; o teste
+  `no_hex_colour_literals_outside_design_tokens` passou a usar esse scanner
+  (0 ocorrencias em `src/`).
+- (b) Icones: removido `unsafe from_utf8_unchecked` de `design_icons.rs`
+  (substituido por `tsv_slice` const seguro com `split_at` + `str::from_utf8`);
+  fallback `'\0'` de `Icon::glyph` virou `'?'` visivel e inalcancavel (teste
+  `every_mapped_glyph_exists_in_the_ttf_cmap` le o `cmap` format 4/12 do TTF:
+  495 codepoints PUA U+E900..U+EAEE, todos os 494 glifos distintos do TSV e os
+  22 `Icon` presentes; os 496 nomes do TSV compartilham 494 codepoints, com
+  sword/broadsword em U+E946 e outro par em U+E948).
+- (c) Comentarios de modulo "ink-blue"/"cel-paper" corrigidos em
+  `edit_frames.rs`, `live_field.rs`, `live_scene.rs`, `vfx_sidebar.rs`,
+  `view.rs`, `workspace_view.rs` (grep vazio em `src/`).
+
+### Gates da rodada 2 (saida real em `gates-round2.txt`)
+
+```
+cargo test -p editor-gpui: 3 + 6 + 6 + 7 + 6 + 9 passed (0 failed)
+cargo check -p editor-gpui --features gpui: Finished
+cargo test -p editor-gpui --features gpui: 5 + 6 + 6 + 7 + 6 + 9 passed
+cargo fmt --check: exit 0
+cargo clippy --all-targets -- -D warnings: Finished
+cargo clippy -p editor-gpui --features gpui --all-targets -- -D warnings: Finished
+cargo xtask arch-check: ok (435 arquivos Rust, 16 traits, 50 funcoes API)
+cargo xtask token-budget: ok (llms.txt ~2264/3000, cycle ok 3/10, cycle fail 30/200, state 413/500, map 39/300, resume 82/400, error 42/150)
+cargo tree -p app -e normal | grep -c gpui: 0
+```
+
+### Limitacoes da rodada 2
+
+- O scanner de copy cobre modulos de tela; `lib.rs`, `window.rs`, `live_open.rs`,
+  `live_backend.rs`, `frame_clock.rs` e `design_*.rs` ficam fora (erros de
+  bootstrap E150, nomes de fonte e helpers). Escopo documentado em
+  `tests/ui_copy.rs` e `DESIGN.md`.
+- O scanner de cor e lexical (hex 6/8 digitos e `rgb`/`rgba` numericos); nomes
+  de cor CSS ou strings `#rrggbb` sao copy/dado do palete do artista.
+- A leitura do `cmap` do TTF no teste cobre format 4 e 12 (os presentes no
+  pack); nao valida glifos desenhados, so o mapa de codepoints.
+- Verificacao visual das 4 janelas GPUI continua local (comandos na secao 6).
