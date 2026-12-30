@@ -90,11 +90,12 @@ fn score(hay: &str, terms: &[String]) -> usize {
     for term in terms {
         if hay.contains(term) {
             score += 1;
-        } else if term.len() >= 5 {
-            let stem = &term[..5];
-            if hay.contains(stem) {
-                score += 1;
-            }
+        } else if let Some(stem) = term.get(..5)
+            && hay.contains(stem)
+        {
+            // Prefixo de 5 bytes só quando é fronteira de char (termo pode
+            // ter multibyte vindo da query).
+            score += 1;
         }
     }
     score

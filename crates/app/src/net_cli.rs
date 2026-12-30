@@ -15,6 +15,26 @@ pub fn run(_root: &Path, _fmt: &dyn Formatter, _cli: &Cli) -> Result<i32, Engine
     ))
 }
 
+/// `--room`: exige 64 bytes hex ASCII (o slice por byte só é seguro em ASCII).
+#[cfg(feature = "net")]
+fn room_id(text: &str) -> Result<[u8; 32], EngineError> {
+    let bad = |msg: String, fix: &str| EngineError::new("E190", msg, fix);
+    if text.len() != 64 || !text.is_ascii() {
+        return Err(bad(
+            format!("--room precisa de 64 hex (recebeu {}): {text}", text.len()),
+            "gere 32 bytes em hex (ex.: 64 caracteres 0-9a-f)",
+        ));
+    }
+    let mut room = [0u8; 32];
+    for (i, pair) in text.as_bytes().chunks_exact(2).enumerate() {
+        let pair = std::str::from_utf8(pair)
+            .map_err(|_| bad("--room com hex inválido".into(), "use 0-9a-f"))?;
+        room[i] = u8::from_str_radix(pair, 16)
+            .map_err(|_| bad("--room com hex inválido".into(), "use 0-9a-f"))?;
+    }
+    Ok(room)
+}
+
 #[cfg(feature = "net")]
 pub fn run(root: &Path, fmt: &dyn Formatter, cli: &Cli) -> Result<i32, EngineError> {
     use std::net::SocketAddr;
@@ -32,21 +52,6 @@ pub fn run(root: &Path, fmt: &dyn Formatter, cli: &Cli) -> Result<i32, EngineErr
         text.parse()
             .map_err(|_| bad(format!("{what} inválido: {text}"), "use ip:porta"))
     }
-    fn room_id(text: &str) -> Result<[u8; 32], EngineError> {
-        if text.len() != 64 {
-            return Err(bad(
-                format!("--room precisa de 64 hex (recebeu {}): {text}", text.len()),
-                "gere 32 bytes em hex (ex.: 64 caracteres 0-9a-f)",
-            ));
-        }
-        let mut room = [0u8; 32];
-        for i in 0..32 {
-            room[i] = u8::from_str_radix(&text[i * 2..i * 2 + 2], 16)
-                .map_err(|_| bad("--room com hex inválido", "use 0-9a-f"))?;
-        }
-        Ok(room)
-    }
-
     let bind = addr(cli.net_bind.as_deref().unwrap_or("127.0.0.1:0"), "--bind")?;
     if cli.net_player >= cli.net_players {
         return Err(bad(
@@ -226,4 +231,20 @@ pub fn run(root: &Path, fmt: &dyn Formatter, cli: &Cli) -> Result<i32, EngineErr
     );
     print!("{}", fmt.format("net", &table));
     Ok(0)
+}
+
+#[cfg(all(test, feature = "net"))]
+mod tests {
+    use super::room_id;
+
+    #[test]
+    fn room_rejects_non_ascii_and_bad_hex_without_panic() {
+        // 64 bytes com um multibyte em offset impar: o slice [0..2] cairia no meio de é.
+        let bad_unicode = format!("aé{}", "b".repeat(61));
+        assert_eq!(bad_unicode.len(), 64);
+        assert_eq!(room_id(&bad_unicode).unwrap_err().code, "E190");
+        assert_eq!(room_id(&"z".repeat(64)).unwrap_err().code, "E190");
+        assert_eq!(room_id("abc").unwrap_err().code, "E190");
+        assert_eq!(room_id(&"ab".repeat(32)).unwrap().len(), 32);
+    }
 }
