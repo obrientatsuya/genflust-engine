@@ -429,3 +429,43 @@ fn dev_cli_runs_headless_and_reports_ok() {
     assert_eq!(out.status.code(), Some(0));
     assert!(String::from_utf8_lossy(&out.stdout).contains("dev: ok"));
 }
+
+#[test]
+fn failed_eval_discards_pending_scene_load() {
+    let dir = scratch("eval-scene");
+    write(
+        &dir,
+        "engine.toml",
+        "name = \"evs\"\nscene = \"scenes/main.toml\"\n",
+    );
+    write(
+        &dir,
+        "main.luau",
+        "function load() end\nfunction update(dt) end\nfunction draw() end\n",
+    );
+    write(
+        &dir,
+        "scenes/main.toml",
+        "schema = 1\n[[entities]]\nkey = \"a\"\ntags = [\"a\"]\n",
+    );
+    write(
+        &dir,
+        "scenes/two.toml",
+        "schema = 1\n[[entities]]\nkey = \"b\"\ntags = [\"b\"]\n",
+    );
+    let mut p = Project::build(&dir, 42).unwrap();
+    p.run_frames(1).unwrap();
+    assert_eq!(p.scene, "scenes/main.toml");
+    let err = p.eval("scene.load('two')\nerror('falha')").unwrap_err();
+    assert_eq!(err.code, "E054");
+    p.run_frames(1).unwrap();
+    assert_eq!(
+        p.scene, "scenes/main.toml",
+        "eval falho não pode deixar scene.load pendente para o próximo tick"
+    );
+    // Um eval que só pede a troca continua valendo.
+    p.eval("scene.load('two')").unwrap();
+    p.run_frames(1).unwrap();
+    assert_eq!(p.scene, "two");
+    std::fs::remove_dir_all(&dir).ok();
+}
