@@ -194,3 +194,55 @@ git status --porcelain depois de tudo: ?? evidence/logs/backend-live-bw/
 e `out/live2.png` (EXIT=0 nas duas): sha256 identico `311b8f5f89472f6e899bb5225a688a087ba72ea40c0b940490a5a3770d9e8e8e`
 (igual a rodada 1), PNG 640x360 RGB, 6 cores `000000,3D3D3D,4D4D4D,595959,BDBDBD,FFFFFF`, 0 pixels cromaticos,
 0 cores fora da `LIVE_PALETTE`.
+
+## 8. Re-auditoria (rodada 3, commits `96618e5..b0c95f0`)
+
+Ordem no git: `fa088fa` (RED: testes de wiring/stamps + 4 call sites de volta ao comportamento antigo) ->
+`2e1afc0` (GREEN: helpers religados nas telas + `STAMP_*` dentro de `copy_texts!`) -> `b0c95f0` (evidence).
+Diff total: `design_copy.rs`, `scene_inspector_components.rs`, `scene_pending.rs`, `vfx_inspector.rs`,
+`vfx_sidebar.rs`, `tests/ui_state.rs`, `tests/ui_copy.rs`, `evidence/**` (0 arquivos fora do escopo).
+
+Gates em HEAD (`/tmp/qa3/`):
+
+```
+cargo test --workspace                         EXIT=0; 497 passed; 0 failed; 11 ignored (127 blocos)
+cargo test -p editor-gpui                      EXIT=0; 3+6+7+7+9+9 = 41 passed
+cargo check -p editor-gpui --features gpui     EXIT=0
+cargo test -p editor-gpui --features gpui      EXIT=0; 5+6+7+7+9+9 = 46 passed
+cargo test -p live                             EXIT=0; 3+3+8+5 = 19 passed
+cargo test -p app --test phase8 --test phase5_runtime --test phase6_extra   EXIT=0; 9+3+3 = 15 passed
+cargo fmt --check                              EXIT=0
+cargo clippy --all-targets -- -D warnings      EXIT=0
+cargo xtask arch-check                         EXIT=0; ok (435 arquivos Rust, 16 traits, 50 funções API, 0 gerados excluídos)
+cargo xtask token-budget                       EXIT=0; ok (llms 2264/3000; cycle 3/10 e 30/200; state 413/500; map 39/300; resume 82/400; error 42/150)
+cargo tree -p app -e normal                    EXIT=0; grep -i gpui = 0 linhas (68 pacotes)
+```
+
+R1: `design_copy.rs` 265, `ui_state.rs` 195, `ui_copy.rs` 265 (demais inalterados desde a rodada 2).
+
+### Mutation testing da rodada 3 (reaplicado por mim, `/tmp/qa3/mutate.sh`)
+
+```
+MUT-a1 scene_inspector_components.rs call site -> match com FieldOrigin::Preset => design::INFO
+  CHECK_EXIT=0 (compila com --features gpui)
+  cargo test -p editor-gpui --test ui_state: TEST_EXIT=101, 7 passed / 2 failed
+    state_helpers_are_wired_into_the_screens FAILED ("scene_inspector_components.rs must call design_state::field_origin_color(...)")
+    no_screen_module_paints_with_design_info FAILED ("scene_inspector_components.rs:120: FieldOrigin::Preset => design::INFO,")
+MUT-b2 vfx_sidebar.rs call site -> format!("{}: {}", issue.code, issue.msg)
+  CHECK_EXIT=0
+  cargo test -p editor-gpui --test ui_state: TEST_EXIT=101, 8 passed / 1 failed
+    state_helpers_are_wired_into_the_screens FAILED ("vfx_sidebar.rs must call design_state::diagnostic_head(...)")
+MUT-extra design_copy.rs STAMP_ERROR "[x]" -> "✗" (U+2717)
+  cargo test -p editor-gpui: TEST_EXIT=101; ui_copy 5 passed / 2 failed
+    contract_stamp_glyphs_are_in_texts_and_within_limits FAILED
+    ui_texts_are_centralised_and_obey_the_copy_limits FAILED
+git status --porcelain depois de tudo: ?? evidence/logs/backend-live-bw/
+```
+
+### Exploratorio da rodada 3
+
+`engine.exe live --frames 2 --out out/live1.png` e `out/live2.png` no Bomberman scratch: sha256 identico
+`311b8f5f89472f6e899bb5225a688a087ba72ea40c0b940490a5a3770d9e8e8e` nas duas rodadas, PNG 640x360 RGB
+(igual as rodadas 1-2; `crates/live` intocado). Janelas GPUI: conferencia visual local do dono
+(`cargo run -p app --features editor -- live --window`, `edit sprite tiles`, `edit vfx explosion`,
+`edit scene level1`).
