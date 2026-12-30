@@ -280,6 +280,12 @@ pub fn parse(iter: impl Iterator<Item = String>) -> Result<cli::Cli, ExitCode> {
     })
 }
 
+/// `--help`/`-h` em qualquer posição: banner + uso em stdout, exit 0.
+pub(crate) fn help_exit() -> ExitCode {
+    crate::banner::print_help();
+    ExitCode::SUCCESS
+}
+
 #[cfg(test)]
 #[path = "args_tests.rs"]
 mod tests;

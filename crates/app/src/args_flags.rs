@@ -194,6 +194,7 @@ pub(crate) fn parse_flag(
         "--expect" => raw
             .expect
             .push(next_value(args, "--expect", "an expression")?),
+        "--help" | "-h" => return Err(crate::args::help_exit()),
         "--select" => {
             let v = next_value(args, "--select", "an entity id")?;
             raw.select = Some(

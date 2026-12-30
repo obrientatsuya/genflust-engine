@@ -24,3 +24,13 @@ fn positional_equal_to_command_name_never_reclassifies_command() {
         cli::Command::Snapshot
     ));
 }
+
+#[test]
+fn help_flag_after_command_is_help_not_unknown_flag() {
+    let code = match cmd(&["run", "--help"]) {
+        Ok(_) => panic!("--help deve sair com sucesso sem montar Cli"),
+        Err(code) => code,
+    };
+    assert!(code == ExitCode::SUCCESS, "--help deve ser exit 0");
+    assert!(cmd(&["github"]).is_err()); // comando desconhecido continua exit 2
+}
