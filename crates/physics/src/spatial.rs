@@ -165,7 +165,7 @@ pub fn raycast_all(
     if max_dist <= Fixed::ZERO || (dx == Fixed::ZERO && dy == Fixed::ZERO) {
         return Vec::new();
     }
-    let len = (dx * dx + dy * dy).sqrt();
+    let len = dx.hypot(dy);
     if len <= Fixed::ZERO {
         return Vec::new();
     }

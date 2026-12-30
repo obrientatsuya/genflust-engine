@@ -282,5 +282,7 @@ fn isqrt_u128(value: u128) -> u128 {
 mod consts;
 use consts::{ATAN, CORDIC_K, HALF_PI, PI, TWO_PI};
 
+mod hypot;
+
 #[cfg(feature = "serde")]
 mod serde_impl;
