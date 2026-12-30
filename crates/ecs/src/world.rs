@@ -165,16 +165,19 @@ impl World {
             return Err(ComponentError::Stale);
         }
         let index = entity.index() as usize;
-        if let Some(prev) = self.slots[index].name.take() {
-            self.names.remove(&prev);
-        }
-        if self
-            .names
-            .insert(name.to_string(), entity.index())
-            .is_some()
+        // Chave repetida é rejeitada ANTES de mutar o índice (senão o nome
+        // antigo some e `names` passa a apontar para a entidade errada).
+        if let Some(&owner) = self.names.get(name)
+            && owner != entity.index()
         {
             return Err(ComponentError::DuplicateKey(name.to_string()));
         }
+        if let Some(prev) = self.slots[index].name.take()
+            && prev != name
+        {
+            self.names.remove(&prev);
+        }
+        self.names.insert(name.to_string(), entity.index());
         self.slots[index].name = Some(name.to_string());
         Ok(())
     }
