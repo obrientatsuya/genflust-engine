@@ -39,7 +39,6 @@ pub(super) fn stage(view: &LiveView, cx: &mut Context<LiveView>) -> impl IntoEle
         .min_h(px(0.))
         .min_w(px(0.))
         .overflow_hidden()
-        .rounded(px(6.))
         .bg(rgb(design::PANEL))
         .border_1()
         .border_color(rgb(design::BORDER))
@@ -54,14 +53,20 @@ pub(super) fn stage(view: &LiveView, cx: &mut Context<LiveView>) -> impl IntoEle
                 .py_2()
                 .border_b_1()
                 .border_color(rgb(design::BORDER))
-                .child(design::section_header("Stage", None))
+                .child(design::section_header(crate::design_copy::STAGE, None))
                 .child(
                     div()
+                        .flex()
+                        .flex_row()
+                        .items_center()
+                        .gap_1()
                         .text_xs()
                         .font_family(design::font_mono())
                         .text_color(rgb(design::TEXT_FAINT))
+                        .child(crate::design_ascii::STAGE_CORNER)
                         .child(format!(
-                            "{frame_w}x{frame_h} | nearest integer | click to select"
+                            "{frame_w}x{frame_h} | {}",
+                            crate::design_copy::NEAREST
                         )),
                 ),
         )

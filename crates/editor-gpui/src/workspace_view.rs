@@ -1,10 +1,11 @@
-//! Sprite workspace rail: ink-blue index of assets, layers and project files
-//! with gold selection cells and compact show/hide controls.
+//! Sprite workspace rail: black index of assets, layers and project files
+//! with inverted selection cells and compact show/hide controls.
 use editor_core::ShellState;
 use gpui::{Context, FontWeight, IntoElement, ParentElement, Styled, div, prelude::*, px, rgb};
 
 use super::design;
 use super::view::EditorView;
+use crate::design_copy as copy;
 
 pub(super) fn workspace_panel(
     shell: &ShellState,
@@ -14,7 +15,8 @@ pub(super) fn workspace_panel(
         .id("workspace-panel")
         .gap_3();
     panel = panel.child(design::rail_header(
-        "Assets",
+        design::Icon::Gem,
+        copy::ASSETS,
         Some(format!("{}", shell.workspace.sprites.len())),
     ));
     if shell.workspace.sprites.is_empty() {
@@ -22,24 +24,31 @@ pub(super) fn workspace_panel(
             div()
                 .flex()
                 .flex_col()
-                .gap_1()
+                .items_start()
+                .gap_2()
                 .p_2()
-                .rounded(px(4.))
                 .bg(rgb(design::INK_DEEP))
                 .border_1()
                 .border_color(rgb(design::INK_LINE))
+                .child(design::ascii_art(
+                    crate::design_ascii::EMPTY_SPRITE,
+                    design::INK_MUTED,
+                ))
                 .child(
-                    div()
-                        .text_xs()
-                        .font_weight(FontWeight::SEMIBOLD)
-                        .text_color(rgb(design::INK_TEXT))
-                        .child("No sprites yet"),
-                )
-                .child(
-                    div()
-                        .text_xs()
-                        .text_color(rgb(design::INK_MUTED))
-                        .child("Create assets/<name>.png or run engine art todo <name>."),
+                    design::icon_button(
+                        "assets-empty-new",
+                        design::Icon::QuillInk,
+                        copy::NEW_IMPORT,
+                        design::ButtonKind::OnDarkPrimary,
+                    )
+                    .on_click(cx.listener(
+                        |this: &mut EditorView, _, _, cx| {
+                            this.setup_open = true;
+                            this.guide_open = false;
+                            this.text_focus = None;
+                            cx.notify();
+                        },
+                    )),
                 ),
         );
     } else {
@@ -51,7 +60,7 @@ pub(super) fn workspace_panel(
             .map(|(index, name)| {
                 let name_for_click = name.clone();
                 let selected = name == &shell.document.name;
-                let mut row = div()
+                div()
                     .id(("sprite", index))
                     .flex()
                     .flex_row()
@@ -60,14 +69,19 @@ pub(super) fn workspace_panel(
                     .w_full()
                     .px_1()
                     .py(px(4.))
-                    .rounded(px(3.))
                     .cursor_pointer()
                     .bg(rgb(if selected {
-                        design::INK_HOVER
+                        design::GOLD
                     } else {
                         design::INK_RAIL
                     }))
-                    .hover(|style| style.bg(rgb(design::INK_HOVER)))
+                    .hover(|style| {
+                        style.bg(rgb(if selected {
+                            design::GOLD_HOVER
+                        } else {
+                            design::INK_HOVER
+                        }))
+                    })
                     .on_click(cx.listener(move |this: &mut EditorView, _, _, cx| {
                         if let Err(err) = this.shell.open_asset(&name_for_click) {
                             this.shell.last_error = Some(format!("{}: {}", err.code, err.msg));
@@ -76,14 +90,15 @@ pub(super) fn workspace_panel(
                     }))
                     .child(
                         div()
-                            .w(px(5.))
-                            .h(px(5.))
                             .flex_shrink_0()
-                            .bg(rgb(if selected {
-                                design::GOLD
+                            .font_family(design::font_mono())
+                            .text_xs()
+                            .text_color(rgb(if selected {
+                                design::GOLD_TEXT
                             } else {
-                                design::INK_LINE
-                            })),
+                                design::INK_FAINT
+                            }))
+                            .child(if selected { copy::SELECT_PREFIX } else { " " }),
                     )
                     .child(
                         div()
@@ -98,9 +113,9 @@ pub(super) fn workspace_panel(
                                 FontWeight::NORMAL
                             })
                             .text_color(rgb(if selected {
-                                design::INK_TEXT
+                                design::GOLD_TEXT
                             } else {
-                                design::INK_MUTED
+                                design::INK_TEXT
                             }))
                             .child(name.clone()),
                     )
@@ -109,13 +124,13 @@ pub(super) fn workspace_panel(
                             .flex_shrink_0()
                             .text_xs()
                             .font_family(design::font_mono())
-                            .text_color(rgb(design::INK_FAINT))
+                            .text_color(rgb(if selected {
+                                design::GOLD_TEXT
+                            } else {
+                                design::INK_FAINT
+                            }))
                             .child(format!("{:02}", index + 1)),
-                    );
-                if selected {
-                    row = row.border_1().border_color(rgb(design::GOLD));
-                }
-                row
+                    )
             });
         panel = panel.child(div().flex().flex_col().gap(px(2.)).children(list));
     }
@@ -136,7 +151,8 @@ pub(super) fn workspace_panel(
             .flex_col()
             .gap_1()
             .child(design::rail_header(
-                "Files",
+                design::Icon::ScrollUnfurled,
+                copy::FILES,
                 Some(format!("{}", shell.workspace.files.len())),
             ))
             .children(files),

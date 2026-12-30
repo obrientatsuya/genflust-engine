@@ -1,4 +1,4 @@
-//! Live View left rail: ink-blue scene index, component palette (drag onto an
+//! Live View left rail: black scene index, component palette (drag onto an
 //! entity) and the selected entity's numeric fields as editable sheet rows.
 use editor_core::{ADDABLE_COMPONENTS, SceneEntityView};
 use gpui::{Context, FontWeight, IntoElement, ParentElement, Styled, div, prelude::*, px, rgb};
@@ -7,6 +7,7 @@ use super::design;
 use super::live_edit::{ComponentDrag, DragGhost};
 use super::live_field::field_control;
 use super::live_view::LiveView;
+use crate::design_copy as copy;
 
 pub(super) fn left_rail(view: &LiveView, cx: &mut Context<LiveView>) -> impl IntoElement {
     let entities = view
@@ -20,31 +21,27 @@ pub(super) fn left_rail(view: &LiveView, cx: &mut Context<LiveView>) -> impl Int
         .map(|s| s.rel_path().to_string())
         .map(|p| p.rsplit('/').next().unwrap_or(&p).to_string());
     let mut rail = design::rail_panel(212.0).id("live-left").gap_3();
-    rail = rail.child(design::rail_header("Scene", scene_meta));
+    rail = rail.child(design::rail_header(
+        design::Icon::Tower,
+        "Scene",
+        scene_meta,
+    ));
     if view.scene.is_none() {
         rail = rail.child(
             div()
                 .flex()
-                .flex_col()
+                .flex_row()
+                .items_center()
                 .gap_1()
                 .p_2()
-                .rounded(px(4.))
                 .bg(rgb(design::INK_DEEP))
                 .border_1()
                 .border_color(rgb(design::INK_LINE))
-                .child(
-                    div()
-                        .text_xs()
-                        .font_weight(FontWeight::SEMIBOLD)
-                        .text_color(rgb(design::INK_TEXT))
-                        .child("No scene file"),
-                )
-                .child(
-                    div()
-                        .text_xs()
-                        .text_color(rgb(design::INK_MUTED))
-                        .child("This project runs from main.luau."),
-                ),
+                .font_family(design::font_mono())
+                .text_xs()
+                .text_color(rgb(design::INK_MUTED))
+                .child(crate::design_copy::STAMP_INFO)
+                .child(crate::design_copy::NO_SCENE),
         );
     } else {
         let rows = entities.iter().enumerate().map(|(index, entity)| {
@@ -66,14 +63,19 @@ pub(super) fn left_rail(view: &LiveView, cx: &mut Context<LiveView>) -> impl Int
                 .w_full()
                 .px_1()
                 .py(px(4.))
-                .rounded(px(3.))
                 .cursor_pointer()
                 .bg(rgb(if selected {
-                    design::INK_HOVER
+                    design::GOLD
                 } else {
                     design::INK_RAIL
                 }))
-                .hover(|style| style.bg(rgb(design::INK_HOVER)))
+                .hover(|style| {
+                    style.bg(rgb(if selected {
+                        design::GOLD_HOVER
+                    } else {
+                        design::INK_HOVER
+                    }))
+                })
                 .on_click(cx.listener(move |this: &mut LiveView, _, _, cx| {
                     this.selected_entity = Some(key_click.clone());
                     cx.notify();
@@ -85,14 +87,19 @@ pub(super) fn left_rail(view: &LiveView, cx: &mut Context<LiveView>) -> impl Int
                 )
                 .child(
                     div()
-                        .w(px(5.))
-                        .h(px(5.))
                         .flex_shrink_0()
-                        .bg(rgb(if selected {
-                            design::GOLD
+                        .font_family(design::font_mono())
+                        .text_xs()
+                        .text_color(rgb(if selected {
+                            design::GOLD_TEXT
                         } else {
-                            design::INK_LINE
-                        })),
+                            design::INK_FAINT
+                        }))
+                        .child(if selected {
+                            crate::design_copy::SELECT_PREFIX
+                        } else {
+                            " "
+                        }),
                 )
                 .child(
                     div()
@@ -104,9 +111,9 @@ pub(super) fn left_rail(view: &LiveView, cx: &mut Context<LiveView>) -> impl Int
                             FontWeight::NORMAL
                         })
                         .text_color(rgb(if selected {
-                            design::INK_TEXT
+                            design::GOLD_TEXT
                         } else {
-                            design::INK_MUTED
+                            design::INK_TEXT
                         }))
                         .flex_shrink_0()
                         .child(key),
@@ -115,7 +122,11 @@ pub(super) fn left_rail(view: &LiveView, cx: &mut Context<LiveView>) -> impl Int
                     div()
                         .text_xs()
                         .font_family(design::font_mono())
-                        .text_color(rgb(design::INK_FAINT))
+                        .text_color(rgb(if selected {
+                            design::GOLD_TEXT
+                        } else {
+                            design::INK_FAINT
+                        }))
                         .min_w(px(0.))
                         .truncate()
                         .child(meta),
@@ -124,14 +135,17 @@ pub(super) fn left_rail(view: &LiveView, cx: &mut Context<LiveView>) -> impl Int
         rail = rail.child(div().flex().flex_col().gap(px(2.)).children(rows));
     }
     rail = rail.child(rail_rule());
-    rail = rail.child(design::rail_header("Components", None));
+    rail = rail.child(design::rail_header(
+        design::Icon::Shield,
+        "Components",
+        None,
+    ));
     let chips = ADDABLE_COMPONENTS.iter().enumerate().map(|(index, name)| {
         let name: &'static str = name;
         div()
             .id(("comp-chip", index))
             .px_2()
             .py(px(3.))
-            .rounded(px(3.))
             .border_1()
             .border_color(rgb(design::INK_LINE))
             .bg(rgb(design::INK_RAIL))
@@ -161,7 +175,7 @@ pub(super) fn left_rail(view: &LiveView, cx: &mut Context<LiveView>) -> impl Int
             .children(chips),
     );
     rail = rail.child(rail_rule());
-    rail = rail.child(design::rail_header("Entity", None));
+    rail = rail.child(design::rail_header(design::Icon::Book, "Entity", None));
     let selected_entity = view
         .selected_entity
         .as_deref()
@@ -170,9 +184,15 @@ pub(super) fn left_rail(view: &LiveView, cx: &mut Context<LiveView>) -> impl Int
         Some(entity) => rail.child(inspector(entity, cx)),
         None => rail.child(
             div()
+                .flex()
+                .flex_row()
+                .items_center()
+                .gap_1()
+                .font_family(design::font_mono())
                 .text_xs()
                 .text_color(rgb(design::INK_MUTED))
-                .child("Click an entity in the scene or the game."),
+                .child(crate::design_copy::STAMP_INFO)
+                .child(crate::design_copy::SELECT_ENTITY),
         ),
     }
 }
@@ -203,7 +223,7 @@ fn inspector(entity: &SceneEntityView, cx: &mut Context<LiveView>) -> impl IntoE
                 .text_color(rgb(design::INK_FAINT))
                 .truncate()
                 .child(match &entity.preset {
-                    Some(p) => format!("preset {p} | {}", entity.tags.join(" ")),
+                    Some(p) => format!("{} {p} | {}", copy::PRESET, entity.tags.join(" ")),
                     None => entity.tags.join(" "),
                 }),
         );

@@ -2,9 +2,10 @@
 use gpui::{App, Bounds, Div, ParentElement, Styled, Window, canvas, div, px, rgb};
 
 use super::design;
-use super::sprite_widgets::{hint, session_colors};
+use super::sprite_widgets::session_colors;
 use super::view::EditorView;
 use crate::canvas_fit;
+use crate::design_copy as copy;
 
 pub(super) fn animation_preview(view: &EditorView) -> Div {
     let session = &view.shell.session;
@@ -56,29 +57,25 @@ pub(super) fn animation_preview(view: &EditorView) -> Div {
         .gap_2()
         .child(
             div()
-                .rounded(px(4.))
                 .border_1()
                 .border_color(rgb(design::BORDER_STRONG))
                 .overflow_hidden()
                 .child(surface),
         )
         .child(
-            div()
-                .flex()
-                .flex_col()
-                .gap_1()
-                .child(
-                    div()
-                        .text_xs()
-                        .font_family(design::font_mono())
-                        .text_color(rgb(design::TEXT))
-                        .child(format!(
-                            "{} | frame {} | tick {}",
-                            anim_name.as_deref().unwrap_or("all frames"),
-                            frame + 1,
-                            view.anim_tick
-                        )),
-                )
-                .child(hint("Loop and fps come from the animation metadata.")),
+            div().flex().flex_col().gap_1().child(
+                div()
+                    .text_xs()
+                    .font_family(design::font_mono())
+                    .text_color(rgb(design::TEXT))
+                    .child(format!(
+                        "{} | {} {} | {} {}",
+                        anim_name.as_deref().unwrap_or(copy::ALL_FRAMES_SHORT),
+                        copy::FRAME,
+                        frame + 1,
+                        copy::TICK,
+                        view.anim_tick
+                    )),
+            ),
         )
 }

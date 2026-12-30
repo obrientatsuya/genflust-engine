@@ -2,6 +2,7 @@
 use gpui::{Context, IntoElement, ParentElement, Styled, div, rgb};
 
 use super::{design, vfx_inspector::action_btn, vfx_view::VfxView};
+use crate::design_copy as copy;
 
 pub(super) fn gradient_section(view: &VfxView, cx: &mut Context<VfxView>) -> impl IntoElement {
     let session = &view.session;
@@ -41,8 +42,8 @@ pub(super) fn gradient_section(view: &VfxView, cx: &mut Context<VfxView>) -> imp
         .gap_2()
         .child(design::divider())
         .child(design::section_header(
-            "Gradient (palette only)",
-            Some("step policy".into()),
+            copy::GRADIENT,
+            Some(copy::STEP_POLICY.into()),
         ))
         .child(
             div()
@@ -59,7 +60,7 @@ pub(super) fn gradient_section(view: &VfxView, cx: &mut Context<VfxView>) -> imp
                 .gap_1()
                 .child(action_btn(
                     "grad-add",
-                    "+ color",
+                    format!("+ {}", crate::design_copy::COLOR),
                     design::ButtonKind::Ghost,
                     cx,
                     |this| {
@@ -69,7 +70,7 @@ pub(super) fn gradient_section(view: &VfxView, cx: &mut Context<VfxView>) -> imp
                 ))
                 .child(action_btn(
                     "grad-rm",
-                    "- color",
+                    format!("- {}", crate::design_copy::COLOR),
                     design::ButtonKind::Ghost,
                     cx,
                     |this| {

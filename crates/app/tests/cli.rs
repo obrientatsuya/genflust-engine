@@ -413,3 +413,77 @@ fn screenshot_writes_artifacts_where_told() {
     assert!(String::from_utf8_lossy(&out.stdout).trim().is_empty());
     std::fs::remove_dir_all(out_path.parent().unwrap()).ok();
 }
+
+#[test]
+fn help_flag_prints_banner_and_usage_to_stdout_exit_0() {
+    for args in [["--help"], ["-h"], ["help"]] {
+        let out = Command::new(engine())
+            .args(args)
+            .current_dir(hello())
+            .output()
+            .unwrap();
+        assert_eq!(out.status.code(), Some(0), "{args:?} deve sair 0");
+        let stdout = String::from_utf8_lossy(&out.stdout);
+        assert!(
+            stdout.contains("------.-------.-------"),
+            "{args:?} deve imprimir o banner ASCII: {stdout}"
+        );
+        assert!(
+            stdout.contains("engine <run|"),
+            "{args:?} deve imprimir a linha de uso: {stdout}"
+        );
+        assert!(stdout.is_ascii(), "{args:?} banner/usage so ASCII");
+    }
+}
+
+#[test]
+fn banner_command_prints_only_the_art_exit_0() {
+    let out = Command::new(engine())
+        .args(["banner"])
+        .current_dir(hello())
+        .output()
+        .unwrap();
+    assert_eq!(out.status.code(), Some(0));
+    let stdout = String::from_utf8_lossy(&out.stdout);
+    assert!(stdout.contains("---.---------------------..--"), "{stdout}");
+    assert!(
+        stdout.contains(":------------------------------------:--:"),
+        "{stdout}"
+    );
+    assert!(
+        !stdout.contains("engine <run|"),
+        "banner puro nao mistura usage: {stdout}"
+    );
+    for line in stdout.lines() {
+        assert_eq!(
+            line,
+            line.trim_end(),
+            "linha do banner com espaco a direita"
+        );
+        assert!(
+            line.chars().all(|c| (' '..='~').contains(&c)),
+            "ASCII 7-bit"
+        );
+    }
+}
+
+#[test]
+fn missing_command_keeps_exit_2_and_shows_banner_on_stderr_with_empty_stdout() {
+    let out = Command::new(engine())
+        .current_dir(hello())
+        .output()
+        .unwrap();
+    assert_eq!(out.status.code(), Some(2), "sem comando continua exit 2");
+    assert!(
+        out.stdout.is_empty(),
+        "erro de uso nao suja stdout: {:?}",
+        String::from_utf8_lossy(&out.stdout)
+    );
+    let err = String::from_utf8_lossy(&out.stderr);
+    assert!(
+        err.contains("------.-------.-------"),
+        "banner no stderr: {err}"
+    );
+    assert!(err.contains("missing command"), "{err}");
+    assert!(err.contains("engine <run|"), "{err}");
+}

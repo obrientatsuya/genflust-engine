@@ -4,6 +4,18 @@ use live::agent::AgentAction;
 
 use super::design;
 use super::live_view::LiveView;
+
+/// Tone of an agent action; drives a glyph stamp, never colour alone.
+pub(super) fn tone_of(action: &AgentAction) -> design::Tone {
+    match action.tone() {
+        "ok" => design::Tone::Ok,
+        "error" => design::Tone::Err,
+        "change" => design::Tone::Change,
+        "new" => design::Tone::Info,
+        _ => design::Tone::Neutral,
+    }
+}
+
 pub(super) fn feed_row(
     view: &LiveView,
     index: usize,
@@ -11,7 +23,11 @@ pub(super) fn feed_row(
     cx: &mut Context<LiveView>,
 ) -> Stateful<Div> {
     let selected = view.selected_action == Some(index);
-    let color = tone_color(action);
+    let ink = if selected {
+        design::ACCENT_TEXT
+    } else {
+        design::TEXT
+    };
     let action_view = action.clone();
     let mut meta = div()
         .flex()
@@ -19,22 +35,18 @@ pub(super) fn feed_row(
         .items_center()
         .gap_2()
         .w_full()
-        .child(
-            div()
-                .text_xs()
-                .font_family(design::font_display())
-                .font_weight(FontWeight::BOLD)
-                .text_color(rgb(color))
-                .truncate()
-                .child(action.verb().to_uppercase()),
-        )
+        .child(design::tag(action.verb().to_uppercase(), tone_of(action)))
         .child(
             div()
                 .ml_auto()
                 .flex_shrink_0()
                 .text_xs()
                 .font_family(design::font_mono())
-                .text_color(rgb(design::TEXT_FAINT))
+                .text_color(rgb(if selected {
+                    design::ACCENT_TEXT
+                } else {
+                    design::TEXT_FAINT
+                }))
                 .child(format!("t{}", action.tick)),
         );
     if !action.window.is_empty() {
@@ -43,7 +55,11 @@ pub(super) fn feed_row(
                 .flex_shrink_0()
                 .text_xs()
                 .font_family(design::font_mono())
-                .text_color(rgb(design::TEXT_FAINT))
+                .text_color(rgb(if selected {
+                    design::ACCENT_TEXT
+                } else {
+                    design::TEXT_FAINT
+                }))
                 .child(format!("| {}", clip(&action.window, 10))),
         );
     }
@@ -60,7 +76,7 @@ pub(super) fn feed_row(
                 .text_sm()
                 .font_family(design::font_display())
                 .font_weight(FontWeight::SEMIBOLD)
-                .text_color(rgb(design::TEXT))
+                .text_color(rgb(ink))
                 .truncate()
                 .child(clip(target_label(&action.target), 36)),
         );
@@ -69,7 +85,11 @@ pub(super) fn feed_row(
         body = body.child(
             div()
                 .text_xs()
-                .text_color(rgb(design::TEXT_MUTED))
+                .text_color(rgb(if selected {
+                    design::ACCENT_TEXT
+                } else {
+                    design::TEXT_MUTED
+                }))
                 .truncate()
                 .child(clip(&action.detail, 56)),
         );
@@ -83,14 +103,19 @@ pub(super) fn feed_row(
         .w_full()
         .px_1()
         .py(px(4.))
-        .rounded(px(3.))
         .cursor_pointer()
         .bg(rgb(if selected {
-            design::ELEVATED
+            design::ACCENT
         } else {
             design::PANEL
         }))
-        .hover(|style| style.bg(rgb(design::HOVER)))
+        .hover(|style| {
+            style.bg(rgb(if selected {
+                design::ACCENT_HOVER
+            } else {
+                design::HOVER
+            }))
+        })
         .on_click(cx.listener(move |this: &mut LiveView, _, _, cx| {
             this.selected_action = Some(index);
             if action_view.kind == "window_click"
@@ -104,33 +129,32 @@ pub(super) fn feed_row(
         }))
         .child(
             div()
-                .w(px(5.))
-                .h(px(5.))
-                .mt(px(5.))
                 .flex_shrink_0()
-                .bg(rgb(color)),
+                .font_family(design::font_mono())
+                .text_xs()
+                .text_color(rgb(if selected {
+                    design::ACCENT_TEXT
+                } else {
+                    design::TEXT_FAINT
+                }))
+                .child(if selected {
+                    crate::design_copy::SELECT_PREFIX
+                } else {
+                    " "
+                }),
         )
         .child(body)
 }
 
 pub(super) fn tone_color(action: &AgentAction) -> u32 {
-    match action.tone() {
-        "ok" => design::OK,
-        "error" => design::ERR,
-        "change" => design::WARN,
-        "new" => design::INFO,
-        _ => design::TEXT_MUTED,
+    match tone_of(action) {
+        design::Tone::Neutral => design::TEXT_MUTED,
+        tone => design::tone_colors(tone).1,
     }
 }
 
 pub(super) fn tone_bg(action: &AgentAction) -> u32 {
-    match action.tone() {
-        "ok" => design::OK_BG,
-        "error" => design::ERR_BG,
-        "change" => design::WARN_BG,
-        "new" => design::INFO_BG,
-        _ => design::SURFACE,
-    }
+    design::tone_colors(tone_of(action)).0
 }
 
 pub(super) fn clip(text: &str, max: usize) -> String {

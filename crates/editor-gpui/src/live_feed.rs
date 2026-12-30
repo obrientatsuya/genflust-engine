@@ -5,8 +5,9 @@ use gpui::{
 };
 
 use super::design;
-use super::live_feed_row::{clip, feed_row, tone_bg, tone_color};
+use super::live_feed_row::{clip, feed_row, tone_bg, tone_color, tone_of};
 use super::live_view::LiveView;
+use crate::design_copy as copy;
 
 pub(super) fn right_rail(view: &LiveView, cx: &mut Context<LiveView>) -> impl IntoElement {
     let mut rail = div()
@@ -22,22 +23,10 @@ pub(super) fn right_rail(view: &LiveView, cx: &mut Context<LiveView>) -> impl In
         .bg(rgb(design::PANEL))
         .border_l_1()
         .border_color(rgb(design::BORDER));
-    rail = rail.child(
-        div()
-            .flex()
-            .flex_row()
-            .items_center()
-            .justify_between()
-            .w_full()
-            .child(design::section_header("Agent", None))
-            .child(
-                div()
-                    .text_xs()
-                    .font_family(design::font_mono())
-                    .text_color(rgb(design::TEXT_FAINT))
-                    .child(format!("{} events", view.actions.len())),
-            ),
-    );
+    rail = rail.child(design::section_header(
+        copy::AGENT,
+        Some(format!("{} {}", view.actions.len(), copy::EVENTS)),
+    ));
     rail = rail.child(now_block(view));
     rail = rail.child(design::divider());
     let mut rows = Vec::new();
@@ -45,13 +34,25 @@ pub(super) fn right_rail(view: &LiveView, cx: &mut Context<LiveView>) -> impl In
         rows.push(feed_row(view, index, action, cx));
     }
     let list = if rows.is_empty() {
-        div().child(
-            div()
-                .p_2()
-                .text_xs()
-                .text_color(rgb(design::TEXT_MUTED))
-                .child("No actions yet. File edits, checks and trace events appear here."),
-        )
+        div()
+            .flex()
+            .flex_col()
+            .items_start()
+            .gap_2()
+            .p_2()
+            .child(design::ascii_art(
+                crate::design_ascii::EMPTY_LIVE,
+                design::TEXT_MUTED,
+            ))
+            .child(
+                design::icon_button(
+                    "live-empty-step",
+                    design::Icon::Hourglass,
+                    copy::STEP,
+                    design::ButtonKind::Primary,
+                )
+                .on_click(cx.listener(|this: &mut LiveView, _, _, cx| this.step(cx))),
+            )
     } else {
         div().flex().flex_col().gap(px(2.)).children(rows)
     };
@@ -71,28 +72,23 @@ fn now_block(view: &LiveView) -> Div {
     match view.actions.last() {
         None => div()
             .flex()
-            .flex_col()
-            .gap_1()
+            .flex_row()
+            .items_center()
+            .gap_2()
             .w_full()
             .flex_shrink_0()
             .p_2()
-            .rounded(px(4.))
             .bg(rgb(design::SURFACE))
             .border_1()
             .border_color(rgb(design::BORDER))
+            .child(design::status_dot(design::Tone::Neutral))
             .child(
                 div()
                     .text_lg()
                     .font_family(design::font_display())
                     .font_weight(FontWeight::BOLD)
                     .text_color(rgb(design::TEXT))
-                    .child("Waiting for the agent"),
-            )
-            .child(
-                div()
-                    .text_xs()
-                    .text_color(rgb(design::TEXT_MUTED))
-                    .child("Run a command or edit a file. Actions appear here."),
+                    .child(format!("{} {}", copy::STAMP_INFO, copy::IDLE)),
             ),
         Some(action) => {
             let color = tone_color(action);
@@ -103,10 +99,9 @@ fn now_block(view: &LiveView) -> Div {
                 .w_full()
                 .flex_shrink_0()
                 .p_2()
-                .rounded(px(4.))
                 .bg(rgb(tone_bg(action)))
                 .border_1()
-                .border_color(rgb(design::BORDER))
+                .border_color(rgb(design::tone_colors(tone_of(action)).1))
                 .child(
                     div()
                         .flex()
@@ -121,7 +116,11 @@ fn now_block(view: &LiveView) -> Div {
                                 .font_family(design::font_mono())
                                 .font_weight(FontWeight::BOLD)
                                 .text_color(rgb(color))
-                                .child(format!("NOW / {}", action.verb().to_uppercase())),
+                                .child(format!(
+                                    "{} / {}",
+                                    crate::design_copy::NOW,
+                                    action.verb().to_uppercase()
+                                )),
                         )
                         .child(
                             div()
@@ -129,7 +128,8 @@ fn now_block(view: &LiveView) -> Div {
                                 .font_family(design::font_mono())
                                 .text_color(rgb(design::TEXT_FAINT))
                                 .child(format!(
-                                    "tick {}{}",
+                                    "{} {}{}",
+                                    crate::design_copy::TICK,
                                     action.tick,
                                     if action.window.is_empty() {
                                         String::new()

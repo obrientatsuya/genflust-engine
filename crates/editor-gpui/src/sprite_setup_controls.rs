@@ -1,12 +1,11 @@
 //! Setup panel controls (size/project steppers, create/import actions, guide).
 use std::path::PathBuf;
 
-use gpui::{
-    Context, Div, IntoElement, ParentElement, SharedString, Styled, div, prelude::*, px, rgb,
-};
+use gpui::{Context, Div, IntoElement, ParentElement, SharedString, Styled, div, prelude::*, px};
 
 use super::design;
 use super::view::EditorView;
+use crate::design_copy as copy;
 
 #[derive(Clone, Copy)]
 pub(super) enum DimAxis {
@@ -229,9 +228,7 @@ impl EditorView {
     pub(super) fn import_from_panel(&mut self, cx: &mut Context<Self>) {
         self.text_focus = None;
         if self.import_path.trim().is_empty() {
-            self.shell.last_error = Some(
-                "E170: no import file | drag a .psd/.png onto the window or type its path".into(),
-            );
+            self.shell.last_error = Some(copy::ERR_NO_IMPORT.into());
             cx.notify();
             return;
         }
@@ -262,24 +259,4 @@ impl EditorView {
         }
         cx.notify();
     }
-}
-
-pub(super) fn guide_panel() -> Div {
-    let line = |text: &str| {
-        div()
-            .text_xs()
-            .text_color(rgb(design::TEXT_MUTED))
-            .child(text.to_string())
-    };
-    design::panel_card()
-        .flex_shrink_0()
-        .flex()
-        .flex_col()
-        .gap_1()
-        .child(design::section_header("Quick guide", None))
-        .child(line("1. Draw: pick a color in Palette, choose a tool, draw on the canvas. Wheel zooms, middle-drag pans."))
-        .child(line("2. Frames: add/duplicate frames, click a thumbnail to edit it, set hold ticks; Onion skin shows neighbors."))
-        .child(line("3. Animation: add a named animation, adjust fps/loop, press Play preview to watch it with runtime timing."))
-        .child(line("4. Colors: click a swatch, type #rrggbb and Apply, or + Add color (up to 255). Save writes palette.txt."))
-        .child(line("5. Assets: New / Import creates a blank sprite or imports PSD/PNG (drop files on the window). Ctrl+S saves."))
 }

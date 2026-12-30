@@ -3,6 +3,13 @@
 //! depende deste crate. Toda a UI usa o design system RCD/Linear/Zed em
 //! `design.rs`.
 
+pub mod design_ascii;
+pub mod design_brand;
+pub mod design_copy;
+pub mod design_icons;
+pub mod design_state;
+pub mod design_tokens;
+
 #[cfg(feature = "gpui")]
 mod canvas_fit;
 #[cfg(feature = "gpui")]
@@ -11,6 +18,8 @@ mod canvas_paint;
 mod canvas_view;
 #[cfg(feature = "gpui")]
 mod design;
+#[cfg(feature = "gpui")]
+mod design_cells;
 #[cfg(feature = "gpui")]
 mod design_shell;
 #[cfg(feature = "gpui")]
@@ -67,6 +76,8 @@ mod sprite_animations;
 mod sprite_chrome;
 #[cfg(feature = "gpui")]
 mod sprite_frames;
+#[cfg(feature = "gpui")]
+mod sprite_guide;
 #[cfg(feature = "gpui")]
 mod sprite_input;
 #[cfg(feature = "gpui")]
@@ -199,10 +210,15 @@ pub fn run_vfx_shell(root: &Path, name: &str) -> Result<(), EngineError> {
 pub fn run_state(state: ShellState) -> Result<(), EngineError> {
     use gpui::AppContext as _;
     let mut state = Some(state);
-    open_editor_window(design::WINDOW_W, design::WINDOW_H, move |window, cx| {
-        let state = state.take().expect("single sprite shell");
-        cx.new(|cx| EditorView::new(state, window, cx))
-    })
+    open_editor_window(
+        "Genflust: Sprite editor",
+        design::WINDOW_W,
+        design::WINDOW_H,
+        move |window, cx| {
+            let state = state.take().expect("single sprite shell");
+            cx.new(|cx| EditorView::new(state, window, cx))
+        },
+    )
 }
 
 /// Roda o shell de VFX com estado já validado.
@@ -211,10 +227,15 @@ pub fn run_vfx_state(session: VfxSession, root: &Path) -> Result<(), EngineError
     use gpui::AppContext as _;
     let root = root.to_path_buf();
     let mut session = Some(session);
-    open_editor_window(design::WINDOW_W, design::WINDOW_H, move |window, cx| {
-        let session = session.take().expect("single vfx shell");
-        cx.new(|cx| VfxView::new(session, &root, window, cx))
-    })
+    open_editor_window(
+        "Genflust: VFX editor",
+        design::WINDOW_W,
+        design::WINDOW_H,
+        move |window, cx| {
+            let session = session.take().expect("single vfx shell");
+            cx.new(|cx| VfxView::new(session, &root, window, cx))
+        },
+    )
 }
 
 /// Valida e abre a cena textual `<name>.toml` (ou caminho relativo) no editor.
@@ -250,46 +271,15 @@ pub fn run_scene_state(doc: editor_core::SceneDoc, root: &Path) -> Result<(), En
     use gpui::AppContext as _;
     let root = root.to_path_buf();
     let mut doc = Some(doc);
-    open_editor_window(design::WINDOW_W, design::WINDOW_H, move |window, cx| {
-        let doc = doc.take().expect("single scene shell");
-        cx.new(|cx| SceneView::new(doc, &root, window, cx))
-    })
+    open_editor_window(
+        "Genflust: Scene editor",
+        design::WINDOW_W,
+        design::WINDOW_H,
+        move |window, cx| {
+            let doc = doc.take().expect("single scene shell");
+            cx.new(|cx| SceneView::new(doc, &root, window, cx))
+        },
+    )
 }
 #[cfg(test)]
-mod tests {
-    use super::*;
-
-    #[test]
-    fn open_state_reports_missing_project_before_ui() {
-        let dir = std::env::temp_dir().join(format!("genflust-editor-gpui-{}", std::process::id()));
-        let _ = std::fs::remove_dir_all(&dir);
-        let err = open_state(&dir, "player").unwrap_err();
-        assert_eq!(err.code, "E151");
-        assert!(err.msg.contains("engine.toml"));
-    }
-
-    #[test]
-    fn open_scene_state_validates_before_ui() {
-        let dir =
-            std::env::temp_dir().join(format!("genflust-editor-scene-{}", std::process::id()));
-        let _ = std::fs::remove_dir_all(&dir);
-        let err = match open_scene_state(&dir, "level1") {
-            Ok(_) => panic!("missing project cannot open scene document"),
-            Err(err) => err,
-        };
-        assert_eq!(err.code, "E153");
-        assert!(err.msg.contains("scenes/level1.toml"));
-    }
-
-    #[test]
-    fn open_vfx_state_validates_before_ui() {
-        let dir = std::env::temp_dir().join(format!("genflust-editor-vfx-{}", std::process::id()));
-        let _ = std::fs::remove_dir_all(&dir);
-        let err = match open_vfx_state(&dir, "explosion") {
-            Ok(_) => panic!("missing project cannot open VFX session"),
-            Err(err) => err,
-        };
-        assert_eq!(err.code, "E151");
-        assert!(err.msg.contains("engine.toml"));
-    }
-}
+mod tests;

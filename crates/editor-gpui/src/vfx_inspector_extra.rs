@@ -5,6 +5,7 @@ use juice::{ScreenKind, TweenSpec};
 use super::design;
 use super::vfx_inspector::{action_btn, row};
 use super::vfx_view::VfxView;
+use crate::design_copy as copy;
 
 pub(super) fn extra_sections(view: &VfxView, cx: &mut Context<VfxView>) -> impl IntoElement {
     let session = &view.session;
@@ -13,8 +14,8 @@ pub(super) fn extra_sections(view: &VfxView, cx: &mut Context<VfxView>) -> impl 
     // Screen effects
     panel = panel.child(design::divider());
     panel = panel.child(design::section_header(
-        "Screen effect",
-        Some("presentation vs simulation".into()),
+        copy::SCREEN_EFFECT,
+        Some(copy::DOMAIN_META.into()),
     ));
     if let Some(screen) = session.doc.screen.clone() {
         let kind = screen.kind;
@@ -31,13 +32,13 @@ pub(super) fn extra_sections(view: &VfxView, cx: &mut Context<VfxView>) -> impl 
                         .flex()
                         .flex_row()
                         .gap_1()
-                        .child(design::badge(kind.label(), design::ACCENT))
+                        .child(design::badge(kind.label(), design::Tone::Neutral))
                         .child(design::badge(
                             domain.label(),
                             if domain.label() == "simulation" {
-                                design::WARN
+                                design::Tone::Warn
                             } else {
-                                design::OK
+                                design::Tone::Ok
                             },
                         )),
                 )
@@ -60,7 +61,7 @@ pub(super) fn extra_sections(view: &VfxView, cx: &mut Context<VfxView>) -> impl 
                 .gap_1()
                 .child(action_btn(
                     "screen-kind",
-                    "type ->",
+                    format!("{} ->", copy::TYPE),
                     design::ButtonKind::Secondary,
                     cx,
                     move |this| {
@@ -72,7 +73,7 @@ pub(super) fn extra_sections(view: &VfxView, cx: &mut Context<VfxView>) -> impl 
                 ))
                 .child(action_btn(
                     "screen-amp-",
-                    "amp -",
+                    format!("{} -", copy::AMP),
                     design::ButtonKind::Ghost,
                     cx,
                     move |this| {
@@ -84,7 +85,7 @@ pub(super) fn extra_sections(view: &VfxView, cx: &mut Context<VfxView>) -> impl 
                 ))
                 .child(action_btn(
                     "screen-amp+",
-                    "amp +",
+                    format!("{} +", copy::AMP),
                     design::ButtonKind::Ghost,
                     cx,
                     move |this| {
@@ -94,7 +95,7 @@ pub(super) fn extra_sections(view: &VfxView, cx: &mut Context<VfxView>) -> impl 
                 ))
                 .child(action_btn(
                     "screen-dur-",
-                    "dur -",
+                    format!("{} -", copy::DUR),
                     design::ButtonKind::Ghost,
                     cx,
                     move |this| {
@@ -106,7 +107,7 @@ pub(super) fn extra_sections(view: &VfxView, cx: &mut Context<VfxView>) -> impl 
                 ))
                 .child(action_btn(
                     "screen-dur+",
-                    "dur +",
+                    format!("{} +", copy::DUR),
                     design::ButtonKind::Ghost,
                     cx,
                     move |this| {
@@ -116,14 +117,14 @@ pub(super) fn extra_sections(view: &VfxView, cx: &mut Context<VfxView>) -> impl 
                 )),
         );
         panel = panel.child(row(
-            "amplitude / duration",
+            copy::AMPLITUDE_DURATION,
             format!("{:.2} / {:.2}s", screen.amplitude, screen.duration),
-            design::TEXT,
+            design::Tone::Neutral,
         ));
     } else {
         panel = panel.child(action_btn(
             "screen-add",
-            "+ add screen effect",
+            copy::ADD_SCREEN,
             design::ButtonKind::Ghost,
             cx,
             |this| {
@@ -136,8 +137,8 @@ pub(super) fn extra_sections(view: &VfxView, cx: &mut Context<VfxView>) -> impl 
     // Tween / easing
     panel = panel.child(design::divider());
     panel = panel.child(design::section_header(
-        "Tween & easing",
-        Some("target validated before preview".into()),
+        copy::TWEEN_EASING,
+        Some(copy::VALIDATED.into()),
     ));
     if let Some(tween) = session.doc.tween.clone() {
         let TweenSpec {
@@ -149,8 +150,8 @@ pub(super) fn extra_sections(view: &VfxView, cx: &mut Context<VfxView>) -> impl 
         } = tween;
         panel = panel.child(row(
             "target",
-            format!("{property} -> {to:.1} in {duration:.2}s ({ease})"),
-            design::TEXT,
+            format!("{property} -> {to:.1} {} {duration:.2}s ({ease})", copy::IN),
+            design::Tone::Neutral,
         ));
         let props: Vec<&'static str> = juice::ALLOWED_TWEEN_PROPERTIES.to_vec();
         let eases: Vec<&'static str> = juice::SUPPORTED_EASINGS.to_vec();
@@ -162,7 +163,7 @@ pub(super) fn extra_sections(view: &VfxView, cx: &mut Context<VfxView>) -> impl 
                 .gap_1()
                 .child(action_btn(
                     "tween-prop",
-                    "property ->",
+                    format!("{} ->", copy::PROPERTY),
                     design::ButtonKind::Secondary,
                     cx,
                     move |this| {
@@ -174,7 +175,7 @@ pub(super) fn extra_sections(view: &VfxView, cx: &mut Context<VfxView>) -> impl 
                 ))
                 .child(action_btn(
                     "tween-ease",
-                    "ease ->",
+                    format!("{} ->", copy::EASE),
                     design::ButtonKind::Secondary,
                     cx,
                     move |this| {
@@ -186,7 +187,7 @@ pub(super) fn extra_sections(view: &VfxView, cx: &mut Context<VfxView>) -> impl 
                 ))
                 .child(action_btn(
                     "tween-to+",
-                    "to +",
+                    format!("{} +", copy::TO),
                     design::ButtonKind::Ghost,
                     cx,
                     move |this| {
@@ -210,14 +211,15 @@ pub(super) fn extra_sections(view: &VfxView, cx: &mut Context<VfxView>) -> impl 
                 .text_xs()
                 .text_color(rgb(design::TEXT_FAINT))
                 .child(format!(
-                    "allowed: {}",
+                    "{}: {}",
+                    copy::ALLOWED,
                     juice::ALLOWED_TWEEN_PROPERTIES.join("|")
                 )),
         );
     } else {
         panel = panel.child(action_btn(
             "tween-add",
-            "+ tween",
+            format!("+ {}", copy::TWEEN),
             design::ButtonKind::Ghost,
             cx,
             |this| {
@@ -230,8 +232,8 @@ pub(super) fn extra_sections(view: &VfxView, cx: &mut Context<VfxView>) -> impl 
     // Sound and seed
     panel = panel.child(design::divider());
     panel = panel.child(design::section_header(
-        "Sound & seed",
-        Some(format!("seed {}", session.doc.seed)),
+        copy::SOUND_SEED,
+        Some(format!("{} {}", copy::SEED, session.doc.seed)),
     ));
     panel = panel.child(
         div()
@@ -241,7 +243,7 @@ pub(super) fn extra_sections(view: &VfxView, cx: &mut Context<VfxView>) -> impl 
             .gap_1()
             .child(action_btn(
                 "sound-add",
-                "+ sound",
+                format!("+ {}", copy::SOUND),
                 design::ButtonKind::Ghost,
                 cx,
                 |this| {
@@ -251,7 +253,7 @@ pub(super) fn extra_sections(view: &VfxView, cx: &mut Context<VfxView>) -> impl 
             ))
             .child(action_btn(
                 "sound-rm",
-                "- sound",
+                format!("- {}", copy::SOUND),
                 design::ButtonKind::Ghost,
                 cx,
                 |this| {
@@ -262,7 +264,7 @@ pub(super) fn extra_sections(view: &VfxView, cx: &mut Context<VfxView>) -> impl 
             ))
             .child(action_btn(
                 "seed+",
-                "seed +1",
+                format!("{} +1", copy::SEED),
                 design::ButtonKind::Ghost,
                 cx,
                 |this| {

@@ -5,6 +5,7 @@ use gpui::{Context, FontWeight, IntoElement, ParentElement, Styled, div, prelude
 
 use super::design;
 use super::scene_view::SceneView;
+use crate::design_copy as copy;
 
 pub(super) fn left_rail(view: &SceneView, cx: &mut Context<SceneView>) -> impl IntoElement {
     let entities = view.doc.search_entities(&view.search);
@@ -12,11 +13,12 @@ pub(super) fn left_rail(view: &SceneView, cx: &mut Context<SceneView>) -> impl I
     let markers = view.doc.markers();
     let mut rail = design::rail_panel(212.0).id("scene-left").gap_3();
     rail = rail.child(design::rail_header(
+        design::Icon::Book,
         "Outliner",
         Some(format!("{}", view.doc.entities().len())),
     ));
     let search_text = if view.search.is_empty() {
-        "search key/tag/preset".to_string()
+        copy::SEARCH_HINT.to_string()
     } else {
         format!("{}_", view.search)
     };
@@ -26,7 +28,6 @@ pub(super) fn left_rail(view: &SceneView, cx: &mut Context<SceneView>) -> impl I
             .w_full()
             .px_2()
             .py(px(4.))
-            .rounded(px(3.))
             .bg(rgb(design::INK_DEEP))
             .border_1()
             .border_color(rgb(if view.search_focus {
@@ -51,9 +52,15 @@ pub(super) fn left_rail(view: &SceneView, cx: &mut Context<SceneView>) -> impl I
     if entities.is_empty() {
         rail = rail.child(
             div()
+                .flex()
+                .flex_row()
+                .items_center()
+                .gap_1()
+                .font_family(design::font_mono())
                 .text_xs()
                 .text_color(rgb(design::INK_MUTED))
-                .child("No matching entities."),
+                .child(crate::design_copy::STAMP_INFO)
+                .child(crate::design_copy::NO_MATCH),
         );
     } else {
         let rows = entities.into_iter().enumerate().map(|(index, entity)| {
@@ -63,7 +70,7 @@ pub(super) fn left_rail(view: &SceneView, cx: &mut Context<SceneView>) -> impl I
                 Some(preset) => format!("{preset} | {}", entity.tags.join(" ")),
                 None => entity.tags.join(" "),
             };
-            let mut row = div()
+            div()
                 .id(("scene-entity-row", index))
                 .flex()
                 .flex_row()
@@ -72,14 +79,19 @@ pub(super) fn left_rail(view: &SceneView, cx: &mut Context<SceneView>) -> impl I
                 .w_full()
                 .px_1()
                 .py(px(4.))
-                .rounded(px(3.))
                 .cursor_pointer()
                 .bg(rgb(if is_selected {
-                    design::INK_HOVER
+                    design::GOLD
                 } else {
                     design::INK_RAIL
                 }))
-                .hover(|style| style.bg(rgb(design::INK_HOVER)))
+                .hover(|style| {
+                    style.bg(rgb(if is_selected {
+                        design::GOLD_HOVER
+                    } else {
+                        design::INK_HOVER
+                    }))
+                })
                 .on_click(cx.listener(move |this: &mut SceneView, _, _, cx| {
                     this.selected = Some(key.clone());
                     this.search_focus = false;
@@ -87,14 +99,19 @@ pub(super) fn left_rail(view: &SceneView, cx: &mut Context<SceneView>) -> impl I
                 }))
                 .child(
                     div()
-                        .w(px(5.))
-                        .h(px(5.))
                         .flex_shrink_0()
-                        .bg(rgb(if is_selected {
-                            design::GOLD
+                        .font_family(design::font_mono())
+                        .text_xs()
+                        .text_color(rgb(if is_selected {
+                            design::GOLD_TEXT
                         } else {
-                            design::INK_LINE
-                        })),
+                            design::INK_FAINT
+                        }))
+                        .child(if is_selected {
+                            crate::design_copy::SELECT_PREFIX
+                        } else {
+                            " "
+                        }),
                 )
                 .child(
                     div()
@@ -106,9 +123,9 @@ pub(super) fn left_rail(view: &SceneView, cx: &mut Context<SceneView>) -> impl I
                             FontWeight::NORMAL
                         })
                         .text_color(rgb(if is_selected {
-                            design::INK_TEXT
+                            design::GOLD_TEXT
                         } else {
-                            design::INK_MUTED
+                            design::INK_TEXT
                         }))
                         .flex_shrink_0()
                         .child(entity.key),
@@ -117,20 +134,24 @@ pub(super) fn left_rail(view: &SceneView, cx: &mut Context<SceneView>) -> impl I
                     div()
                         .text_xs()
                         .font_family(design::font_mono())
-                        .text_color(rgb(design::INK_FAINT))
+                        .text_color(rgb(if is_selected {
+                            design::GOLD_TEXT
+                        } else {
+                            design::INK_FAINT
+                        }))
                         .truncate()
                         .min_w(px(0.))
                         .child(meta),
-                );
-            if is_selected {
-                row = row.border_1().border_color(rgb(design::GOLD));
-            }
-            row
+                )
         });
         rail = rail.child(div().flex().flex_col().gap(px(2.)).children(rows));
     }
     rail = rail.child(rule());
-    rail = rail.child(design::rail_header("Insert preset", None));
+    rail = rail.child(design::rail_header(
+        design::Icon::RuneStone,
+        copy::INSERT_PRESET,
+        None,
+    ));
     let chips = SceneDoc::preset_names()
         .iter()
         .enumerate()
@@ -140,7 +161,6 @@ pub(super) fn left_rail(view: &SceneView, cx: &mut Context<SceneView>) -> impl I
                 .id(("scene-preset", index))
                 .px_2()
                 .py(px(3.))
-                .rounded(px(3.))
                 .border_1()
                 .border_color(rgb(design::INK_LINE))
                 .bg(rgb(design::INK_RAIL))
@@ -169,6 +189,7 @@ pub(super) fn left_rail(view: &SceneView, cx: &mut Context<SceneView>) -> impl I
     );
     rail = rail.child(rule());
     rail = rail.child(design::rail_header(
+        design::Icon::Compass,
         "Markers",
         Some(format!("{}", markers.len())),
     ));

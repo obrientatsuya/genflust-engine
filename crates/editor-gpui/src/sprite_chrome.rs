@@ -1,9 +1,11 @@
-//! Sprite editor chrome: ink-blue programme bar, command ribbon and footer.
+//! Sprite editor chrome: black programme bar with ASCII cartouche, glyph
+//! command ribbon and vellum footer.
 use editor_core::{ConflictPolicy, ShellAction};
-use gpui::{Context, FontWeight, IntoElement, ParentElement, Styled, div, prelude::*, px, rgb};
+use gpui::{Context, IntoElement, ParentElement, Styled, div, prelude::*, px, rgb};
 
 use super::design;
 use super::view::EditorView;
+use crate::design_copy as copy;
 
 impl EditorView {
     pub(super) fn header(&self, cx: &mut Context<Self>) -> impl IntoElement {
@@ -18,30 +20,18 @@ impl EditorView {
                     .gap_2()
                     .min_w(px(0.))
                     .child(design::brand_mark(design::GOLD))
-                    .child(
-                        div()
-                            .font_family(design::font_display())
-                            .text_lg()
-                            .font_weight(FontWeight::BOLD)
-                            .text_color(rgb(design::INK_TEXT))
-                            .flex_shrink_0()
-                            .child("GENFLUST"),
-                    )
-                    .child(
-                        div()
-                            .font_family(design::font_mono())
-                            .text_xs()
-                            .text_color(rgb(design::INK_FAINT))
-                            .child("/"),
-                    )
+                    .child(design::icon_glyph(
+                        design::Icon::QuillInk,
+                        design::INK_MUTED,
+                    ))
                     .child(
                         div()
                             .font_family(design::font_display())
                             .text_xs()
-                            .font_weight(FontWeight::BOLD)
+                            .font_weight(gpui::FontWeight::BOLD)
                             .text_color(rgb(design::INK_MUTED))
                             .flex_shrink_0()
-                            .child("SPRITES"),
+                            .child(copy::SPRITES),
                     )
                     .child(
                         div()
@@ -53,7 +43,7 @@ impl EditorView {
                     .child(
                         div()
                             .text_sm()
-                            .font_weight(FontWeight::SEMIBOLD)
+                            .font_weight(gpui::FontWeight::SEMIBOLD)
                             .text_color(rgb(design::INK_TEXT))
                             .truncate()
                             .child(doc.name.clone()),
@@ -64,7 +54,12 @@ impl EditorView {
                             .font_family(design::font_mono())
                             .text_color(rgb(design::INK_FAINT))
                             .flex_shrink_0()
-                            .child(format!("{}x{} | rev {revision}", doc.width, doc.height)),
+                            .child(format!(
+                                "{}x{} | {} {revision}",
+                                doc.width,
+                                doc.height,
+                                copy::REV
+                            )),
                     ),
             )
             .child(
@@ -75,50 +70,83 @@ impl EditorView {
                     .gap_2()
                     .flex_shrink_0()
                     .child(
-                        design::button("open-setup", "New / Import", design::ButtonKind::OnDark)
-                            .on_click(cx.listener(|this: &mut Self, _, _, cx| {
+                        design::icon_button(
+                            "open-setup",
+                            design::Icon::MetalGate,
+                            copy::NEW_IMPORT,
+                            design::ButtonKind::OnDark,
+                        )
+                        .on_click(cx.listener(
+                            |this: &mut Self, _, _, cx| {
                                 this.setup_open = !this.setup_open;
                                 if this.setup_open {
                                     this.guide_open = false;
                                 }
                                 this.text_focus = None;
                                 cx.notify();
-                            })),
+                            },
+                        )),
                     )
                     .child(
-                        design::button("open-guide", "Guide", design::ButtonKind::OnDark).on_click(
-                            cx.listener(|this: &mut Self, _, _, cx| {
+                        design::icon_button(
+                            "open-guide",
+                            design::Icon::Compass,
+                            copy::GUIDE,
+                            design::ButtonKind::OnDark,
+                        )
+                        .on_click(cx.listener(
+                            |this: &mut Self, _, _, cx| {
                                 this.guide_open = !this.guide_open;
                                 if this.guide_open {
                                     this.setup_open = false;
                                 }
                                 this.text_focus = None;
                                 cx.notify();
-                            }),
-                        ),
+                            },
+                        )),
                     )
                     .child(
-                        design::button("open-commands", "Commands", design::ButtonKind::OnDark)
-                            .on_click(cx.listener(|this: &mut Self, _, _, cx| {
+                        design::icon_button(
+                            "open-commands",
+                            design::Icon::Cog,
+                            copy::COMMANDS,
+                            design::ButtonKind::OnDark,
+                        )
+                        .on_click(cx.listener(
+                            |this: &mut Self, _, _, cx| {
                                 this.command_open = !this.command_open;
                                 cx.notify();
-                            })),
+                            },
+                        )),
                     )
-                    .child(design::keycap_dark("Ctrl K"))
+                    .child(design::keycap_dark(copy::CTRL_K))
                     .child(
-                        design::button("validate", "Validate", design::ButtonKind::OnDark)
-                            .on_click(cx.listener(|this: &mut Self, _, _, cx| {
+                        design::icon_button(
+                            "validate",
+                            design::Icon::Anvil,
+                            copy::VALIDATE,
+                            design::ButtonKind::OnDark,
+                        )
+                        .on_click(cx.listener(
+                            |this: &mut Self, _, _, cx| {
                                 this.run_action(ShellAction::Check);
                                 cx.notify();
-                            })),
+                            },
+                        )),
                     )
                     .child(
-                        design::button("save", "Save", design::ButtonKind::OnDarkPrimary).on_click(
-                            cx.listener(|this: &mut Self, _, _, cx| {
+                        design::icon_button(
+                            "save",
+                            design::Icon::Save,
+                            copy::SAVE,
+                            design::ButtonKind::OnDarkPrimary,
+                        )
+                        .on_click(cx.listener(
+                            |this: &mut Self, _, _, cx| {
                                 let _ = this.shell.save();
                                 cx.notify();
-                            }),
-                        ),
+                            },
+                        )),
                     ),
             )
     }
@@ -134,25 +162,10 @@ impl EditorView {
             .bg(rgb(design::SURFACE))
             .border_b_1()
             .border_color(rgb(design::BORDER))
-            .child(
-                div()
-                    .flex()
-                    .flex_row()
-                    .items_center()
-                    .justify_between()
-                    .gap_3()
-                    .child(design::section_header("Commands", Some("Ctrl+K".into())))
-                    .child(
-                        div()
-                            .text_xs()
-                            .font_family(design::font_mono())
-                            .text_color(rgb(design::TEXT_FAINT))
-                            .truncate()
-                            .child(
-                                "B pencil | E eraser | I eyedropper | U bucket | C select | V move",
-                            ),
-                    ),
-            )
+            .child(design::section_header(
+                copy::COMMANDS,
+                Some("Ctrl+K".into()),
+            ))
             .child(
                 div()
                     .flex()
@@ -161,17 +174,21 @@ impl EditorView {
                     .items_center()
                     .gap_2()
                     .child(
-                        design::button("cmd-save", "Save", design::ButtonKind::Primary).on_click(
-                            cx.listener(|this: &mut Self, _, _, cx| {
+                        design::button("cmd-save", copy::SAVE, design::ButtonKind::Primary)
+                            .on_click(cx.listener(|this: &mut Self, _, _, cx| {
                                 let _ = this.shell.save();
                                 this.command_open = false;
                                 cx.notify();
-                            }),
-                        ),
+                            })),
                     )
                     .child(
-                        design::button("cmd-force", "Force save", design::ButtonKind::Secondary)
-                            .on_click(cx.listener(|this: &mut Self, _, _, cx| {
+                        design::button(
+                            "cmd-force",
+                            copy::FORCE_SAVE,
+                            design::ButtonKind::Secondary,
+                        )
+                        .on_click(cx.listener(
+                            |this: &mut Self, _, _, cx| {
                                 if let Err(err) =
                                     this.shell.session.save_with(ConflictPolicy::Overwrite)
                                 {
@@ -181,10 +198,11 @@ impl EditorView {
                                 this.shell.sync_from_session();
                                 this.command_open = false;
                                 cx.notify();
-                            })),
+                            },
+                        )),
                     )
                     .child(
-                        design::button("cmd-undo", "Undo", design::ButtonKind::Ghost).on_click(
+                        design::button("cmd-undo", copy::UNDO, design::ButtonKind::Ghost).on_click(
                             cx.listener(|this: &mut Self, _, _, cx| {
                                 this.shell.undo();
                                 this.command_open = false;
@@ -193,7 +211,7 @@ impl EditorView {
                         ),
                     )
                     .child(
-                        design::button("cmd-redo", "Redo", design::ButtonKind::Ghost).on_click(
+                        design::button("cmd-redo", copy::REDO, design::ButtonKind::Ghost).on_click(
                             cx.listener(|this: &mut Self, _, _, cx| {
                                 this.shell.redo();
                                 this.command_open = false;
@@ -202,7 +220,7 @@ impl EditorView {
                         ),
                     )
                     .child(
-                        design::button("cmd-reload", "Reload asset", design::ButtonKind::Ghost)
+                        design::button("cmd-reload", copy::RELOAD_ASSET, design::ButtonKind::Ghost)
                             .on_click(cx.listener(|this: &mut Self, _, _, cx| {
                                 this.run_action(ShellAction::ReloadAsset);
                                 this.command_open = false;
@@ -213,19 +231,20 @@ impl EditorView {
     }
 
     pub(super) fn footer(&self) -> impl IntoElement {
-        let (color, text) = if let Some(err) = &self.shell.last_error {
-            (design::ERR, err.clone())
+        let (tone, text) = if let Some(err) = &self.shell.last_error {
+            (design::Tone::Err, err.clone())
         } else if !self.shell.diagnostics.is_empty() {
             (
-                design::WARN,
+                design::Tone::Warn,
                 format!(
-                    "{} diagnostic(s): {}",
+                    "{} {}: {}",
                     self.shell.diagnostics.len(),
+                    copy::DIAGNOSTICS,
                     self.shell.diagnostics[0]
                 ),
             )
         } else {
-            (design::OK, self.shell.status.clone())
+            (design::Tone::Ok, self.shell.status.clone())
         };
         design::footer_bar()
             .font_family(design::font_mono())
@@ -236,7 +255,7 @@ impl EditorView {
                     .items_center()
                     .gap_2()
                     .min_w(px(0.))
-                    .child(design::status_dot(color))
+                    .child(design::status_dot(tone))
                     .child(
                         div()
                             .text_color(rgb(design::TEXT_MUTED))
@@ -252,11 +271,10 @@ impl EditorView {
                     .gap_2()
                     .flex_shrink_0()
                     .text_color(rgb(design::TEXT_FAINT))
-                    .child("Drop PSD/PNG to import")
                     .child(design::keycap("Ctrl+S"))
-                    .child("save")
+                    .child(copy::SAVE)
                     .child(design::keycap("Ctrl+Z"))
-                    .child("undo"),
+                    .child(copy::UNDO),
             )
     }
 }

@@ -5,6 +5,7 @@ use juice::VfxPreviewSim;
 
 use super::design;
 use super::vfx_preview::{palette_colors, quad};
+use crate::design_copy as copy;
 
 pub(super) fn filmstrip(session: &VfxSession) -> impl IntoElement {
     let frames = filmstrip_frames(session);
@@ -41,7 +42,6 @@ pub(super) fn filmstrip(session: &VfxSession) -> impl IntoElement {
             .gap_1()
             .child(
                 div()
-                    .rounded_sm()
                     .overflow_hidden()
                     .border_1()
                     .border_color(rgb(design::BORDER))
@@ -51,7 +51,7 @@ pub(super) fn filmstrip(session: &VfxSession) -> impl IntoElement {
                 div()
                     .text_xs()
                     .text_color(rgb(design::TEXT_FAINT))
-                    .child(format!("tick {tick}")),
+                    .child(format!("{} {tick}", copy::TICK)),
             )
     });
     div()
@@ -59,8 +59,8 @@ pub(super) fn filmstrip(session: &VfxSession) -> impl IntoElement {
         .flex_col()
         .gap_2()
         .child(design::section_header(
-            "Deterministic filmstrip",
-            Some("same seed and effect = same frames".into()),
+            copy::FILMSTRIP,
+            Some(copy::SAME_SEED.into()),
         ))
         .child(div().flex().flex_row().gap_2().flex_wrap().children(cells))
 }

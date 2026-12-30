@@ -10,9 +10,7 @@ use core::DEFAULT_SEED;
 mod net_args;
 
 pub(crate) fn usage() {
-    eprintln!(
-        "engine <run|state|log|replay|filmstrip|ascii|profile|bench|diff|check|screenshot|test|cycle|new|snapshot|api|eval|dev|rewind|playtest|why|plugin|map|status|resume|docs|examples|search|telemetry|mcp|live|assets|art|scaffold|edit|record|build|board> [flags] [args]"
-    );
+    eprintln!("{}", crate::banner::USAGE);
 }
 
 pub(crate) fn usage_error(msg: &str) -> ExitCode {

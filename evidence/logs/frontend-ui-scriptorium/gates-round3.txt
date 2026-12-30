@@ -1,0 +1,110 @@
+=== cargo test -p editor-gpui ===
+running 3 tests
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+running 6 tests
+test result: ok. 6 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+running 7 tests
+test result: ok. 7 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.02s
+running 7 tests
+test result: ok. 7 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.01s
+running 9 tests
+test result: ok. 9 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+running 9 tests
+test result: ok. 9 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.01s
+running 0 tests
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+=== cargo check -p editor-gpui --features gpui ===
+    Finished `dev` profile [optimized + debuginfo] target(s) in 1.25s
+=== cargo test -p editor-gpui --features gpui ===
+running 5 tests
+test result: ok. 5 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+running 6 tests
+test result: ok. 6 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.01s
+running 7 tests
+test result: ok. 7 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.03s
+running 7 tests
+test result: ok. 7 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.01s
+running 9 tests
+test result: ok. 9 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.01s
+running 9 tests
+test result: ok. 9 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.01s
+running 0 tests
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+=== cargo fmt --check ===
+fmt exit: 0
+=== cargo clippy --all-targets -- -D warnings ===
+    Finished `dev` profile [optimized + debuginfo] target(s) in 2.57s
+=== cargo clippy -p editor-gpui --features gpui --all-targets -- -D warnings ===
+    Finished `dev` profile [optimized + debuginfo] target(s) in 3.14s
+=== cargo xtask arch-check ===
+arch-check: ok (435 arquivos Rust, 16 traits, 50 funções API, 0 gerados excluídos)
+=== cargo xtask token-budget ===
+     Running `target\debug\xtask.exe token-budget`
+token-budget: llms.txt ≈2264/3000 tokens
+token-budget: filmstrip 4 frames → mosaico PNG (1114 bytes)
+token-budget: cycle ok 3/10 tokens
+token-budget: cycle fail 30/200 tokens
+token-budget: state 413/500 tokens
+token-budget: map 39/300 tokens
+token-budget: resume 82/400 tokens
+token-budget: error 42/150 tokens
+token-budget: ok
+=== cargo test (workspace) ===
+workspace totals: passed=497 failed=0 ignored=11
+test binaries ok: 154, FAILED lines: 0
+exit: 0
+=== cargo tree -p app -e normal | grep -c gpui ===
+0
+=== mutation proof on GREEN HEAD (2e1afc0), each reverted with git checkout -- ===
+### MUT-a1 scene_inspector_components FieldOrigin -> design::INFO over SURFACE
+ 1 file changed, 5 insertions(+), 3 deletions(-)
+test state_helpers_are_wired_into_the_screens ... FAILED
+test no_screen_module_paints_with_design_info ... FAILED
+thread 'state_helpers_are_wired_into_the_screens' (18348) panicked at crates\editor-gpui\tests\ui_state.rs:133:5:
+    "scene_inspector_components.rs must call design_state::field_origin_color(...)",
+thread 'no_screen_module_paints_with_design_info' (4192) panicked at crates\editor-gpui\tests\ui_state.rs:158:5:
+screen modules must use named state helpers, not design::INFO: [
+    "scene_inspector_components.rs:120: FieldOrigin::Preset => design::INFO,",
+test result: FAILED. 7 passed; 2 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.01s
+### MUT-b2 vfx_sidebar diagnostic_head -> inline format!
+ 1 file changed, 1 insertion(+), 1 deletion(-)
+test state_helpers_are_wired_into_the_screens ... FAILED
+thread 'state_helpers_are_wired_into_the_screens' (18644) panicked at crates\editor-gpui\tests\ui_state.rs:133:5:
+    "vfx_sidebar.rs must call design_state::diagnostic_head(...)",
+test result: FAILED. 8 passed; 1 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+### MUT-b1 vfx_inspector selection_border -> design::INFO
+ 1 file changed, 1 insertion(+), 1 deletion(-)
+test state_helpers_are_wired_into_the_screens ... FAILED
+test no_screen_module_paints_with_design_info ... FAILED
+thread 'state_helpers_are_wired_into_the_screens' (5256) panicked at crates\editor-gpui\tests\ui_state.rs:133:5:
+    "vfx_inspector.rs must call design_state::selection_border(...)",
+thread 'no_screen_module_paints_with_design_info' (10188) panicked at crates\editor-gpui\tests\ui_state.rs:158:5:
+screen modules must use named state helpers, not design::INFO: [
+    "vfx_inspector.rs:131: design::INFO",
+test result: FAILED. 7 passed; 2 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.01s
+### MUT-c1 scene_pending pending_row_text -> inline format!
+ 1 file changed, 1 insertion(+), 1 deletion(-)
+test state_helpers_are_wired_into_the_screens ... FAILED
+thread 'state_helpers_are_wired_into_the_screens' (18644) panicked at crates\editor-gpui\tests\ui_state.rs:133:5:
+    "scene_pending.rs must call design_state::pending_row_text(...)",
+test result: FAILED. 8 passed; 1 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.01s
+### MUT-extra design_copy STAMP_ERROR [x] -> U+2717
+ 1 file changed, 1 insertion(+), 1 deletion(-)
+test contract_stamp_glyphs_are_in_texts_and_within_limits ... FAILED
+test ui_texts_are_centralised_and_obey_the_copy_limits ... FAILED
+thread 'contract_stamp_glyphs_are_in_texts_and_within_limits' (19932) panicked at crates\editor-gpui\tests\ui_copy.rs:95:9:
+contract stamp "[x]" missing from design_copy::TEXTS
+thread 'ui_texts_are_centralised_and_obey_the_copy_limits' (21140) panicked at crates\editor-gpui\tests\ui_copy.rs:75:9:
+test result: FAILED. 5 passed; 2 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.02s
+test every_contract_state_tone_emits_a_unique_glyph ... FAILED
+test diagnostic_card_head_carries_error_glyph ... FAILED
+test stamps_are_the_exact_contract_literals ... FAILED
+thread 'every_contract_state_tone_emits_a_unique_glyph' (3696) panicked at crates\editor-gpui\tests\ui_state.rs:51:9:
+  left: "✗"
+ right: "[x]"
+thread 'diagnostic_card_head_carries_error_glyph' (20988) panicked at crates\editor-gpui\tests\ui_state.rs:97:5:
+thread 'stamps_are_the_exact_contract_literals' (14132) panicked at crates\editor-gpui\tests\ui_state.rs:31:5:
+### restored
+?? evidence/logs/frontend-ui-scriptorium/gates-round3.txt
+?? evidence/logs/frontend-ui-scriptorium/green-round3.txt
+?? evidence/logs/frontend-ui-scriptorium/red-round3.txt

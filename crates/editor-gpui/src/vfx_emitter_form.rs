@@ -6,6 +6,7 @@ use super::design;
 use super::vfx_emitter_limits::{emission_row, limits_form};
 use super::vfx_inspector::action_btn;
 use super::vfx_view::VfxView;
+use crate::design_copy as copy;
 
 pub(super) fn emitter_form(
     index: usize,
@@ -31,7 +32,6 @@ pub(super) fn emitter_form(
         .flex_col()
         .gap_2()
         .p_2()
-        .rounded_lg()
         .bg(rgb(design::SURFACE))
         .border_1()
         .border_color(rgb(design::BORDER_STRONG))
@@ -47,7 +47,7 @@ pub(super) fn emitter_form(
                         .flex_row()
                         .items_center()
                         .gap_2()
-                        .child(design::status_dot(design::ACCENT))
+                        .child(design::status_dot(design::Tone::Neutral))
                         .child(
                             div()
                                 .text_xs()
@@ -56,7 +56,11 @@ pub(super) fn emitter_form(
                                 .child(format!(
                                     "#{index} {}{}",
                                     shape.label(),
-                                    if continuous { " continuous" } else { " burst" }
+                                    if continuous {
+                                        copy::CONTINUOUS
+                                    } else {
+                                        copy::BURST
+                                    }
                                 )),
                         ),
                 )
@@ -79,7 +83,7 @@ pub(super) fn emitter_form(
                 .gap_1()
                 .child(action_btn(
                     ("emitter-shape", index),
-                    "shape ->",
+                    format!("{} ->", copy::SHAPE),
                     design::ButtonKind::Secondary,
                     cx,
                     move |this| {
@@ -91,7 +95,7 @@ pub(super) fn emitter_form(
                 ))
                 .child(action_btn(
                     ("emitter-count-", index),
-                    "count -",
+                    format!("{} -", copy::COUNT),
                     design::ButtonKind::Ghost,
                     cx,
                     move |this| {
@@ -102,7 +106,7 @@ pub(super) fn emitter_form(
                 ))
                 .child(action_btn(
                     ("emitter-count+", index),
-                    "count +",
+                    format!("{} +", copy::COUNT),
                     design::ButtonKind::Ghost,
                     cx,
                     move |this| {

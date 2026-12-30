@@ -3,8 +3,8 @@
 //! value and are reported as structured warnings.
 use std::path::Path;
 
-use crate::palette::LIVE_PALETTE;
-pub use crate::palette::live_palette;
+// Seam do contrato UI (secao 3): testes leem a tabela de 32 indices.
+pub use crate::palette::{LIVE_PALETTE, live_palette};
 use crate::theme_parse::parse_theme;
 use api::EngineError;
 use gfx::Rgba;
@@ -12,6 +12,8 @@ use serde::Deserialize;
 
 pub const PALETTE_SIZE: u8 = 32;
 pub const FONTS: &[&str] = &["bitmap_5x7", "compact_3x5"];
+/// Piso AA (WCAG 2.x) para texto de estado sobre o bg do tema.
+const MIN_CONTRAST: f32 = 4.5;
 
 #[derive(Debug, Clone, PartialEq, Eq, Deserialize)]
 pub struct Theme {
@@ -253,7 +255,7 @@ impl Theme {
             ("text", self.text),
         ] {
             let ratio = self.contrast_ratio(color);
-            if ratio < 2.0 {
+            if ratio < MIN_CONTRAST {
                 out.push(format!(
                     "low contrast on {key} (index {color}, {ratio:.2}:1); use --theme high_contrast"
                 ));

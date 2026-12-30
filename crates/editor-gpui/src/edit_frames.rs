@@ -1,9 +1,10 @@
-//! Layers panel for the sprite editor (ink-blue rail, gold layer cell).
+//! Layers panel for the sprite editor (black rail, inverted selected cell).
 use editor_core::ShellState;
 use gpui::{Context, FontWeight, IntoElement, ParentElement, Styled, div, prelude::*, px, rgb};
 
 use super::design;
 use super::view::EditorView;
+use crate::design_copy as copy;
 
 pub(super) fn layers_panel(shell: &ShellState, cx: &mut Context<EditorView>) -> impl IntoElement {
     let layers = (0..shell.session.layer_count()).map(|index| {
@@ -20,14 +21,19 @@ pub(super) fn layers_panel(shell: &ShellState, cx: &mut Context<EditorView>) -> 
             .w_full()
             .px_1()
             .py(px(3.))
-            .rounded(px(3.))
             .cursor_pointer()
             .bg(rgb(if selected {
-                design::INK_HOVER
+                design::GOLD
             } else {
                 design::INK_RAIL
             }))
-            .hover(|style| style.bg(rgb(design::INK_HOVER)))
+            .hover(|style| {
+                style.bg(rgb(if selected {
+                    design::GOLD_HOVER
+                } else {
+                    design::INK_HOVER
+                }))
+            })
             .on_click(cx.listener(move |this: &mut EditorView, _, _, cx| {
                 let _ = this.shell.session.set_active_layer(index);
                 this.shell.sync_from_session();
@@ -35,14 +41,19 @@ pub(super) fn layers_panel(shell: &ShellState, cx: &mut Context<EditorView>) -> 
             }))
             .child(
                 div()
-                    .w(px(5.))
-                    .h(px(5.))
                     .flex_shrink_0()
-                    .bg(rgb(if selected {
-                        design::GOLD
+                    .font_family(design::font_mono())
+                    .text_xs()
+                    .text_color(rgb(if selected {
+                        design::GOLD_TEXT
                     } else {
-                        design::INK_LINE
-                    })),
+                        design::INK_FAINT
+                    }))
+                    .child(if selected {
+                        crate::design_copy::SELECT_PREFIX
+                    } else {
+                        " "
+                    }),
             )
             .child(
                 div()
@@ -57,11 +68,11 @@ pub(super) fn layers_panel(shell: &ShellState, cx: &mut Context<EditorView>) -> 
                         FontWeight::NORMAL
                     })
                     .text_color(rgb(if selected {
-                        design::INK_TEXT
+                        design::GOLD_TEXT
                     } else {
                         design::INK_MUTED
                     }))
-                    .child(format!("{name}{}", if visible { "" } else { " (hidden)" })),
+                    .child(format!("{name}{}", if visible { "" } else { copy::HIDDEN })),
             )
             .child(
                 design::button(
@@ -96,12 +107,13 @@ pub(super) fn layers_panel(shell: &ShellState, cx: &mut Context<EditorView>) -> 
                         .flex_1()
                         .min_w(px(0.))
                         .child(design::rail_header(
-                            "Layers",
+                            design::Icon::ScrollUnfurled,
+                            crate::design_copy::LAYERS,
                             Some(format!("{}", shell.session.layer_count())),
                         )),
                 )
                 .child(
-                    design::button("add-layer", "+ layer", design::ButtonKind::OnDark)
+                    design::button("add-layer", copy::ADD_LAYER, design::ButtonKind::OnDark)
                         .h(px(22.))
                         .px_1()
                         .on_click(cx.listener(|this: &mut EditorView, _, _, cx| {

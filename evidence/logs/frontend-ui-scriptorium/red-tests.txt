@@ -1,0 +1,285 @@
+warning: constant `TSV` is never used
+  --> crates\editor-gpui\src\design_icons.rs:12:7
+   |
+12 | const TSV: &str = "";
+   |       ^^^
+   |
+   = note: `#[warn(dead_code)]` (part of `#[warn(unused)]`) on by default
+
+warning: `editor-gpui` (lib) generated 1 warning
+warning: `editor-gpui` (lib test) generated 1 warning (1 duplicate)
+   Compiling editor-gpui v0.1.0 (C:\Users\Administrator\Documents\genflust-engine\crates\editor-gpui)
+    Finished `test` profile [optimized + debuginfo] target(s) in 0.95s
+     Running unittests src\lib.rs (target\debug\deps\editor_gpui-5696cb357c88bebc.exe)
+
+running 3 tests
+test tests::open_state_reports_missing_project_before_ui ... ok
+test tests::open_vfx_state_validates_before_ui ... ok
+test tests::open_scene_state_validates_before_ui ... ok
+
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests\ui_ascii.rs (target\debug\deps\ui_ascii-61c8262bcfd65cb2.exe)
+
+running 6 tests
+test brand_cartouche_fits_one_line_of_64_columns ... FAILED
+test empty_states_fit_48_by_8 ... FAILED
+test rules_fit_one_line_of_80_columns ... FAILED
+test stage_corner_and_key_brackets_are_small_ascii_tokens ... FAILED
+test wordmark_fits_64_by_10 ... FAILED
+test ascii_art_is_used_in_the_screens ... FAILED
+
+failures:
+
+---- brand_cartouche_fits_one_line_of_64_columns stdout ----
+
+thread 'brand_cartouche_fits_one_line_of_64_columns' (3420) panicked at crates\editor-gpui\tests\ui_ascii.rs:78:5:
+BRAND_CARTOUCHE is empty
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+---- empty_states_fit_48_by_8 stdout ----
+
+thread 'empty_states_fit_48_by_8' (16124) panicked at crates\editor-gpui\tests\ui_ascii.rs:78:5:
+EMPTY_LIVE is empty
+
+---- rules_fit_one_line_of_80_columns stdout ----
+
+thread 'rules_fit_one_line_of_80_columns' (7344) panicked at crates\editor-gpui\tests\ui_ascii.rs:78:5:
+RULE_LIGHT is empty
+
+---- stage_corner_and_key_brackets_are_small_ascii_tokens stdout ----
+
+thread 'stage_corner_and_key_brackets_are_small_ascii_tokens' (5528) panicked at crates\editor-gpui\tests\ui_ascii.rs:36:5:
+STAGE_CORNER is empty
+
+---- wordmark_fits_64_by_10 stdout ----
+
+thread 'wordmark_fits_64_by_10' (17048) panicked at crates\editor-gpui\tests\ui_ascii.rs:78:5:
+WORDMARK is empty
+
+---- ascii_art_is_used_in_the_screens stdout ----
+
+thread 'ascii_art_is_used_in_the_screens' (15496) panicked at crates\editor-gpui\tests\ui_ascii.rs:70:9:
+design_ascii::BRAND_CARTOUCHE is never referenced in the screens
+
+
+failures:
+    ascii_art_is_used_in_the_screens
+    brand_cartouche_fits_one_line_of_64_columns
+    empty_states_fit_48_by_8
+    rules_fit_one_line_of_80_columns
+    stage_corner_and_key_brackets_are_small_ascii_tokens
+    wordmark_fits_64_by_10
+
+test result: FAILED. 0 passed; 6 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+error: test failed, to rerun pass `-p editor-gpui --test ui_ascii`
+     Running tests\ui_copy.rs (target\debug\deps\ui_copy-f1f93fe5a0765ad5.exe)
+
+running 4 tests
+test banned_copy_list_matches_the_contract_exactly ... ok
+test banned_phrases_are_detected_by_the_scanner ... ok
+test ui_texts_are_centralised_and_obey_the_copy_limits ... FAILED
+test no_banned_phrase_survives_in_any_source_file ... FAILED
+
+failures:
+
+---- ui_texts_are_centralised_and_obey_the_copy_limits stdout ----
+
+thread 'ui_texts_are_centralised_and_obey_the_copy_limits' (15532) panicked at crates\editor-gpui\tests\ui_copy.rs:61:5:
+design_copy::TEXTS must list the UI copy, got 0 entries
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+---- no_banned_phrase_survives_in_any_source_file stdout ----
+
+thread 'no_banned_phrase_survives_in_any_source_file' (9588) panicked at crates\editor-gpui\tests\ui_copy.rs:56:5:
+banned copy still present: [
+    "C:\\Users\\Administrator\\Documents\\genflust-engine\\crates\\editor-gpui\\src\\canvas_fit.rs:1: \"1x\"",
+    "C:\\Users\\Administrator\\Documents\\genflust-engine\\crates\\editor-gpui\\src\\canvas_fit.rs:5: \"1x\"",
+    "C:\\Users\\Administrator\\Documents\\genflust-engine\\crates\\editor-gpui\\src\\canvas_view.rs:1: \"1x\"",
+    "C:\\Users\\Administrator\\Documents\\genflust-engine\\crates\\editor-gpui\\src\\canvas_view.rs:172: \"1x\"",
+    "C:\\Users\\Administrator\\Documents\\genflust-engine\\crates\\editor-gpui\\src\\inspector.rs:143: \"DRAW -> FRAMES -> PLAY -> SAVE\"",
+    "C:\\Users\\Administrator\\Documents\\genflust-engine\\crates\\editor-gpui\\src\\inspector.rs:149: \"Ctrl+S saves. New / Import creates a sprite or imports PSD/PNG.\"",
+    "C:\\Users\\Administrator\\Documents\\genflust-engine\\crates\\editor-gpui\\src\\live_feed.rs:53: \"No actions yet. File edits, checks and trace events appear here.\"",
+    "C:\\Users\\Administrator\\Documents\\genflust-engine\\crates\\editor-gpui\\src\\live_feed.rs:89: \"Waiting for the agent\"",
+    "C:\\Users\\Administrator\\Documents\\genflust-engine\\crates\\editor-gpui\\src\\live_feed.rs:95: \"Run a command or edit a file. Actions appear here.\"",
+    "C:\\Users\\Administrator\\Documents\\genflust-engine\\crates\\editor-gpui\\src\\live_scene.rs:46: \"This project runs from main.luau.\"",
+    "C:\\Users\\Administrator\\Documents\\genflust-engine\\crates\\editor-gpui\\src\\live_scene.rs:175: \"Click an entity in the scene or the game.\"",
+    "C:\\Users\\Administrator\\Documents\\genflust-engine\\crates\\editor-gpui\\src\\live_timeline.rs:53: \"Select a tick above to inspect the event.\"",
+    "C:\\Users\\Administrator\\Documents\\genflust-engine\\crates\\editor-gpui\\src\\scene_chrome.rs:145: \"Click/drag stage to select and move\"",
+    "C:\\Users\\Administrator\\Documents\\genflust-engine\\crates\\editor-gpui\\src\\scene_inspector.rs:24: \"Select an entity in the outliner or stage.\"",
+    "C:\\Users\\Administrator\\Documents\\genflust-engine\\crates\\editor-gpui\\src\\scene_pending.rs:42: \"Document matches disk. Edits stay staged until Save.\"",
+    "C:\\Users\\Administrator\\Documents\\genflust-engine\\crates\\editor-gpui\\src\\scene_stage.rs:59: \"320x180 scene space | click to select, drag to move Transform\"",
+    "C:\\Users\\Administrator\\Documents\\genflust-engine\\crates\\editor-gpui\\src\\sprite_chrome.rs:255: \"Drop PSD/PNG to import\"",
+    "C:\\Users\\Administrator\\Documents\\genflust-engine\\crates\\editor-gpui\\src\\sprite_preview.rs:82: \"Loop and fps come from the animation metadata.\"",
+    "C:\\Users\\Administrator\\Documents\\genflust-engine\\crates\\editor-gpui\\src\\sprite_setup.rs:65: \"Creates assets/<name>.png + sidecar TOML.\"",
+    "C:\\Users\\Administrator\\Documents\\genflust-engine\\crates\\editor-gpui\\src\\sprite_setup.rs:111: \"Uses the Name above; choose a fresh name before importing.\"",
+    "C:\\Users\\Administrator\\Documents\\genflust-engine\\crates\\editor-gpui\\src\\vfx_view.rs:260: \"Live preview | runtime Juice engine | same seed, same pixels\"",
+]
+
+
+failures:
+    no_banned_phrase_survives_in_any_source_file
+    ui_texts_are_centralised_and_obey_the_copy_limits
+
+test result: FAILED. 2 passed; 2 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.02s
+
+error: test failed, to rerun pass `-p editor-gpui --test ui_copy`
+     Running tests\ui_icons.rs (target\debug\deps\ui_icons-54574ece5986dda5.exe)
+
+running 6 tests
+test font_family_and_sha_are_the_contract_values ... ok
+test curated_icon_set_is_between_12_and_40_and_every_icon_is_in_the_map ... FAILED
+test embedded_ttf_has_contract_size_and_true_type_header ... FAILED
+test glyph_map_has_the_496_css_entries_in_the_private_use_range ... FAILED
+test known_contract_codepoints_are_mapped ... FAILED
+test font_is_registered_before_every_window_opens ... FAILED
+
+failures:
+
+---- curated_icon_set_is_between_12_and_40_and_every_icon_is_in_the_map stdout ----
+
+thread 'curated_icon_set_is_between_12_and_40_and_every_icon_is_in_the_map' (16148) panicked at crates\editor-gpui\tests\ui_icons.rs:95:5:
+curated Icon count 1 outside 12..=40
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+---- embedded_ttf_has_contract_size_and_true_type_header stdout ----
+
+thread 'embedded_ttf_has_contract_size_and_true_type_header' (3456) panicked at crates\editor-gpui\tests\ui_icons.rs:21:5:
+assertion `left == right` failed: rpgawesome-webfont.ttf length
+  left: 0
+ right: 148988
+
+---- glyph_map_has_the_496_css_entries_in_the_private_use_range stdout ----
+
+thread 'glyph_map_has_the_496_css_entries_in_the_private_use_range' (5476) panicked at crates\editor-gpui\tests\ui_icons.rs:42:5:
+assertion `left == right` failed: rpg-awesome-map.tsv lines
+  left: 0
+ right: 496
+
+---- known_contract_codepoints_are_mapped stdout ----
+
+thread 'known_contract_codepoints_are_mapped' (7804) panicked at crates\editor-gpui\tests\ui_icons.rs:84:9:
+assertion `left == right` failed: codepoint for anvil
+  left: None
+ right: Some(59657)
+
+---- font_is_registered_before_every_window_opens stdout ----
+
+thread 'font_is_registered_before_every_window_opens' (14572) panicked at crates\editor-gpui\tests\ui_icons.rs:117:9:
+window.rs does not register the icon font bytes
+
+
+failures:
+    curated_icon_set_is_between_12_and_40_and_every_icon_is_in_the_map
+    embedded_ttf_has_contract_size_and_true_type_header
+    font_is_registered_before_every_window_opens
+    glyph_map_has_the_496_css_entries_in_the_private_use_range
+    known_contract_codepoints_are_mapped
+
+test result: FAILED. 1 passed; 5 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+error: test failed, to rerun pass `-p editor-gpui --test ui_icons`
+     Running tests\ui_tokens.rs (target\debug\deps\ui_tokens-8f2c4c046c49607f.exe)
+
+running 8 tests
+test contrast_ratio_matches_known_reference_values ... ok
+test ink_text_on_ink_reaches_five_point_five ... ok
+test layout_constants_are_unchanged ... ok
+test design_tokens_file_has_only_achromatic_contract_hexes ... FAILED
+test every_token_matches_the_contract_hex_and_is_achromatic ... FAILED
+test required_pairs_meet_wcag_contrast ... FAILED
+test state_pairs_are_all_encoded_in_the_contrast_table ... FAILED
+test no_hex_colour_literals_outside_design_tokens ... FAILED
+
+failures:
+
+---- design_tokens_file_has_only_achromatic_contract_hexes stdout ----
+
+thread 'design_tokens_file_has_only_achromatic_contract_hexes' (13724) panicked at crates\editor-gpui\tests\ui_tokens.rs:71:9:
+design_tokens.rs hex 0x132A46 is chromatic
+
+---- every_token_matches_the_contract_hex_and_is_achromatic stdout ----
+
+thread 'every_token_matches_the_contract_hex_and_is_achromatic' (12132) panicked at crates\editor-gpui\tests\ui_tokens.rs:55:9:
+assertion `left == right` failed: token INK differs from contract
+  left: 1256006
+ right: 0
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+---- required_pairs_meet_wcag_contrast stdout ----
+
+thread 'required_pairs_meet_wcag_contrast' (14328) panicked at crates\editor-gpui\tests\ui_tokens.rs:115:9:
+pair INK_FAINT on INK_HOVER (meta text on hover) = 4.15:1 < 4.5:1
+
+---- state_pairs_are_all_encoded_in_the_contrast_table stdout ----
+
+thread 'state_pairs_are_all_encoded_in_the_contrast_table' (16136) panicked at crates\editor-gpui\tests\ui_tokens.rs:142:9:
+state pair ACCENT/ACCENT_TEXT missing from REQUIRED_PAIRS
+
+---- no_hex_colour_literals_outside_design_tokens stdout ----
+
+thread 'no_hex_colour_literals_outside_design_tokens' (15908) panicked at crates\editor-gpui\tests\ui_tokens.rs:98:5:
+hex colour literals outside design_tokens.rs: [
+    "C:\\Users\\Administrator\\Documents\\genflust-engine\\crates\\editor-gpui\\src\\canvas_paint.rs: 0xE2EBF1",
+    "C:\\Users\\Administrator\\Documents\\genflust-engine\\crates\\editor-gpui\\src\\canvas_paint.rs: 0xC9D7E1",
+    "C:\\Users\\Administrator\\Documents\\genflust-engine\\crates\\editor-gpui\\src\\canvas_paint.rs: 0x102133",
+    "C:\\Users\\Administrator\\Documents\\genflust-engine\\crates\\editor-gpui\\src\\canvas_paint.rs: 0x8A9BAB",
+    "C:\\Users\\Administrator\\Documents\\genflust-engine\\crates\\editor-gpui\\src\\canvas_paint.rs: 0x4E8FA8",
+    "C:\\Users\\Administrator\\Documents\\genflust-engine\\crates\\editor-gpui\\src\\design.rs: 0x132A46",
+    "C:\\Users\\Administrator\\Documents\\genflust-engine\\crates\\editor-gpui\\src\\design.rs: 0x0D1E33",
+    "C:\\Users\\Administrator\\Documents\\genflust-engine\\crates\\editor-gpui\\src\\design.rs: 0x183252",
+    "C:\\Users\\Administrator\\Documents\\genflust-engine\\crates\\editor-gpui\\src\\design.rs: 0x24466C",
+    "C:\\Users\\Administrator\\Documents\\genflust-engine\\crates\\editor-gpui\\src\\design.rs: 0x31557C",
+    "C:\\Users\\Administrator\\Documents\\genflust-engine\\crates\\editor-gpui\\src\\design.rs: 0xF2F7FB",
+    "C:\\Users\\Administrator\\Documents\\genflust-engine\\crates\\editor-gpui\\src\\design.rs: 0xB5C8D9",
+    "C:\\Users\\Administrator\\Documents\\genflust-engine\\crates\\editor-gpui\\src\\design.rs: 0x93ADC3",
+    "C:\\Users\\Administrator\\Documents\\genflust-engine\\crates\\editor-gpui\\src\\design.rs: 0xEDF2F5",
+    "C:\\Users\\Administrator\\Documents\\genflust-engine\\crates\\editor-gpui\\src\\design.rs: 0xFFFFFF",
+    "C:\\Users\\Administrator\\Documents\\genflust-engine\\crates\\editor-gpui\\src\\design.rs: 0xF4F8FA",
+    "C:\\Users\\Administrator\\Documents\\genflust-engine\\crates\\editor-gpui\\src\\design.rs: 0xE3EBF0",
+    "C:\\Users\\Administrator\\Documents\\genflust-engine\\crates\\editor-gpui\\src\\design.rs: 0xE0E9EF",
+    "C:\\Users\\Administrator\\Documents\\genflust-engine\\crates\\editor-gpui\\src\\design.rs: 0xCFDBE3",
+    "C:\\Users\\Administrator\\Documents\\genflust-engine\\crates\\editor-gpui\\src\\design.rs: 0x9FB4C3",
+    "C:\\Users\\Administrator\\Documents\\genflust-engine\\crates\\editor-gpui\\src\\design.rs: 0x102133",
+    "C:\\Users\\Administrator\\Documents\\genflust-engine\\crates\\editor-gpui\\src\\design.rs: 0x455C70",
+    "C:\\Users\\Administrator\\Documents\\genflust-engine\\crates\\editor-gpui\\src\\design.rs: 0x52697D",
+    "C:\\Users\\Administrator\\Documents\\genflust-engine\\crates\\editor-gpui\\src\\design.rs: 0xC84516",
+    "C:\\Users\\Administrator\\Documents\\genflust-engine\\crates\\editor-gpui\\src\\design.rs: 0xA5360F",
+    "C:\\Users\\Administrator\\Documents\\genflust-engine\\crates\\editor-gpui\\src\\design.rs: 0xFFFFFF",
+    "C:\\Users\\Administrator\\Documents\\genflust-engine\\crates\\editor-gpui\\src\\design.rs: 0xF5B942",
+    "C:\\Users\\Administrator\\Documents\\genflust-engine\\crates\\editor-gpui\\src\\design.rs: 0xFFCE6B",
+    "C:\\Users\\Administrator\\Documents\\genflust-engine\\crates\\editor-gpui\\src\\design.rs: 0x132A46",
+    "C:\\Users\\Administrator\\Documents\\genflust-engine\\crates\\editor-gpui\\src\\design.rs: 0x66D9F2",
+    "C:\\Users\\Administrator\\Documents\\genflust-engine\\crates\\editor-gpui\\src\\design.rs: 0x1F6B4A",
+    "C:\\Users\\Administrator\\Documents\\genflust-engine\\crates\\editor-gpui\\src\\design.rs: 0xB0323C",
+    "C:\\Users\\Administrator\\Documents\\genflust-engine\\crates\\editor-gpui\\src\\design.rs: 0x855600",
+    "C:\\Users\\Administrator\\Documents\\genflust-engine\\crates\\editor-gpui\\src\\design.rs: 0x1B5E9C",
+    "C:\\Users\\Administrator\\Documents\\genflust-engine\\crates\\editor-gpui\\src\\design.rs: 0xDFF2E8",
+    "C:\\Users\\Administrator\\Documents\\genflust-engine\\crates\\editor-gpui\\src\\design.rs: 0xFBE3E6",
+    "C:\\Users\\Administrator\\Documents\\genflust-engine\\crates\\editor-gpui\\src\\design.rs: 0xFCEFCB",
+    "C:\\Users\\Administrator\\Documents\\genflust-engine\\crates\\editor-gpui\\src\\design.rs: 0xDDEBFA",
+]
+
+
+failures:
+    design_tokens_file_has_only_achromatic_contract_hexes
+    every_token_matches_the_contract_hex_and_is_achromatic
+    no_hex_colour_literals_outside_design_tokens
+    required_pairs_meet_wcag_contrast
+    state_pairs_are_all_encoded_in_the_contrast_table
+
+test result: FAILED. 3 passed; 5 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+error: test failed, to rerun pass `-p editor-gpui --test ui_tokens`
+   Doc-tests editor_gpui
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+error: 4 targets failed:
+    `-p editor-gpui --test ui_ascii`
+    `-p editor-gpui --test ui_copy`
+    `-p editor-gpui --test ui_icons`
+    `-p editor-gpui --test ui_tokens`

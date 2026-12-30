@@ -3,6 +3,7 @@
 
 mod args;
 mod args_flags;
+mod banner;
 
 use std::env;
 use std::process::ExitCode;

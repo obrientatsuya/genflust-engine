@@ -1,0 +1,309 @@
+   Compiling editor-gpui v0.1.0 (C:\Users\Administrator\Documents\genflust-engine\crates\editor-gpui)
+    Finished `test` profile [optimized + debuginfo] target(s) in 1.07s
+     Running unittests src\lib.rs (target\debug\deps\editor_gpui-5696cb357c88bebc.exe)
+
+running 3 tests
+test tests::open_state_reports_missing_project_before_ui ... ok
+test tests::open_vfx_state_validates_before_ui ... ok
+test tests::open_scene_state_validates_before_ui ... ok
+
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests\ui_ascii.rs (target\debug\deps\ui_ascii-61c8262bcfd65cb2.exe)
+
+running 6 tests
+test brand_cartouche_fits_one_line_of_64_columns ... ok
+test empty_states_fit_48_by_8 ... ok
+test rules_fit_one_line_of_80_columns ... ok
+test wordmark_fits_64_by_10 ... ok
+test stage_corner_and_key_brackets_are_small_ascii_tokens ... ok
+test ascii_art_is_used_in_the_screens ... ok
+
+test result: ok. 6 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests\ui_copy.rs (target\debug\deps\ui_copy-f1f93fe5a0765ad5.exe)
+
+running 6 tests
+test banned_copy_list_matches_the_contract_exactly ... ok
+test banned_phrases_are_detected_by_the_scanner ... ok
+test prose_scanner_flags_screen_copy_and_allows_format_skeletons ... ok
+test ui_texts_are_centralised_and_obey_the_copy_limits ... ok
+test screen_literals_with_prose_must_live_in_design_copy ... FAILED
+test no_banned_phrase_survives_in_any_source_file ... ok
+
+failures:
+
+---- screen_literals_with_prose_must_live_in_design_copy stdout ----
+
+thread 'screen_literals_with_prose_must_live_in_design_copy' (20828) panicked at crates\editor-gpui\tests\ui_copy.rs:128:5:
+UI prose literals outside design_copy.rs: [
+    "edit_frames.rs: \" (hidden)\"",
+    "edit_frames.rs: \"+ layer\"",
+    "edit_view.rs: \"color {:02}\"",
+    "edit_view.rs: \"{} in palette\"",
+    "inspector.rs: \"rev {}\"",
+    "inspector.rs: \"{} used / {} in palette\"",
+    "inspector.rs: \"{} undo\"",
+    "inspector.rs: \"frames {} / fps {}\"",
+    "inspector.rs: \"hitbox wh\"",
+    "inspector.rs: \"sockets / slices\"",
+    "inspector.rs: \"{} diagnostic(s)\"",
+    "live_canvas.rs: \"{frame_w}x{frame_h} | nearest\"",
+    "live_chrome.rs: \"tick {} | 60 Hz\"",
+    "live_edit.rs: \"drop {}\"",
+    "live_edit.rs: \"{}.{} saved\"",
+    "live_edit.rs: \"{msg} | saved\"",
+    "live_feed.rs: \"{} ev\"",
+    "live_feed.rs: \"NOW / {}\"",
+    "live_feed.rs: \"tick {}{}\"",
+    "live_scene.rs: \"preset {p} | {}\"",
+    "live_timeline.rs: \"tick {} | {} / {} | {}\"",
+    "live_timeline.rs: \"{n} events | drag\"",
+    "scene_chrome.rs: \"{} | rev {revision}\"",
+    "scene_inspector.rs: \"preset {preset} | {}\"",
+    "scene_inspector_components.rs: \"requires {}\"",
+    "scene_inspector_components.rs: \"removed {}\"",
+    "scene_inspector_components.rs: \"Add component\"",
+    "scene_inspector_relations.rs: \"parent {} | socket {} | {}\"",
+    "scene_inspector_relations.rs: \"Spatial relation\"",
+    "scene_inspector_relations.rs: \"if removed: {line}\"",
+    "scene_inspector_relations.rs: \"Logical references\"",
+    "scene_inspector_relations.rs: \"add entity first\"",
+    "scene_pending.rs: \"{} unsaved\"",
+    "scene_rail.rs: \"search key/tag/preset\"",
+    "scene_rail.rs: \"Insert preset\"",
+    "scene_stage.rs: \"{WORLD_W:.0}x{WORLD_H:.0} | drag\"",
+    "scene_view.rs: \"scene open: {}\"",
+    "scene_view.rs: \"{}: {} | fix: {}\"",
+    "scene_view.rs: \"saved {}\"",
+    "scene_view.rs: \"reloaded from disk\"",
+    "scene_view.rs: \"scene unchanged on disk\"",
+    "scene_view.rs: \"history updated\"",
+    "scene_view.rs: \"history updated\"",
+    "scene_view.rs: \"{} entities | {}\"",
+    "sprite_animations.rs: \"All frames (default)\"",
+    "sprite_animations.rs: \"F1-F{frames} @{}fps\"",
+    "sprite_animations.rs: \"animation selected: {}\"",
+    "sprite_animations.rs: \"F{}-F{} {} @{fps}fps {}\"",
+    "sprite_animations.rs: \"loop: {}\"",
+    "sprite_animations.rs: \"{} named\"",
+    "sprite_animations.rs: \"+ Add animation\"",
+    "sprite_animations.rs: \"animation added: {name}\"",
+    "sprite_chrome.rs: \"{}x{} | rev {revision}\"",
+    "sprite_chrome.rs: \"Ctrl K\"",
+    "sprite_chrome.rs: \"{} diagnostic(s): {}\"",
+    "sprite_frames.rs: \"frame {} / {} selected\"",
+    "sprite_frames.rs: \"Stop preview\"",
+    "sprite_frames.rs: \"Play preview\"",
+    "sprite_frames.rs: \"+ New frame\"",
+    "sprite_frames.rs: \"new frame {} / {}\"",
+    "sprite_frames.rs: \"Hold: {ticks} ticks | {:.1} fps\"",
+    "sprite_frames.rs: \"-1 tick\"",
+    "sprite_frames.rs: \"+1 tick\"",
+    "sprite_frames.rs: \"Onion skin: On\"",
+    "sprite_frames.rs: \"Onion skin: Off\"",
+    "sprite_frames.rs: \"onion skin {}\"",
+    "sprite_frames.rs: \"playing animation preview\"",
+    "sprite_frames.rs: \"animation preview stopped\"",
+    "sprite_frames.rs: \"uses fps/ticks timing\"",
+    "sprite_guide.rs: \"Frames | onion\"",
+    "sprite_guide.rs: \"Play preview\"",
+    "sprite_guide.rs: \"Runtime timing\"",
+    "sprite_guide.rs: \"+ Add color\"",
+    "sprite_guide.rs: \"Up to 255\"",
+    "sprite_guide.rs: \"Save sprite + TOML\"",
+    "sprite_input.rs: \"E170: dropped file must be .psd or .png | export 8-bit PSD/PNG and drop again\"",
+    "sprite_input.rs: \"file ready: {}\"",
+    "sprite_palette.rs: \"color {index:02} selected (#{:02X}{:02X}{:02X})\"",
+    "sprite_palette.rs: \"Selected color: {selected:02}\"",
+    "sprite_palette.rs: \"+ Add color\"",
+    "sprite_palette.rs: \"E153: invalid color | type 6 hex digits, e.g. #ff8844\"",
+    "sprite_preview.rs: \"{} | frame {} | tick {}\"",
+    "sprite_preview.rs: \"all frames\"",
+    "sprite_setup.rs: \"Name (lower_snake_case)\"",
+    "sprite_setup.rs: \"Width: {}px\"",
+    "sprite_setup.rs: \"Height: {}px\"",
+    "sprite_setup.rs: \"Frames: {}\"",
+    "sprite_setup.rs: \"PSD/PNG path\"",
+    "sprite_setup.rs: \"File path\"",
+    "sprite_setup.rs: \"Split horizontally into frames: {}\"",
+    "sprite_setup.rs: \"PSD 8-bit | PNG | 255 colors max\"",
+    "sprite_setup.rs: \"Width: {}px\"",
+    "sprite_setup.rs: \"Height: {}px\"",
+    "sprite_setup.rs: \"create | import | project\"",
+    "sprite_setup_controls.rs: \"E170: no import file | drag a .psd/.png onto the window or type its path\"",
+    "vfx_chrome.rs: \"schema {} | rev {revision}\"",
+    "vfx_chrome.rs: \"Ctrl K\"",
+    "vfx_chrome.rs: \"Space | . | Ctrl+K\"",
+    "vfx_emitter_form.rs: \" continuous\"",
+    "vfx_emitter_form.rs: \" burst\"",
+    "vfx_emitter_form.rs: \"shape ->\"",
+    "vfx_emitter_form.rs: \"count -\"",
+    "vfx_emitter_form.rs: \"count +\"",
+    "vfx_emitter_limits.rs: \"rate -\"",
+    "vfx_emitter_limits.rs: \"rate +\"",
+    "vfx_emitter_limits.rs: \"dur -\"",
+    "vfx_emitter_limits.rs: \"dur +\"",
+    "vfx_emitter_limits.rs: \"delay -\"",
+    "vfx_emitter_limits.rs: \"delay +\"",
+    "vfx_emitter_limits.rs: \"grav -\"",
+    "vfx_emitter_limits.rs: \"grav +\"",
+    "vfx_emitter_limits.rs: \"life -\"",
+    "vfx_emitter_limits.rs: \"life +\"",
+    "vfx_emitter_limits.rs: \"speed -\"",
+    "vfx_emitter_limits.rs: \"speed +\"",
+    "vfx_emitter_limits.rs: \"spin +\"",
+    "vfx_gradient.rs: \"Gradient (palette only)\"",
+    "vfx_gradient.rs: \"step policy\"",
+    "vfx_gradient.rs: \"+ color\"",
+    "vfx_gradient.rs: \"- color\"",
+    "vfx_inspector.rs: \"{} of 4\"",
+    "vfx_inspector.rs: \"+ emitter\"",
+    "vfx_inspector.rs: \"Life curves\"",
+    "vfx_inspector.rs: \"0..1 normalized\"",
+    "vfx_inspector.rs: \"sample min {min:.2} max {max:.2} | range {lo}..{hi} (clip at extremes)\"",
+    "vfx_inspector.rs: \"+ key at t=0.5\"",
+    "vfx_inspector_extra.rs: \"Screen effect\"",
+    "vfx_inspector_extra.rs: \"presentation vs simulation\"",
+    "vfx_inspector_extra.rs: \"type ->\"",
+    "vfx_inspector_extra.rs: \"amp -\"",
+    "vfx_inspector_extra.rs: \"amp +\"",
+    "vfx_inspector_extra.rs: \"dur -\"",
+    "vfx_inspector_extra.rs: \"dur +\"",
+    "vfx_inspector_extra.rs: \"amplitude / duration\"",
+    "vfx_inspector_extra.rs: \"+ add screen effect\"",
+    "vfx_inspector_extra.rs: \"Tween & easing\"",
+    "vfx_inspector_extra.rs: \"target validated before preview\"",
+    "vfx_inspector_extra.rs: \"{property} -> {to:.1} in {duration:.2}s ({ease})\"",
+    "vfx_inspector_extra.rs: \"property ->\"",
+    "vfx_inspector_extra.rs: \"ease ->\"",
+    "vfx_inspector_extra.rs: \"to +\"",
+    "vfx_inspector_extra.rs: \"allowed: {}\"",
+    "vfx_inspector_extra.rs: \"+ tween\"",
+    "vfx_inspector_extra.rs: \"Sound & seed\"",
+    "vfx_inspector_extra.rs: \"seed {}\"",
+    "vfx_inspector_extra.rs: \"+ sound\"",
+    "vfx_inspector_extra.rs: \"- sound\"",
+    "vfx_inspector_extra.rs: \"seed +1\"",
+    "vfx_metrics.rs: \"sounds | {} tex\"",
+    "vfx_preview.rs: \"duration {:.2}s | particles {}/{} | emitters {}/{} | dropped {}\"",
+    "vfx_preview.rs: \"no domain\"",
+    "vfx_preview.rs: \"Loop on\"",
+    "vfx_preview.rs: \"Loop off\"",
+    "vfx_preview.rs: \"domain: {domain}\"",
+    "vfx_preview.rs: \"fixed seed\"",
+    "vfx_preview.rs: \"{} cue(s)\"",
+    "vfx_sidebar.rs: \"delay order\"",
+    "vfx_sidebar.rs: \"{} No components\"",
+    "vfx_sidebar.rs: \"{} sound(s)\"",
+    "vfx_sidebar.rs: \"not required\"",
+    "vfx_sidebar.rs: \"All checks passed\"",
+    "vfx_sidebar.rs: \"fix: {}\"",
+    "vfx_widgets.rs: \"tick {tick}\"",
+    "vfx_widgets.rs: \"Deterministic filmstrip\"",
+    "vfx_widgets.rs: \"same seed\"",
+    "view.rs: \"{}x{} | {} layers | {} frames | project {}x{}\"",
+]
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+
+failures:
+    screen_literals_with_prose_must_live_in_design_copy
+
+test result: FAILED. 5 passed; 1 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.02s
+
+error: test failed, to rerun pass `-p editor-gpui --test ui_copy`
+     Running tests\ui_icons.rs (target\debug\deps\ui_icons-54574ece5986dda5.exe)
+
+running 7 tests
+test curated_icon_set_is_between_12_and_40_and_every_icon_is_in_the_map ... ok
+test font_family_and_sha_are_the_contract_values ... ok
+test embedded_ttf_has_contract_size_and_true_type_header ... ok
+test every_mapped_glyph_exists_in_the_ttf_cmap ... ok
+test known_contract_codepoints_are_mapped ... ok
+test glyph_map_has_the_496_css_entries_in_the_private_use_range ... ok
+test font_is_registered_before_every_window_opens ... ok
+
+test result: ok. 7 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests\ui_state.rs (target\debug\deps\ui_state-d0457c26235aa1da.exe)
+
+running 6 tests
+test every_contract_state_tone_emits_a_unique_glyph ... ok
+test every_tone_pair_meets_aa_contrast ... ok
+test diagnostic_card_head_carries_error_glyph ... FAILED
+test field_origin_labels_read_on_surface ... FAILED
+test selected_keyframe_border_reads_on_elevated_and_surface ... FAILED
+test pending_row_carries_change_glyph ... FAILED
+
+failures:
+
+---- diagnostic_card_head_carries_error_glyph stdout ----
+
+thread 'diagnostic_card_head_carries_error_glyph' (19960) panicked at crates\editor-gpui\tests\ui_state.rs:81:5:
+diagnostic head "E160: bad value" must start with "[x]"
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+---- field_origin_labels_read_on_surface stdout ----
+
+thread 'field_origin_labels_read_on_surface' (19728) panicked at crates\editor-gpui\tests\ui_state.rs:59:9:
+origin Preset ink 0xFFFFFF on SURFACE = 1.12:1 < 4.5
+
+---- selected_keyframe_border_reads_on_elevated_and_surface stdout ----
+
+thread 'selected_keyframe_border_reads_on_elevated_and_surface' (19276) panicked at crates\editor-gpui\tests\ui_state.rs:71:9:
+selection border 0xFFFFFF on ELEVATED = 1.25:1 < 3.0
+
+---- pending_row_carries_change_glyph stdout ----
+
+thread 'pending_row_carries_change_glyph' (16928) panicked at crates\editor-gpui\tests\ui_state.rs:92:5:
+pending row "1 -> 2" must start with "[~]"
+
+
+failures:
+    diagnostic_card_head_carries_error_glyph
+    field_origin_labels_read_on_surface
+    pending_row_carries_change_glyph
+    selected_keyframe_border_reads_on_elevated_and_surface
+
+test result: FAILED. 2 passed; 4 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+error: test failed, to rerun pass `-p editor-gpui --test ui_state`
+     Running tests\ui_tokens.rs (target\debug\deps\ui_tokens-8f2c4c046c49607f.exe)
+
+running 9 tests
+test contrast_ratio_matches_known_reference_values ... ok
+test design_tokens_file_has_only_achromatic_contract_hexes ... ok
+test every_token_matches_the_contract_hex_and_is_achromatic ... ok
+test ink_text_on_ink_reaches_five_point_five ... ok
+test layout_constants_are_unchanged ... ok
+test required_pairs_meet_wcag_contrast ... ok
+test state_pairs_are_all_encoded_in_the_contrast_table ... ok
+test scanner_catches_eight_digit_hex_and_numeric_rgb ... FAILED
+test no_hex_colour_literals_outside_design_tokens ... ok
+
+failures:
+
+---- scanner_catches_eight_digit_hex_and_numeric_rgb stdout ----
+
+thread 'scanner_catches_eight_digit_hex_and_numeric_rgb' (21456) panicked at crates\editor-gpui\tests\ui_tokens.rs:166:5:
+8-digit hex literal not detected: []
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+
+failures:
+    scanner_catches_eight_digit_hex_and_numeric_rgb
+
+test result: FAILED. 8 passed; 1 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+error: test failed, to rerun pass `-p editor-gpui --test ui_tokens`
+   Doc-tests editor_gpui
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+error: 3 targets failed:
+    `-p editor-gpui --test ui_copy`
+    `-p editor-gpui --test ui_state`
+    `-p editor-gpui --test ui_tokens`

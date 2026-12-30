@@ -24,7 +24,7 @@ pub use metrics::LiveMetrics;
 pub use plugins::LiveRegistry;
 pub use sound::{LiveSound, MAX_VOICES, SoundCue};
 pub use spec::{Category, Spec, icon_for_role, spec};
-pub use theme::{FONTS, PALETTE_SIZE, Role, Theme};
+pub use theme::{FONTS, LIVE_PALETTE, PALETTE_SIZE, Role, Theme};
 pub use timeline::{
     MAX_TIMELINE, SelectedEvent, Timeline, TimelineEvent, TimelinePage, TimelineRow,
 };

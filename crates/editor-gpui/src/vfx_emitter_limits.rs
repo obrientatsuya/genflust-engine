@@ -4,6 +4,7 @@ use gpui::{Context, IntoElement, ParentElement, Styled, div};
 use super::design;
 use super::vfx_inspector::{action_btn, row};
 use super::vfx_view::VfxView;
+use crate::design_copy as copy;
 
 pub(super) fn emission_row(
     index: usize,
@@ -19,7 +20,7 @@ pub(super) fn emission_row(
         .child(row(
             "rate/dur/delay",
             format!("{rate:.0}/s | {duration:.2}s | +{delay:.2}s"),
-            design::TEXT,
+            design::Tone::Neutral,
         ))
         .child(
             div()
@@ -29,7 +30,7 @@ pub(super) fn emission_row(
                 .gap_1()
                 .child(action_btn(
                     ("emission-rate-", index),
-                    "rate -",
+                    format!("{} -", copy::RATE),
                     design::ButtonKind::Ghost,
                     cx,
                     move |this| {
@@ -41,7 +42,7 @@ pub(super) fn emission_row(
                 ))
                 .child(action_btn(
                     ("emission-rate+", index),
-                    "rate +",
+                    format!("{} +", copy::RATE),
                     design::ButtonKind::Ghost,
                     cx,
                     move |this| {
@@ -53,7 +54,7 @@ pub(super) fn emission_row(
                 ))
                 .child(action_btn(
                     ("emission-dur-", index),
-                    "dur -",
+                    format!("{} -", copy::DUR),
                     design::ButtonKind::Ghost,
                     cx,
                     move |this| {
@@ -65,7 +66,7 @@ pub(super) fn emission_row(
                 ))
                 .child(action_btn(
                     ("emission-dur+", index),
-                    "dur +",
+                    format!("{} +", copy::DUR),
                     design::ButtonKind::Ghost,
                     cx,
                     move |this| {
@@ -77,7 +78,7 @@ pub(super) fn emission_row(
                 ))
                 .child(action_btn(
                     ("emission-delay-", index),
-                    "delay -",
+                    format!("{} -", copy::DELAY),
                     design::ButtonKind::Ghost,
                     cx,
                     move |this| {
@@ -89,7 +90,7 @@ pub(super) fn emission_row(
                 ))
                 .child(action_btn(
                     ("emission-delay+", index),
-                    "delay +",
+                    format!("{} +", copy::DELAY),
                     design::ButtonKind::Ghost,
                     cx,
                     move |this| {
@@ -119,7 +120,7 @@ pub(super) fn limits_form(
                 "{:.2}-{:.2}s | {:.0}-{:.0} | {:.0}",
                 life[0], life[1], speed[0], speed[1], gravity
             ),
-            design::TEXT,
+            design::Tone::Neutral,
         ))
         .child(
             div()
@@ -129,7 +130,7 @@ pub(super) fn limits_form(
                 .gap_1()
                 .child(action_btn(
                     ("gravity-", index),
-                    "grav -",
+                    format!("{} -", copy::GRAV),
                     design::ButtonKind::Ghost,
                     cx,
                     move |this| {
@@ -139,7 +140,7 @@ pub(super) fn limits_form(
                 ))
                 .child(action_btn(
                     ("gravity+", index),
-                    "grav +",
+                    format!("{} +", copy::GRAV),
                     design::ButtonKind::Ghost,
                     cx,
                     move |this| {
@@ -149,7 +150,7 @@ pub(super) fn limits_form(
                 ))
                 .child(action_btn(
                     ("life-", index),
-                    "life -",
+                    format!("{} -", copy::LIFE),
                     design::ButtonKind::Ghost,
                     cx,
                     move |this| {
@@ -163,7 +164,7 @@ pub(super) fn limits_form(
                 ))
                 .child(action_btn(
                     ("life+", index),
-                    "life +",
+                    format!("{} +", copy::LIFE),
                     design::ButtonKind::Ghost,
                     cx,
                     move |this| {
@@ -177,7 +178,7 @@ pub(super) fn limits_form(
                 ))
                 .child(action_btn(
                     ("speed-", index),
-                    "speed -",
+                    format!("{} -", copy::SPEED),
                     design::ButtonKind::Ghost,
                     cx,
                     move |this| {
@@ -191,7 +192,7 @@ pub(super) fn limits_form(
                 ))
                 .child(action_btn(
                     ("speed+", index),
-                    "speed +",
+                    format!("{} +", copy::SPEED),
                     design::ButtonKind::Ghost,
                     cx,
                     move |this| {
@@ -203,7 +204,7 @@ pub(super) fn limits_form(
                 ))
                 .child(action_btn(
                     ("rot+", index),
-                    "spin +",
+                    format!("{} +", copy::SPIN),
                     design::ButtonKind::Ghost,
                     cx,
                     move |this| {

@@ -9,6 +9,7 @@ use gpui::{
 };
 
 use super::{design, scene_inspector, scene_pending, scene_rail, scene_stage};
+use crate::design_copy as copy;
 
 #[derive(Debug, Clone)]
 pub(super) struct DragState {
@@ -45,7 +46,7 @@ impl SceneView {
             .or_else(|| doc.entities().into_iter().next().map(|e| e.key.clone()));
         let status = match doc.diagnostics().into_iter().next() {
             Some(err) => (true, format!("{}: {}", err.code, err.msg)),
-            None => (false, format!("scene open: {}", doc.rel_path())),
+            None => (false, format!("{}: {}", copy::SCENE_OPEN, doc.rel_path())),
         };
         let _ = &mut doc;
         let _ = root;
@@ -66,7 +67,7 @@ impl SceneView {
             Ok(msg) => (false, msg),
             Err(err) => (
                 true,
-                format!("{}: {} | fix: {}", err.code, err.msg, err.fix),
+                format!("{}: {} | {}: {}", err.code, err.msg, copy::FIX, err.fix),
             ),
         };
     }
@@ -106,7 +107,7 @@ impl SceneView {
         let result = self
             .doc
             .save()
-            .map(|_| format!("saved {}", self.doc.rel_path()));
+            .map(|_| format!("{} {}", copy::SAVED, self.doc.rel_path()));
         self.set_result(result);
     }
 
@@ -114,9 +115,9 @@ impl SceneView {
         match self.doc.reload() {
             Ok(true) => {
                 self.ensure_selection();
-                self.status = (false, "reloaded from disk".into());
+                self.status = (false, copy::RELOADED.into());
             }
-            Ok(false) => self.status = (false, "scene unchanged on disk".into()),
+            Ok(false) => self.status = (false, copy::UNCHANGED.into()),
             Err(err) => self.set_result(Err(err)),
         }
     }
@@ -147,11 +148,11 @@ impl SceneView {
                 self.doc.undo();
             }
             self.ensure_selection();
-            self.status = (false, "history updated".into());
+            self.status = (false, copy::HISTORY_UPDATED.into());
         } else if control && key == "y" {
             self.doc.redo();
             self.ensure_selection();
-            self.status = (false, "history updated".into());
+            self.status = (false, copy::HISTORY_UPDATED.into());
         } else if control && key == "r" {
             self.reload();
         } else if key == "escape" {
@@ -188,9 +189,11 @@ impl Render for SceneView {
                     }
                 }),
             )
-            .on_mouse_move(cx.listener(|this: &mut Self, event: &MouseMoveEvent, _, cx| {
-                scene_stage::on_mouse_move(this, event, cx);
-            }))
+            .on_mouse_move(
+                cx.listener(|this: &mut Self, event: &MouseMoveEvent, _, cx| {
+                    scene_stage::on_mouse_move(this, event, cx);
+                }),
+            )
             .flex()
             .flex_col()
             .w(px(width))
@@ -225,10 +228,21 @@ impl Render for SceneView {
                                     .gap(px(2.))
                                     .child(
                                         div()
-                                            .text_xl()
-                                            .font_family(design::font_display())
-                                            .font_weight(FontWeight::BOLD)
-                                            .child(self.doc.scene_name()),
+                                            .flex()
+                                            .flex_row()
+                                            .items_center()
+                                            .gap_2()
+                                            .child(design::icon_glyph(
+                                                design::Icon::Tower,
+                                                design::TEXT,
+                                            ))
+                                            .child(
+                                                div()
+                                                    .text_xl()
+                                                    .font_family(design::font_display())
+                                                    .font_weight(FontWeight::BOLD)
+                                                    .child(self.doc.scene_name()),
+                                            ),
                                     )
                                     .child(
                                         div()
@@ -236,8 +250,9 @@ impl Render for SceneView {
                                             .font_family(design::font_mono())
                                             .text_color(rgb(design::TEXT_MUTED))
                                             .child(format!(
-                                                "{} entities | {} | dragging moves Transform in game pixels",
+                                                "{} {} | {}",
                                                 self.doc.entities().len(),
+                                                copy::ENTITIES,
                                                 self.doc.rel_path()
                                             )),
                                     ),

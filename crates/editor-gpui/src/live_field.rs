@@ -1,4 +1,4 @@
-//! One editable scene field in the Live View ink-blue inspector.
+//! One editable scene field in the Live View black inspector.
 use editor_core::SceneFieldView;
 use gpui::{
     Context, IntoElement, MouseButton, MouseDownEvent, ParentElement, Styled, div, prelude::*, px,
@@ -90,7 +90,6 @@ pub(super) fn field_control(
                     .px_1()
                     .h(px(22.))
                     .min_w(px(46.))
-                    .rounded(px(3.))
                     .bg(rgb(design::INK_DEEP))
                     .border_1()
                     .border_color(rgb(design::INK_LINE))

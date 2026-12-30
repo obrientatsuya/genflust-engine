@@ -29,6 +29,7 @@ pub(crate) fn fitted_bounds(
 
 #[cfg(feature = "gpui")]
 pub(crate) fn open_editor_window<V: gpui::Render + 'static>(
+    title: &str,
     width: f32,
     height: f32,
     build: impl FnOnce(&mut gpui::Window, &mut gpui::App) -> gpui::Entity<V> + 'static,
@@ -36,18 +37,37 @@ pub(crate) fn open_editor_window<V: gpui::Render + 'static>(
     use std::cell::RefCell;
     use std::rc::Rc;
 
-    use gpui::{App, Application, WindowBounds, WindowOptions};
+    use gpui::{App, Application, TitlebarOptions, WindowBounds, WindowOptions};
+    let title: gpui::SharedString = title.to_string().into();
 
     let outcome: Rc<RefCell<Option<String>>> = Rc::new(RefCell::new(None));
     let outcome_window = outcome.clone();
     Application::new().run(move |cx: &mut App| {
+        // Register the RPG Awesome pack before any window opens; a failure is
+        // explicit (R18), never a silent fallback.
+        let font = cx.text_system().add_fonts(vec![std::borrow::Cow::Borrowed(
+            crate::design_icons::ICON_FONT_BYTES,
+        )]);
+        if let Err(err) = font {
+            *outcome_window.borrow_mut() = Some(format!("icon font registration failed: {err}"));
+            cx.quit();
+            return;
+        }
         let bounds = fitted_bounds(cx, width, height);
         let result = cx.open_window(
             WindowOptions {
                 window_bounds: Some(WindowBounds::Windowed(bounds)),
+                titlebar: Some(TitlebarOptions {
+                    title: Some(title.clone()),
+                    ..Default::default()
+                }),
                 ..Default::default()
             },
-            build,
+            move |window, cx| {
+                // Brand icon (owner ICO): WM_SETICON on Windows; no-op elsewhere.
+                let _ = crate::design_brand::apply_window_icon(window);
+                build(window, cx)
+            },
         );
         if let Err(err) = result {
             *outcome_window.borrow_mut() = Some(err.to_string());

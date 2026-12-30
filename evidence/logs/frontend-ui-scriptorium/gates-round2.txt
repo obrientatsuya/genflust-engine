@@ -1,0 +1,53 @@
+=== cargo test -p editor-gpui ===
+running 3 tests
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+running 6 tests
+test result: ok. 6 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+running 6 tests
+test result: ok. 6 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.02s
+running 7 tests
+test result: ok. 7 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.01s
+running 6 tests
+test result: ok. 6 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+running 9 tests
+test result: ok. 9 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.01s
+running 0 tests
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+=== cargo check -p editor-gpui --features gpui ===
+    Finished `dev` profile [optimized + debuginfo] target(s) in 0.88s
+=== cargo test -p editor-gpui --features gpui ===
+running 5 tests
+test result: ok. 5 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+running 6 tests
+test result: ok. 6 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.01s
+running 6 tests
+test result: ok. 6 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.02s
+running 7 tests
+test result: ok. 7 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+running 6 tests
+test result: ok. 6 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+running 9 tests
+test result: ok. 9 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.01s
+running 0 tests
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+=== cargo fmt --check ===
+fmt exit: 0
+=== cargo clippy --all-targets -- -D warnings ===
+    Finished `dev` profile [optimized + debuginfo] target(s) in 0.62s
+=== cargo clippy -p editor-gpui --features gpui --all-targets -- -D warnings ===
+    Finished `dev` profile [optimized + debuginfo] target(s) in 0.81s
+=== cargo xtask arch-check ===
+arch-check: ok (435 arquivos Rust, 16 traits, 50 funções API, 0 gerados excluídos)
+=== cargo xtask token-budget ===
+     Running `target\debug\xtask.exe token-budget`
+token-budget: llms.txt ≈2264/3000 tokens
+token-budget: filmstrip 4 frames → mosaico PNG (1114 bytes)
+token-budget: cycle ok 3/10 tokens
+token-budget: cycle fail 30/200 tokens
+token-budget: state 413/500 tokens
+token-budget: map 39/300 tokens
+token-budget: resume 82/400 tokens
+token-budget: error 42/150 tokens
+token-budget: ok
+=== cargo tree -p app -e normal gpui count ===
+0

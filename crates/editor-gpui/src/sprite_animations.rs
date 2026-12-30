@@ -1,10 +1,11 @@
 //! Named animation ranges and playback selection for the sprite inspector.
 use editor_core::LoopMode;
-use gpui::{Context, Div, ParentElement, Styled, div, prelude::*, px, rgb};
+use gpui::{Context, Div, ParentElement, Styled, div, prelude::*, rgb};
 
 use super::design;
-use super::sprite_widgets::{hint, text_field};
+use super::sprite_widgets::text_field;
 use super::view::{EditorView, TextField};
+use crate::design_copy as copy;
 
 pub(super) fn animations_block(view: &EditorView, cx: &mut Context<EditorView>) -> Div {
     let session = &view.shell.session;
@@ -29,7 +30,6 @@ pub(super) fn animations_block(view: &EditorView, cx: &mut Context<EditorView>) 
             .w_full()
             .px_1()
             .py_1()
-            .rounded(px(4.))
             .cursor_pointer()
             .bg(rgb(if all_selected {
                 design::ELEVATED
@@ -42,13 +42,17 @@ pub(super) fn animations_block(view: &EditorView, cx: &mut Context<EditorView>) 
                 this.reset_anim_clock();
                 cx.notify();
             }))
-            .child(div().text_xs().child("All frames (default)"))
+            .child(div().text_xs().child(copy::ALL_FRAMES_DEFAULT))
             .child(
                 div()
                     .text_xs()
                     .font_family(design::font_mono())
                     .text_color(rgb(design::TEXT_FAINT))
-                    .child(format!("F1-F{frames} @{}fps", session.doc.meta.fps.max(1))),
+                    .child(format!(
+                        "F1-F{frames} @{}{}",
+                        session.doc.meta.fps.max(1),
+                        copy::FPS
+                    )),
             ),
     );
     for (idx, (name, from, to, fps, mode)) in animations.iter().enumerate() {
@@ -75,7 +79,6 @@ pub(super) fn animations_block(view: &EditorView, cx: &mut Context<EditorView>) 
                 .w_full()
                 .px_1()
                 .py_1()
-                .rounded(px(4.))
                 .bg(rgb(if is_sel {
                     design::ELEVATED
                 } else {
@@ -94,7 +97,7 @@ pub(super) fn animations_block(view: &EditorView, cx: &mut Context<EditorView>) 
                             this.anim_index = Some(idx);
                             this.anim_tick = 0;
                             this.reset_anim_clock();
-                            this.shell.status = format!("animation selected: {}", name_c);
+                            this.shell.status = format!("{}: {}", copy::ANIMATION_SELECTED, name_c);
                             cx.notify();
                         }))
                         .child(
@@ -110,7 +113,7 @@ pub(super) fn animations_block(view: &EditorView, cx: &mut Context<EditorView>) 
                                 .font_family(design::font_mono())
                                 .text_color(rgb(design::TEXT_MUTED))
                                 .child(format!(
-                                    "F{}-F{} {} @{fps}fps {}",
+                                    "F{}-F{} {} @{fps}{} {}",
                                     from + 1,
                                     to + 1,
                                     match mode {
@@ -118,6 +121,7 @@ pub(super) fn animations_block(view: &EditorView, cx: &mut Context<EditorView>) 
                                         LoopMode::PingPong => "ping",
                                         LoopMode::Once => "once",
                                     },
+                                    copy::FPS,
                                     match mode {
                                         LoopMode::Forward => "forward",
                                         LoopMode::PingPong => "ping_pong",
@@ -178,7 +182,7 @@ pub(super) fn animations_block(view: &EditorView, cx: &mut Context<EditorView>) 
                         .child(
                             design::button(
                                 ("anim-mode", idx),
-                                format!("loop: {}", mode.label()),
+                                format!("{}: {}", copy::LOOP, mode.label()),
                                 design::ButtonKind::Ghost,
                             )
                             .on_click(cx.listener(
@@ -226,11 +230,8 @@ pub(super) fn animations_block(view: &EditorView, cx: &mut Context<EditorView>) 
         .gap_2()
         .w_full()
         .child(design::section_header(
-            "Animations",
-            Some(format!("{} named", animations.len())),
-        ))
-        .child(hint(
-            "Named ranges saved in the sidecar for gfx.anim; click one to preview it.",
+            crate::design_copy::ANIMATIONS,
+            Some(format!("{} {}", animations.len(), copy::NAMED)),
         ))
         .child(div().flex().flex_col().gap_1().children(rows))
         .child(
@@ -241,45 +242,48 @@ pub(super) fn animations_block(view: &EditorView, cx: &mut Context<EditorView>) 
                 .gap_1()
                 .child(field)
                 .child(
-                    design::button("anim-add", "+ Add animation", design::ButtonKind::Secondary)
-                        .on_click(cx.listener(move |this, _, _, cx| {
-                            this.text_focus = None;
-                            let raw = this.anim_name.trim().to_string();
-                            let name = if raw.is_empty() {
-                                format!("anim_{}", this.shell.session.doc.meta.animations.len() + 1)
-                            } else {
-                                raw
-                            };
-                            match this.shell.session.set_animation(
-                                &name,
-                                0,
-                                frames.saturating_sub(1),
-                                8,
-                                LoopMode::Forward,
-                            ) {
-                                Ok(()) => {
-                                    let idx = this
-                                        .shell
-                                        .session
-                                        .doc
-                                        .meta
-                                        .animations
-                                        .iter()
-                                        .position(|a| a.name == name);
-                                    this.anim_index = idx;
-                                    this.anim_name.clear();
-                                    this.anim_tick = 0;
-                                    this.shell.status =
-                                        format!("animation added: {name} (all frames @8fps)");
-                                    this.shell.last_error = None;
-                                }
-                                Err(err) => {
-                                    this.shell.last_error =
-                                        Some(format!("{}: {} | {}", err.code, err.msg, err.fix));
-                                }
+                    design::button(
+                        "anim-add",
+                        copy::ADD_ANIMATION,
+                        design::ButtonKind::Secondary,
+                    )
+                    .on_click(cx.listener(move |this, _, _, cx| {
+                        this.text_focus = None;
+                        let raw = this.anim_name.trim().to_string();
+                        let name = if raw.is_empty() {
+                            format!("anim_{}", this.shell.session.doc.meta.animations.len() + 1)
+                        } else {
+                            raw
+                        };
+                        match this.shell.session.set_animation(
+                            &name,
+                            0,
+                            frames.saturating_sub(1),
+                            8,
+                            LoopMode::Forward,
+                        ) {
+                            Ok(()) => {
+                                let idx = this
+                                    .shell
+                                    .session
+                                    .doc
+                                    .meta
+                                    .animations
+                                    .iter()
+                                    .position(|a| a.name == name);
+                                this.anim_index = idx;
+                                this.anim_name.clear();
+                                this.anim_tick = 0;
+                                this.shell.status = format!("{}: {name}", copy::ANIMATION_ADDED);
+                                this.shell.last_error = None;
                             }
-                            cx.notify();
-                        })),
+                            Err(err) => {
+                                this.shell.last_error =
+                                    Some(format!("{}: {} | {}", err.code, err.msg, err.fix));
+                            }
+                        }
+                        cx.notify();
+                    })),
                 ),
         )
 }

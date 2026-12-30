@@ -1,18 +1,20 @@
-//! Live View timeline: an exposure-sheet ruler with tone-stamped event cells,
-//! click/drag selection and the selected event's detail line.
+//! Live View timeline: ASCII tick ruler with glyph-encoded event cells (state
+//! by pixel glyph, never colour alone), click/drag selection and detail line.
 use gpui::{
     Bounds, Context, IntoElement, MouseButton, MouseDownEvent, MouseMoveEvent, ParentElement,
     Pixels, Styled, Window, canvas, div, fill, point, prelude::*, px, rgb, size,
 };
 
-use super::design;
+use super::design::{self, Tone};
+use super::live_feed_row::tone_of;
 use super::live_view::LiveView;
+use crate::design_copy as copy;
 
 pub(super) fn panel(view: &LiveView, cx: &mut Context<LiveView>) -> impl IntoElement {
     let actions = view.actions.clone();
     let selected = view.selected_action;
     let geom = view.timeline_geom.clone();
-    let colors: Vec<u32> = actions.iter().map(tone_color).collect();
+    let tones: Vec<Tone> = actions.iter().map(tone_of).collect();
     let surface = canvas(
         move |bounds: Bounds<Pixels>, _window: &mut Window, _cx: &mut gpui::App| {
             let left = f32::from(bounds.origin.x) + 8.0;
@@ -20,7 +22,7 @@ pub(super) fn panel(view: &LiveView, cx: &mut Context<LiveView>) -> impl IntoEle
             geom.set((left, width));
         },
         move |bounds: Bounds<Pixels>, (), window: &mut Window, _cx: &mut gpui::App| {
-            paint(bounds, window, &colors, selected);
+            paint(bounds, window, &tones, selected);
         },
     )
     .size_full();
@@ -33,7 +35,8 @@ pub(super) fn panel(view: &LiveView, cx: &mut Context<LiveView>) -> impl IntoEle
             .text_color(rgb(design::TEXT_MUTED))
             .truncate()
             .child(format!(
-                "tick {} | {} / {} | {}",
+                "{} {} | {} / {} | {}",
+                crate::design_copy::TICK,
                 action.tick,
                 action.verb(),
                 if action.target.is_empty() {
@@ -49,8 +52,9 @@ pub(super) fn panel(view: &LiveView, cx: &mut Context<LiveView>) -> impl IntoEle
             )),
         None => div()
             .text_xs()
+            .font_family(design::font_mono())
             .text_color(rgb(design::TEXT_MUTED))
-            .child("Select a tick above to inspect the event."),
+            .child(format!("{} {}", copy::STAMP_INFO, copy::NO_TICK)),
     };
     div()
         .flex()
@@ -58,7 +62,6 @@ pub(super) fn panel(view: &LiveView, cx: &mut Context<LiveView>) -> impl IntoEle
         .gap_2()
         .w_full()
         .p_2()
-        .rounded(px(6.))
         .bg(rgb(design::PANEL))
         .border_1()
         .border_color(rgb(design::BORDER))
@@ -69,13 +72,17 @@ pub(super) fn panel(view: &LiveView, cx: &mut Context<LiveView>) -> impl IntoEle
                 .items_center()
                 .justify_between()
                 .w_full()
-                .child(design::section_header("Timeline", None))
+                .child(design::section_header(copy::TIMELINE, None))
                 .child(
                     div()
                         .text_xs()
                         .font_family(design::font_mono())
                         .text_color(rgb(design::TEXT_FAINT))
-                        .child(format!("{n} events | click or drag")),
+                        .child(format!(
+                            "{n} {} | {}",
+                            crate::design_copy::EVENTS,
+                            crate::design_copy::DRAG
+                        )),
                 ),
         )
         .child(
@@ -83,7 +90,6 @@ pub(super) fn panel(view: &LiveView, cx: &mut Context<LiveView>) -> impl IntoEle
                 .id("live-timeline")
                 .h(px(46.))
                 .w_full()
-                .rounded(px(3.))
                 .overflow_hidden()
                 .border_1()
                 .border_color(rgb(design::BORDER))
@@ -118,7 +124,6 @@ pub(super) fn panel(view: &LiveView, cx: &mut Context<LiveView>) -> impl IntoEle
                 .w_full()
                 .px_2()
                 .py(px(3.))
-                .rounded(px(3.))
                 .bg(rgb(design::SURFACE))
                 .border_1()
                 .border_color(rgb(design::BORDER))
@@ -153,7 +158,20 @@ impl LiveView {
     }
 }
 
-fn paint(bounds: Bounds<Pixels>, window: &mut Window, colors: &[u32], selected: Option<usize>) {
+/// 5x5 pixel glyph per state: `+` ok, `x` error, `!` warn, `i` info,
+/// `~` change, square outline for neutral.
+fn glyph_pattern(tone: Tone) -> [&'static str; 5] {
+    match tone {
+        Tone::Ok => ["..X..", "..X..", "XXXXX", "..X..", "..X.."],
+        Tone::Err => ["X...X", ".X.X.", "..X..", ".X.X.", "X...X"],
+        Tone::Warn => ["..X..", "..X..", "..X..", ".....", "..X.."],
+        Tone::Info => ["..X..", ".....", ".XX..", "..X..", ".XXX."],
+        Tone::Change => [".....", ".XX.X", "X.XX.", ".....", "....."],
+        Tone::Neutral => ["XXXXX", "X...X", "X...X", "X...X", "XXXXX"],
+    }
+}
+
+fn paint(bounds: Bounds<Pixels>, window: &mut Window, tones: &[Tone], selected: Option<usize>) {
     let origin = (f32::from(bounds.origin.x), f32::from(bounds.origin.y));
     let w = f32::from(bounds.size.width).max(1.0);
     let h = f32::from(bounds.size.height).max(1.0);
@@ -161,7 +179,7 @@ fn paint(bounds: Bounds<Pixels>, window: &mut Window, colors: &[u32], selected: 
     let left = 8.0f32;
     let track = (w - 16.0).max(1.0);
     let mid = (h - 12.0) / 2.0;
-    // Exposure-sheet ruler ticks along the bottom edge.
+    // ASCII ruler ticks along the bottom edge.
     let mut x = 0.0f32;
     while x <= track + 0.01 {
         let major = (x as i32) % 48 == 0;
@@ -183,7 +201,7 @@ fn paint(bounds: Bounds<Pixels>, window: &mut Window, colors: &[u32], selected: 
     }
     // Centre guide line.
     quad(window, origin, left, mid, track, 1.0, design::BORDER_STRONG);
-    let n = colors.len();
+    let n = tones.len();
     if n == 0 {
         quad(
             window,
@@ -196,48 +214,59 @@ fn paint(bounds: Bounds<Pixels>, window: &mut Window, colors: &[u32], selected: 
         );
         return;
     }
-    for (i, color) in colors.iter().enumerate() {
+    for (i, tone) in tones.iter().enumerate() {
         let ex = if n == 1 {
             left + track / 2.0
         } else {
             left + track * (i as f32 / (n - 1) as f32)
         };
         let is_sel = selected == Some(i);
-        let bh = 14.0 + (i % 3) as f32 * 3.0;
         if is_sel {
-            // Selected frame cell: orange-built outer frame with a paper inner.
+            // Selected cell: inverted ink frame with a vellum inner.
             quad(
                 window,
                 origin,
-                ex - 6.0,
-                mid - bh / 2.0 - 4.0,
-                12.0,
-                bh + 8.0,
+                ex - 9.0,
+                mid - 9.0,
+                18.0,
+                18.0,
                 design::ACCENT,
             );
             quad(
                 window,
                 origin,
-                ex - 4.0,
-                mid - bh / 2.0 - 2.0,
-                8.0,
-                bh + 4.0,
+                ex - 8.0,
+                mid - 8.0,
+                16.0,
+                16.0,
                 design::PANEL,
             );
         }
-        quad(window, origin, ex - 2.0, mid - bh / 2.0, 4.0, bh, *color);
+        draw_glyph(window, origin, ex, mid, *tone, 2.0);
         // Matching tick stamp under each event.
-        quad(window, origin, ex - 2.0, h - 6.0, 4.0, 4.0, *color);
+        quad(
+            window,
+            origin,
+            ex - 2.0,
+            h - 6.0,
+            4.0,
+            4.0,
+            if is_sel { design::ACCENT } else { design::TEXT },
+        );
     }
 }
 
-fn tone_color(action: &live::agent::AgentAction) -> u32 {
-    match action.tone() {
-        "ok" => design::OK,
-        "error" => design::ERR,
-        "change" => design::WARN,
-        "new" => design::INFO,
-        _ => design::TEXT_FAINT,
+fn draw_glyph(window: &mut Window, origin: (f32, f32), cx: f32, cy: f32, tone: Tone, cell: f32) {
+    let rows = glyph_pattern(tone);
+    let half = cell * 2.5;
+    for (row, line) in rows.iter().enumerate() {
+        for (col, ch) in line.chars().enumerate() {
+            if ch == 'X' {
+                let x = cx - half + col as f32 * cell;
+                let y = cy - half + row as f32 * cell;
+                quad(window, origin, x, y, cell, cell, design::TEXT);
+            }
+        }
     }
 }
 

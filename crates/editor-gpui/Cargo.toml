@@ -12,6 +12,9 @@ publish.workspace = true
 default = []
 gpui = ["dep:gpui"]
 
+[target.'cfg(target_os = "windows")'.dependencies]
+raw-window-handle = "0.6"
+
 [dependencies]
 api = { workspace = true }
 editor-core = { workspace = true }

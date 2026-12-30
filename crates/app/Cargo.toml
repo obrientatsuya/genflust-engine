@@ -12,6 +12,9 @@ publish.workspace = true
 name = "engine"
 path = "src/main.rs"
 
+[build-dependencies]
+embed-resource = "3"
+
 [features]
 desktop = ["window/desktop"]
 editor = ["dep:editor-gpui", "editor-gpui/gpui"]

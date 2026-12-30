@@ -1,5 +1,5 @@
-//! Editing toolbar: flat tool chips and current color (palette lives in the
-//! right inspector so 255 colors stay usable).
+//! Editing toolbar: square tool chips with an RPG Awesome glyph and keycap,
+//! plus the current colour swatch (the palette lives in the right inspector).
 use editor_core::{ShellState, Tool};
 use gpui::{Context, IntoElement, ParentElement, Styled, div, prelude::*, px, rgb};
 
@@ -8,15 +8,52 @@ pub(super) use super::edit_frames::layers_panel;
 use super::design;
 use super::sprite_widgets::session_colors;
 use super::view::EditorView;
+use crate::design_copy as copy;
+
+/// Medieval glyph + shortcut key for each drawing tool.
+fn tool_icon(tool: Tool) -> design::Icon {
+    match tool {
+        Tool::Pencil | Tool::Line => design::Icon::QuillInk,
+        Tool::Eraser => design::Icon::ScrollUnfurled,
+        Tool::Eyedropper => design::Icon::Key,
+        Tool::Rect | Tool::RectFilled => design::Icon::Shield,
+        Tool::Ellipse | Tool::EllipseFilled => design::Icon::Gem,
+        Tool::Bucket => design::Icon::Anvil,
+        Tool::Select => design::Icon::Compass,
+        Tool::Move => design::Icon::MetalGate,
+    }
+}
+
+fn tool_key(tool: Tool) -> &'static str {
+    match tool {
+        Tool::Pencil => "B",
+        Tool::Eraser => "E",
+        Tool::Eyedropper => "I",
+        Tool::Line => "L",
+        Tool::Rect | Tool::RectFilled => "R",
+        Tool::Ellipse | Tool::EllipseFilled => "O",
+        Tool::Bucket => "U",
+        Tool::Select => "C",
+        Tool::Move => "V",
+    }
+}
 
 pub(super) fn edit_toolbar(shell: &ShellState, cx: &mut Context<EditorView>) -> impl IntoElement {
     let tools = Tool::all().into_iter().map(|tool| {
         let selected = shell.session.tool == tool;
+        let fg = if selected {
+            design::ACCENT_TEXT
+        } else {
+            design::TEXT_MUTED
+        };
         div()
             .id(("tool-btn", tool as usize))
+            .flex()
+            .flex_row()
+            .items_center()
+            .gap_1()
             .px_2()
             .py_1()
-            .rounded(px(5.))
             .cursor_pointer()
             .bg(rgb(if selected {
                 design::ACCENT
@@ -30,11 +67,7 @@ pub(super) fn edit_toolbar(shell: &ShellState, cx: &mut Context<EditorView>) -> 
                     design::HOVER
                 }))
             })
-            .text_color(rgb(if selected {
-                design::ACCENT_TEXT
-            } else {
-                design::TEXT_MUTED
-            }))
+            .text_color(rgb(fg))
             .border_1()
             .border_color(rgb(if selected {
                 design::ACCENT
@@ -47,7 +80,18 @@ pub(super) fn edit_toolbar(shell: &ShellState, cx: &mut Context<EditorView>) -> 
                 this.shell.set_tool(tool);
                 cx.notify();
             }))
+            .child(design::icon_glyph(tool_icon(tool), fg))
             .child(tool.label())
+            .child(
+                div()
+                    .font_family(design::font_mono())
+                    .text_color(rgb(if selected {
+                        design::ACCENT_TEXT
+                    } else {
+                        design::TEXT_FAINT
+                    }))
+                    .child(format!("[{}]", tool_key(tool))),
+            )
     });
     let colors = session_colors(&shell.session);
     let selected = (shell.session.color as usize).min(colors.len().saturating_sub(1));
@@ -75,7 +119,6 @@ pub(super) fn edit_toolbar(shell: &ShellState, cx: &mut Context<EditorView>) -> 
                     div()
                         .w(px(16.))
                         .h(px(16.))
-                        .rounded(px(3.))
                         .border_1()
                         .border_color(rgb(design::BORDER_STRONG))
                         .bg(rgb(current)),
@@ -85,17 +128,14 @@ pub(super) fn edit_toolbar(shell: &ShellState, cx: &mut Context<EditorView>) -> 
                         .text_xs()
                         .font_family(design::font_mono())
                         .text_color(rgb(design::TEXT_MUTED))
-                        .child(format!("Current color {:02}", selected)),
+                        .child(format!("{} {:02}", copy::COLOR, selected)),
                 )
                 .child(
                     div()
                         .text_xs()
                         .font_family(design::font_mono())
                         .text_color(rgb(design::TEXT_FAINT))
-                        .child(format!(
-                            "{} colors in palette (edit in Palette)",
-                            colors.len()
-                        )),
+                        .child(format!("{} {}", colors.len(), copy::IN_PALETTE)),
                 ),
         )
 }

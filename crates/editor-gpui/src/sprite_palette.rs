@@ -2,8 +2,9 @@
 use gpui::{Context, Div, ParentElement, Styled, div, prelude::*, px, rgb};
 
 use super::design;
-use super::sprite_widgets::{hint, label, session_colors, text_field};
+use super::sprite_widgets::{label, session_colors, text_field};
 use super::view::{EditorView, TextField};
+use crate::design_copy as copy;
 
 pub(super) fn section(view: &EditorView, cx: &mut Context<EditorView>) -> Div {
     let session = &view.shell.session;
@@ -29,7 +30,10 @@ pub(super) fn section(view: &EditorView, cx: &mut Context<EditorView>) -> Div {
                 this.text_focus = None;
                 this.shell.set_color(index as u8);
                 this.shell.status = format!(
-                    "color {index:02} selected (#{:02X}{:02X}{:02X})",
+                    "{} {:02} {} #{:02X}{:02X}{:02X}",
+                    copy::COLOR,
+                    index,
+                    copy::SELECTED,
                     this.shell.session.doc.palette.colors[index].r,
                     this.shell.session.doc.palette.colors[index].g,
                     this.shell.session.doc.palette.colors[index].b
@@ -69,8 +73,8 @@ pub(super) fn section(view: &EditorView, cx: &mut Context<EditorView>) -> Div {
         .gap_2()
         .w_full()
         .child(design::section_header(
-            "Palette",
-            Some(format!("{palette_len} / 255 | click a swatch")),
+            crate::design_copy::PALETTE,
+            Some(format!("{palette_len} / 255")),
         ))
         .child(
             div()
@@ -83,7 +87,7 @@ pub(super) fn section(view: &EditorView, cx: &mut Context<EditorView>) -> Div {
                 .overflow_y_scroll()
                 .children(swatches),
         )
-        .child(label(format!("Selected color: {selected:02}")))
+        .child(label(format!("{}: {:02}", copy::SELECTED_COLOR, selected)))
         .child(
             div()
                 .flex()
@@ -94,7 +98,6 @@ pub(super) fn section(view: &EditorView, cx: &mut Context<EditorView>) -> Div {
                     div()
                         .w(px(22.))
                         .h(px(22.))
-                        .rounded(px(4.))
                         .border_1()
                         .border_color(rgb(design::BORDER_STRONG))
                         .bg(rgb(selected_color_u32(view))),
@@ -108,16 +111,28 @@ pub(super) fn section(view: &EditorView, cx: &mut Context<EditorView>) -> Div {
                     ),
                 )
                 .child(
-                    design::button("pal-add", "+ Add color", design::ButtonKind::Ghost).on_click(
+                    design::button("pal-add", copy::ADD_COLOR, design::ButtonKind::Ghost).on_click(
                         cx.listener(|this, _, _, cx| {
                             this.add_new_color(cx);
                         }),
                     ),
                 ),
         )
-        .child(hint(
-            "Type #rrggbb then Enter/Apply. Palette edits stay undoable and Save writes palette.txt (enabling it in engine.toml if needed).",
-        ))
+        .child(
+            div()
+                .flex()
+                .flex_row()
+                .items_center()
+                .gap_1()
+                .child(design::keycap("#rrggbb"))
+                .child(
+                    div()
+                        .text_xs()
+                        .font_family(design::font_mono())
+                        .text_color(rgb(design::TEXT_FAINT))
+                        .child("palette.txt"),
+                ),
+        )
 }
 
 fn selected_color_u32(view: &EditorView) -> u32 {
@@ -142,8 +157,7 @@ impl EditorView {
     pub(super) fn apply_hex_color(&mut self, cx: &mut Context<Self>) {
         let raw = self.color_hex.trim().trim_start_matches('#');
         if raw.len() != 6 || !raw.bytes().all(|b| b.is_ascii_hexdigit()) {
-            self.shell.last_error =
-                Some("E153: invalid color | type 6 hex digits, e.g. #ff8844".into());
+            self.shell.last_error = Some(copy::ERR_INVALID_COLOR.into());
             cx.notify();
             return;
         }

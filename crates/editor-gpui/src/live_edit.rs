@@ -6,6 +6,7 @@ use gpui::{
 
 use super::design;
 use super::live_view::{LiveView, NumericDrag};
+use crate::design_copy as copy;
 
 #[derive(Clone)]
 pub(super) struct ComponentDrag {
@@ -30,7 +31,6 @@ impl Render for DragGhost {
                     .justify_center()
                     .w(size.width)
                     .h(size.height)
-                    .rounded(px(3.))
                     .bg(rgb(design::GOLD))
                     .border_1()
                     .border_color(rgb(design::INK))
@@ -38,7 +38,7 @@ impl Render for DragGhost {
                     .font_family(design::font_mono())
                     .font_weight(gpui::FontWeight::BOLD)
                     .text_xs()
-                    .child(format!("drop {}", self.label)),
+                    .child(format!("{} {}", copy::DROP, self.label)),
             )
     }
 }
@@ -97,7 +97,7 @@ impl LiveView {
                     active.last_text = text.clone();
                     active.changed = true;
                 }
-                self.status = Some((false, format!("{key}.{field} = {text} (release to save)")));
+                self.status = Some((false, format!("{key}.{field} = {text}")));
             }
             Err(err) => {
                 self.status = Some((true, format!("{}: {}", err.code, err.msg)));
@@ -113,7 +113,7 @@ impl LiveView {
         if !drag.changed {
             return;
         }
-        let msg = format!("{}.{} saved", drag.key, drag.field);
+        let msg = format!("{}.{} {}", drag.key, drag.field, copy::SAVED);
         self.commit_scene_change(msg);
         cx.notify();
     }
@@ -178,7 +178,7 @@ impl LiveView {
             Ok(()) => {
                 self.backend.restart();
                 self.frame = self.backend.frame();
-                self.status = Some((false, format!("{msg} | saved")));
+                self.status = Some((false, format!("{msg} | {}", copy::SAVED)));
             }
             Err(err) => {
                 self.status = Some((true, format!("{}: {}", err.code, err.msg)));

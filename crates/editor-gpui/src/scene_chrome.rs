@@ -1,8 +1,10 @@
-//! Scene editor chrome: ink-blue programme bar and light status footer.
-use gpui::{Context, FontWeight, IntoElement, ParentElement, Styled, div, prelude::*, px, rgb};
+//! Scene editor chrome: black programme bar with ASCII cartouche and vellum
+//! status footer.
+use gpui::{Context, IntoElement, ParentElement, Styled, div, prelude::*, px, rgb};
 
 use super::design;
 use super::scene_view::SceneView;
+use crate::design_copy as copy;
 
 impl SceneView {
     pub(super) fn header(&self, cx: &mut Context<Self>) -> impl IntoElement {
@@ -16,30 +18,15 @@ impl SceneView {
                     .gap_2()
                     .min_w(px(0.))
                     .child(design::brand_mark(design::GOLD))
-                    .child(
-                        div()
-                            .font_family(design::font_display())
-                            .text_lg()
-                            .font_weight(FontWeight::BOLD)
-                            .text_color(rgb(design::INK_TEXT))
-                            .flex_shrink_0()
-                            .child("GENFLUST"),
-                    )
-                    .child(
-                        div()
-                            .font_family(design::font_mono())
-                            .text_xs()
-                            .text_color(rgb(design::INK_FAINT))
-                            .child("/"),
-                    )
+                    .child(design::icon_glyph(design::Icon::Tower, design::INK_MUTED))
                     .child(
                         div()
                             .font_family(design::font_display())
                             .text_xs()
-                            .font_weight(FontWeight::BOLD)
+                            .font_weight(gpui::FontWeight::BOLD)
                             .text_color(rgb(design::INK_MUTED))
                             .flex_shrink_0()
-                            .child("SCENES"),
+                            .child(copy::SCENES),
                     )
                     .child(
                         div()
@@ -51,7 +38,7 @@ impl SceneView {
                     .child(
                         div()
                             .text_sm()
-                            .font_weight(FontWeight::SEMIBOLD)
+                            .font_weight(gpui::FontWeight::SEMIBOLD)
                             .text_color(rgb(design::INK_TEXT))
                             .truncate()
                             .child(self.doc.scene_name()),
@@ -62,7 +49,11 @@ impl SceneView {
                             .font_family(design::font_mono())
                             .text_color(rgb(design::INK_FAINT))
                             .flex_shrink_0()
-                            .child(format!("{} | rev {revision}", self.doc.rel_path())),
+                            .child(format!(
+                                "{} | {} {revision}",
+                                self.doc.rel_path(),
+                                copy::REV
+                            )),
                     ),
             )
             .child(
@@ -73,42 +64,59 @@ impl SceneView {
                     .gap_2()
                     .flex_shrink_0()
                     .child(
-                        design::button("scene-reload", "Reload", design::ButtonKind::OnDark)
-                            .on_click(cx.listener(|this: &mut Self, _, _, cx| {
+                        design::icon_button(
+                            "scene-reload",
+                            design::Icon::Clockwork,
+                            copy::RELOAD,
+                            design::ButtonKind::OnDark,
+                        )
+                        .on_click(cx.listener(
+                            |this: &mut Self, _, _, cx| {
                                 this.reload();
                                 cx.notify();
-                            })),
+                            },
+                        )),
                     )
                     .child(
-                        design::button("scene-undo", "Undo", design::ButtonKind::OnDark).on_click(
-                            cx.listener(|this: &mut Self, _, _, cx| {
+                        design::button("scene-undo", copy::UNDO, design::ButtonKind::OnDark)
+                            .on_click(cx.listener(|this: &mut Self, _, _, cx| {
                                 this.doc.undo();
                                 this.ensure_selection();
                                 cx.notify();
-                            }),
-                        ),
+                            })),
                     )
                     .child(
-                        design::button("scene-redo", "Redo", design::ButtonKind::OnDark).on_click(
-                            cx.listener(|this: &mut Self, _, _, cx| {
+                        design::button("scene-redo", copy::REDO, design::ButtonKind::OnDark)
+                            .on_click(cx.listener(|this: &mut Self, _, _, cx| {
                                 this.doc.redo();
                                 this.ensure_selection();
                                 cx.notify();
-                            }),
-                        ),
+                            })),
                     )
                     .child(
-                        design::button("scene-save", "Save", design::ButtonKind::OnDarkPrimary)
-                            .on_click(cx.listener(|this: &mut Self, _, _, cx| {
+                        design::icon_button(
+                            "scene-save",
+                            design::Icon::Save,
+                            copy::SAVE,
+                            design::ButtonKind::OnDarkPrimary,
+                        )
+                        .on_click(cx.listener(
+                            |this: &mut Self, _, _, cx| {
                                 this.save();
                                 cx.notify();
-                            })),
+                            },
+                        )),
                     ),
             )
     }
 
     pub(super) fn footer(&self) -> impl IntoElement {
         let (is_err, msg) = &self.status;
+        let tone = if *is_err {
+            design::Tone::Err
+        } else {
+            design::Tone::Ok
+        };
         design::footer_bar()
             .font_family(design::font_mono())
             .child(
@@ -118,18 +126,10 @@ impl SceneView {
                     .items_center()
                     .gap_2()
                     .min_w(px(0.))
-                    .child(design::status_dot(if *is_err {
-                        design::ERR
-                    } else {
-                        design::OK
-                    }))
+                    .child(design::status_dot(tone))
                     .child(
                         div()
-                            .text_color(rgb(if *is_err {
-                                design::ERR
-                            } else {
-                                design::TEXT_MUTED
-                            }))
+                            .text_color(rgb(design::TEXT_MUTED))
                             .truncate()
                             .child(msg.clone()),
                     ),
@@ -142,11 +142,12 @@ impl SceneView {
                     .gap_2()
                     .flex_shrink_0()
                     .text_color(rgb(design::TEXT_FAINT))
-                    .child("Click/drag stage to select and move")
+                    .child(design::keycap("Drag"))
+                    .child("move")
                     .child(design::keycap("Ctrl+S"))
-                    .child("save")
+                    .child(copy::SAVE)
                     .child(design::keycap("Ctrl+Z"))
-                    .child("undo"),
+                    .child(copy::UNDO),
             )
     }
 }

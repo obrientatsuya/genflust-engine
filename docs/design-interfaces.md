@@ -1,13 +1,24 @@
-# Engine interface — Exposure Sheet workbench
+# Engine interface - Scriptorium workbench
 
-Status: **redesigned and verified on 2026-12-19**. This document is the plan
-and specification for the engine interface: Live View, Sprite editor and VFX
-editor. It replaces the 2026-12-15 warm-monochrome minimalist pass. The visual
-world is **Exposure Sheet** (an animation studio light table and dope sheet):
-ink-blue equipment shell, cool cel-paper work ground, white film cells,
-signal-orange active cells, pegbar-gold highlights and a monospaced frame rail.
+Status: **redesigned and verified on 2026-12-29 (SCRIPTORIUM)**. This document
+is the plan and specification for the engine interface: Live View, Sprite
+editor, VFX editor and Scene editor. The current visual world is
+**SCRIPTORIUM** (section 9): black shell, white vellum, ASCII art, RPG Awesome
+glyphs, achromatic tokens and the text-affordance copy rule.
+
 Implementation tokens and rules live in `DESIGN.md`; source of truth is
-`crates/editor-gpui/src/design.rs`, `design_shell.rs` and `design_widgets.rs`.
+`crates/editor-gpui/src/design_tokens.rs`, `design_ascii.rs`, `design_icons.rs`,
+`design_copy.rs`, `design_state.rs` and the GPUI wrappers `design.rs`,
+`design_shell.rs`, `design_widgets.rs`, `design_cells.rs`.
+
+> **Supersession note:** sections 1-8 are the historical record of earlier
+> passes, including the 2026-12-19 **Exposure Sheet** world. Wherever they
+> describe colour palettes, worlds or chrome (ink-blue shell `#132A46`,
+> cel-paper `#EDF2F5`, signal-orange `#C84516`, pegbar-gold, cel-cyan), they
+> are **superseded by section 9 (SCRIPTORIUM)**. Functional contracts in
+> sections 3-6 (agent trace, Bomberman acceptance, verification limits, DPI
+> fixes) remain valid; the visual language is defined only by section 9 and
+> `DESIGN.md`.
 
 ## 1. What the engine interface is for
 
@@ -24,8 +35,8 @@ The interface has three surfaces and one shared design system:
 `engine live` without `--window` stays headless (deterministic summary,
 `--out` PNG dashboard, `out/live-session.json`) so CLI/agent flows and tests
 never depend on a display. `engine live --window` requires `--features editor`
-and opens the GPUI Live View window. The scene editor uses the same Exposure
-Sheet shell (ink programme bar, blue outliner rail, cel-paper inspector and
+and opens the GPUI Live View window. The scene editor uses the same shared shell
+(section 9: black programme bar, black outliner rail, vellum inspector and
 pending-changes panel) and keeps every edit in `SceneDoc` until an explicit
 Ctrl+S/save; it requires `--features editor` (E150) and validates the scene
 before the window opens (E153).
@@ -80,7 +91,10 @@ across CLI invocations. That was a report card, not Live View.
 +------------------+-----------------------------------------+-----------------+
 ```
 
-## 2. Visual language (Exposure Sheet)
+## 2. Visual language (Exposure Sheet, 2026-12-19; superseded by section 9)
+
+> Historical: the palette, chrome and radii below were replaced by the
+> achromatic SCRIPTORIUM tokens, ASCII rules and glyph states of section 9.
 
 Single source for every editor and Live View surface: `design.rs` (tokens and
 `button`, `keycap`), `design_shell.rs` (`app_bar`, `footer_bar`, `rail_panel`,
@@ -282,7 +296,7 @@ Using `examples/bomberman` (copied to a scratch dir for edits):
   Play preview, and named animations with fps/loop controls. Guide and workflow
   hint explain Draw -> Frames -> Play -> Save.
 
-## 8. Exposure Sheet redesign (2026-12-19)
+## 8. Exposure Sheet redesign (2026-12-19; superseded by section 9)
 
 - Replaces the warm-monochrome editorial pass with the **Exposure Sheet**
   world: ink-blue programme bars and rails, cel-paper ground, white film
@@ -311,3 +325,47 @@ Using `examples/bomberman` (copied to a scratch dir for edits):
   feed rows), Sprite editor `tiles`, VFX editor `explosion` with zero
   diagnostics; `phase7`, `phase7_runtime`, `phase8` app tests, editor-core
   and live suites, clippy and `arch-check` green.
+## 9. Scriptorium redesign (2026-12-29)
+
+- **Direction:** SCRIPTORIUM, a medieval scriptorium rebuilt as a monochrome
+  terminal. Every interface token is achromatic (black shell `#000000`, vellum
+  `#FFFFFF`/`#F2F2F2`, grey hairlines); colour stays only in content (game
+  framebuffer, sprite pixels, VFX preview, artist palette swatches). Token
+  table and rules: `DESIGN.md`.
+- **Tokens:** `crates/editor-gpui/src/design_tokens.rs` (pure module) holds
+  the contract ramp, `is_achromatic`, `contrast_ratio` and `REQUIRED_PAIRS`;
+  `design.rs` re-exports the same names. No hex literal lives outside
+  `design_tokens.rs`/`design_icons.rs` (test enforced).
+- **ASCII art:** `design_ascii.rs` exposes `BRAND_CARTOUCHE` (`+--[
+  GENFLUST ]--+`), `WORDMARK`, `RULE_LIGHT`/`RULE_HEAVY`, `EMPTY_LIVE`,
+  `EMPTY_SPRITE`, `EMPTY_VFX`, `EMPTY_SCENE`, `STAGE_CORNER`,
+  `KEY_BRACKET_L`/`KEY_BRACKET_R`; all 7-bit ASCII, no trailing spaces.
+- **Icons:** RPG Awesome 0.0.2 TTF embedded via `include_bytes!` (sha256
+  `0e6bb47167ac866f369332fb505de076e600604509ddd48d911e714635bcde9a`,
+  148988 bytes), CSS glyph map in `rpg-awesome-map.tsv` (496 lines), curated
+  `Icon` enum of 22 glyphs. Registered with `add_fonts` before any window in
+  `window.rs` and `live_open.rs`; failure returns an explicit `E150` error.
+- **State by glyph:** `[+]` ok, `[x]` error, `[!]` warn, `[i]` info, `[~]`
+  change, `[*]` new, `[>]` live, `[||]` paused, `>` + inversion for selected
+  rows; `status_dot` is an ASCII lamp and `meter` is `[####------]`; timeline
+  cells paint 5x5 pixel glyphs so state never depends on colour.
+- **Copy / text-affordance:** all UI text lives in `design_copy.rs` (<= 28
+  chars, ASCII, no `click`/`press`/`you`/`your`); `BANNED_COPY` is scanned
+  across every `.rs` under `crates/editor-gpui/src`. Empty states are an
+  `EMPTY_*` art plus one primary action; the sprite flow is four numbered
+  steps `[1]..[4]` with the current step inverted; hints are keycap + short
+  verb. The rule also entered `AGENTS.md`.
+- **Surfaces:** the four windows keep layout, navigation, controls and
+  shortcuts (Operate); only chrome changed. Live View, Sprite, VFX and Scene
+  all use black bars/rails, vellum work surfaces, glyph transport buttons and
+  square corners; canvas, stage and preview content stay coloured.
+- **Verification:** contract suites `crates/editor-gpui/tests/ui_tokens.rs`,
+  `ui_ascii.rs`, `ui_icons.rs`, `ui_copy.rs`, `ui_state.rs` run on the default build
+  (`cargo test -p editor-gpui`); GPUI compile/tests with
+  `cargo check -p editor-gpui --features gpui` and `cargo test -p
+  editor-gpui --features gpui`; gates in `evidence/frontend-ui-scriptorium.md`.
+- **Limits:** GPUI windows have no automated screenshot in headless CI; the
+  four windows are verified locally by the owner (`cargo run -p app --features
+  editor -- live --window`, `edit sprite tiles`, `edit vfx explosion`,
+  `edit scene level1`). Headless palette in `crates/live/src/palette.rs` is
+  owned by Backend.

@@ -6,6 +6,7 @@ use gpui::{Context, IntoElement, ParentElement, Styled, div, prelude::*, rgb};
 use super::design;
 use super::scene_inspector::tiny;
 use super::scene_view::SceneView;
+use crate::design_copy as copy;
 pub(super) fn relations_section(
     view: &SceneView,
     entity: &SceneEntityView,
@@ -42,8 +43,10 @@ pub(super) fn relations_section(
     };
     let removal = view.doc.preview_removal(&key);
     let display = format!(
-        "parent {} | socket {} | {}",
+        "{} {} | {} {} | {}",
+        copy::PARENT,
         parent.as_deref().unwrap_or("-"),
+        copy::SOCKET,
         socket.as_deref().unwrap_or("-"),
         policy
     );
@@ -67,7 +70,7 @@ pub(super) fn relations_section(
         .flex_col()
         .gap_1()
         .w_full()
-        .child(design::section_header("Spatial relation", None))
+        .child(design::section_header(copy::SPATIAL_RELATION, None))
         .child(
             div()
                 .flex()
@@ -141,7 +144,7 @@ pub(super) fn relations_section(
             div()
                 .text_xs()
                 .text_color(rgb(design::TEXT_FAINT))
-                .child(format!("if removed: {line}")),
+                .child(format!("{}: {line}", copy::IF_REMOVED)),
         );
     }
     section
@@ -167,7 +170,7 @@ pub(super) fn references_section(
         .flex_col()
         .gap_1()
         .w_full()
-        .child(design::section_header("Logical references", None));
+        .child(design::section_header(copy::LOGICAL_REFS, None));
     for (idx, slot) in LOGICAL_SLOTS.iter().enumerate() {
         let slot = *slot;
         let current = entity.references.get(slot).cloned();
@@ -234,7 +237,7 @@ pub(super) fn messages_section(
             .child(tiny("scene-msg-add", "+").on_click(cx.listener(
                 move |this: &mut SceneView, _, _, cx| {
                     let Some(target) = other.clone() else {
-                        this.status = (true, "add another entity before a message".into());
+                        this.status = (true, copy::ADD_ENTITY_FIRST.into());
                         cx.notify();
                         return;
                     };

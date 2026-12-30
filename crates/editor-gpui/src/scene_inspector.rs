@@ -8,6 +8,7 @@ use super::design;
 use super::scene_inspector_components::{add_component_section, components_section};
 use super::scene_inspector_relations::{messages_section, references_section, relations_section};
 use super::scene_view::SceneView;
+use crate::design_copy as copy;
 pub(super) fn inspector(view: &SceneView, cx: &mut Context<SceneView>) -> impl IntoElement {
     let entity = view
         .selected
@@ -17,11 +18,50 @@ pub(super) fn inspector(view: &SceneView, cx: &mut Context<SceneView>) -> impl I
     let mut content = div().flex().flex_col().gap_3().w_full().flex_shrink_0();
     match entity {
         None => {
+            let empty_scene = all_entities.is_empty();
+            let label = if empty_scene {
+                crate::design_copy::ADD_PLAYER
+            } else {
+                crate::design_copy::SELECT_FIRST
+            };
             content = content.child(
                 div()
-                    .text_xs()
-                    .text_color(rgb(design::TEXT_MUTED))
-                    .child("Select an entity in the outliner or stage."),
+                    .flex()
+                    .flex_col()
+                    .items_start()
+                    .gap_2()
+                    .child(design::ascii_art(
+                        crate::design_ascii::EMPTY_SCENE,
+                        design::TEXT_MUTED,
+                    ))
+                    .child(
+                        design::icon_button(
+                            "scene-empty-act",
+                            if empty_scene {
+                                design::Icon::RuneStone
+                            } else {
+                                design::Icon::Compass
+                            },
+                            label,
+                            design::ButtonKind::Primary,
+                        )
+                        .on_click(cx.listener(
+                            move |this: &mut SceneView, _, _, cx| {
+                                if empty_scene {
+                                    this.insert_preset("player", cx);
+                                } else {
+                                    this.selected = this
+                                        .doc
+                                        .entities()
+                                        .into_iter()
+                                        .next()
+                                        .map(|entity| entity.key);
+                                    this.ensure_selection();
+                                }
+                                cx.notify();
+                            },
+                        )),
+                    ),
             );
         }
         Some(entity) => {
@@ -77,7 +117,9 @@ fn entity_header(entity: &SceneEntityView) -> impl IntoElement {
                 .font_family(design::font_mono())
                 .text_color(rgb(design::TEXT_FAINT))
                 .child(match &entity.preset {
-                    Some(preset) => format!("preset {preset} | {}", entity.tags.join(" ")),
+                    Some(preset) => {
+                        format!("{} {preset} | {}", copy::PRESET, entity.tags.join(" "))
+                    }
                     None => entity.tags.join(" "),
                 }),
         )

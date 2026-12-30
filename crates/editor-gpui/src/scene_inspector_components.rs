@@ -6,6 +6,7 @@ use gpui::{Context, IntoElement, ParentElement, Styled, div, prelude::*, px, rgb
 use super::design;
 use super::scene_inspector::tiny;
 use super::scene_view::SceneView;
+use crate::design_copy as copy;
 pub(super) fn components_section(
     view: &SceneView,
     entity: &SceneEntityView,
@@ -27,7 +28,11 @@ pub(super) fn components_section(
         let requires = if component.requires.is_empty() {
             None
         } else {
-            Some(format!("requires {}", component.requires.join(",")))
+            Some(format!(
+                "{} {}",
+                copy::REQUIRED_LABEL,
+                component.requires.join(",")
+            ))
         };
         let id_base = cidx * 1000;
         let key_rm = key.clone();
@@ -41,7 +46,6 @@ pub(super) fn components_section(
                 .gap_1()
                 .w_full()
                 .p_2()
-                .rounded(px(4.))
                 .bg(rgb(design::SURFACE))
                 .border_1()
                 .border_color(rgb(design::BORDER))
@@ -69,10 +73,12 @@ pub(super) fn components_section(
                                 )))
                                 .child(tiny(("scene-rmc", id_base), "rm+deps").on_click(
                                     cx.listener(move |this: &mut SceneView, _, _, cx| {
-                                        let result =
-                                            this.doc.remove_component_cascade(&key_c, &comp_c).map(
-                                                |removed| format!("removed {}", removed.join(",")),
-                                            );
+                                        let result = this
+                                            .doc
+                                            .remove_component_cascade(&key_c, &comp_c)
+                                            .map(|removed| {
+                                                format!("{} {}", copy::REMOVED, removed.join(","))
+                                            });
                                         this.set_result(result);
                                         cx.notify();
                                     }),
@@ -109,11 +115,9 @@ pub(super) fn components_section(
                             div()
                                 .text_xs()
                                 .font_family(design::font_mono())
-                                .text_color(rgb(match field.origin {
-                                    FieldOrigin::Explicit => design::WARN,
-                                    FieldOrigin::Preset => design::INFO,
-                                    FieldOrigin::SchemaDefault => design::TEXT_FAINT,
-                                }))
+                                .text_color(rgb(crate::design_state::field_origin_color(
+                                    field.origin,
+                                )))
                                 .child(field.origin.label()),
                         ),
                 );
@@ -227,7 +231,7 @@ pub(super) fn add_component_section(
         .flex_col()
         .gap_2()
         .w_full()
-        .child(design::section_header("Add component", None))
+        .child(design::section_header(copy::ADD_COMPONENT, None))
         .child(div().flex().flex_row().flex_wrap().gap_1().children(chips));
     for reason in unavailable.into_iter().take(6) {
         section = section.child(
