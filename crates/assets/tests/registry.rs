@@ -70,3 +70,19 @@ fn placeholder_not_recreated_per_call() {
         "placeholder deve ser criado uma vez e reusado (sem conversão por frame)"
     );
 }
+
+#[test]
+fn sixteen_bit_png_is_rejected_not_read_as_garbage() {
+    let path = temp_path("sixteen.png");
+    let file = std::fs::File::create(&path).unwrap();
+    let mut enc = png::Encoder::new(file, 1, 1);
+    enc.set_color(png::ColorType::Rgb);
+    enc.set_depth(png::BitDepth::Sixteen);
+    let mut w = enc.write_header().unwrap();
+    w.write_image_data(&[0xff, 0xff, 0xff, 0xff, 0xff, 0xff])
+        .unwrap();
+    drop(w);
+    let err = load_png(&path, &Palette::default()).unwrap_err();
+    assert_eq!(err.code, "E100", "16-bit deve ser rejeitado com E100");
+    std::fs::remove_file(&path).ok();
+}
