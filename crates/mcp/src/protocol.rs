@@ -1,6 +1,6 @@
 //! MCP JSON-RPC 2.0 protocol over stdio: initialize, ping, tools/*,
 //! resources/*, prompts/*. Single JSON responses per line; logs only stderr.
-use std::io::{BufRead, Write};
+use std::io::{BufRead, Read, Write};
 
 /// Teto de uma linha JSON-RPC: acima disso a linha e drenada e o servidor
 /// responde erro estruturado, sem alocar memoria sem limite.
@@ -20,25 +20,62 @@ pub fn serve(
     mut input: impl BufRead,
     mut output: impl Write,
 ) -> Result<(), EngineError> {
-    let mut line = String::new();
     let mut client_id = String::new();
     loop {
-        line.clear();
-        let read = input.read_line(&mut line).map_err(io_err)?;
+        let mut raw_bytes: Vec<u8> = Vec::new();
+        let read = {
+            let mut limited = (&mut input).take(MAX_LINE_BYTES as u64 + 1);
+            limited.read_until(b'\n', &mut raw_bytes).map_err(io_err)?
+        };
         if read == 0 {
             return Ok(());
         }
+        if raw_bytes.len() > MAX_LINE_BYTES {
+            drain_line(&mut input)?;
+            let response = error_response(
+                Json::Null,
+                -32600,
+                &format!("linha JSON-RPC excede o limite de {MAX_LINE_BYTES} bytes"),
+            );
+            write_line(&mut output, &response)?;
+            continue;
+        }
+        let Ok(line) = std::str::from_utf8(&raw_bytes) else {
+            let response = error_response(Json::Null, -32700, "JSON inválido: UTF-8 inválido");
+            write_line(&mut output, &response)?;
+            continue;
+        };
         if line.trim().is_empty() {
             continue;
         }
         let raw = prepare_line(line.trim_end(), &mut client_id);
         if let Some(response) = handle_message(&raw, backend) {
-            output
-                .write_all(response.as_bytes())
-                .and_then(|_| output.write_all(b"\n"))
-                .and_then(|_| output.flush())
-                .map_err(io_err)?;
+            write_line(&mut output, &response)?;
         }
+    }
+}
+
+fn write_line(output: &mut impl Write, response: &str) -> Result<(), EngineError> {
+    output
+        .write_all(response.as_bytes())
+        .and_then(|_| output.write_all(b"\n"))
+        .and_then(|_| output.flush())
+        .map_err(io_err)
+}
+
+/// Descarta o resto de uma linha grande demais sem guardar em memória.
+fn drain_line(input: &mut impl BufRead) -> Result<(), EngineError> {
+    loop {
+        let buf = input.fill_buf().map_err(io_err)?;
+        if buf.is_empty() {
+            return Ok(());
+        }
+        if let Some(pos) = buf.iter().position(|b| *b == b'\n') {
+            input.consume(pos + 1);
+            return Ok(());
+        }
+        let len = buf.len();
+        input.consume(len);
     }
 }
 
