@@ -211,6 +211,16 @@ mod tests {
     }
 
     #[test]
+    fn lone_quote_is_invalid_expectation_not_a_panic() {
+        let err = parse("x==\"").unwrap_err();
+        assert_eq!(err.code, "E120");
+        let err = parse("x==\"abc").unwrap_err();
+        assert_eq!(err.code, "E120");
+        // Aspas vazias continuam string vazia válida.
+        assert_eq!(parse("x==\"\"").unwrap().expected, Actual::Str(String::new()));
+    }
+
+    #[test]
     fn evaluates_entity_and_props() {
         let mut w = World::new();
         let e = w.spawn(
