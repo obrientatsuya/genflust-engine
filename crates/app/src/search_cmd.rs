@@ -124,3 +124,16 @@ fn ty_name(ty: schema::FieldType) -> &'static str {
         schema::FieldType::Table => "table",
     }
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn search_terms_with_multibyte_chars_do_not_panic() {
+        // `ççç` tem 6 bytes; o antigo `&term[..5]` fatiaria no meio de um char.
+        let _ = search_value("ççç");
+        let _ = search_value("ççç screen");
+        let _ = search_value("ação");
+    }
+}
