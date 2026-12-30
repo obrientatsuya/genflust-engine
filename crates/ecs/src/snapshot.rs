@@ -115,10 +115,24 @@ impl Snapshot {
         }
         world.barrier();
         for entity in &self.entities {
-            let (Some(parent_key), Some(offset)) = (entity.parent.as_ref(), entity.relation_offset)
-            else {
-                continue;
+            let (parent_key, offset) = match (entity.parent.as_deref(), entity.relation_offset) {
+                (None, None) => continue,
+                (Some(key), Some(offset)) => (key, offset),
+                _ => {
+                    return Err(format!(
+                        "relação incompleta em '{}': parent e relation_offset vêm juntos",
+                        entity.key
+                    ));
+                }
             };
+            // Relação é serializada por key: entidade sem key não sobrevive ao
+            // snapshot, então o restore falha explícito (nunca perde calado).
+            if entity.key.is_empty() || parent_key.is_empty() {
+                return Err(format!(
+                    "relação sem key (filho '{}', pai '{parent_key}'): dê set_name antes do snapshot",
+                    entity.key
+                ));
+            }
             let child = world
                 .resolve(&entity.key)
                 .ok_or_else(|| format!("entidade {} ausente", entity.key))?;
@@ -153,10 +167,13 @@ impl World {
                 controller: slot.controller.clone(),
                 audio_source: slot.audio_source.clone(),
                 props: slot.props.0.clone(),
-                parent: slot.attach.and_then(|a| {
+                // Pai sem key vira Some("") (par com relation_offset): o
+                // restore detecta e devolve erro explícito em vez de sumir.
+                parent: slot.attach.map(|a| {
                     self.slots
                         .get(a.parent.index() as usize)
                         .and_then(|s| s.name.clone())
+                        .unwrap_or_default()
                 }),
                 relation_offset: slot.attach.map(|a| [a.offset_x, a.offset_y]),
                 remove_policy: slot.remove_policy,
