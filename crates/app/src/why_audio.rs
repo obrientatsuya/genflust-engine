@@ -175,7 +175,9 @@ fn scan_sound_calls(root: &Path) -> Vec<String> {
             if let Some(name) = first_string(after) {
                 names.insert(name);
             }
-            rest = &after[1..];
+            // O prefixo consumido ja garante progresso; fatiar `after[1..]`
+            // quebrava em fim de arquivo e em caractere multibyte.
+            rest = after;
         }
     }
     names.into_iter().collect()
