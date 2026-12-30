@@ -111,12 +111,14 @@ impl Parser<'_> {
             .read_until(b':')?
             .parse()
             .map_err(|_| bad("tamanho inválido no estado", "regenere o snapshot"))?;
-        if self.pos + len > self.bytes.len() {
-            return Err(bad("string truncada no estado", "regenere o snapshot"));
-        }
-        let s = String::from_utf8(self.bytes[self.pos..self.pos + len].to_vec())
+        let end = self
+            .pos
+            .checked_add(len)
+            .filter(|end| *end <= self.bytes.len())
+            .ok_or_else(|| bad("string truncada no estado", "regenere o snapshot"))?;
+        let s = String::from_utf8(self.bytes[self.pos..end].to_vec())
             .map_err(|_| bad("string inválida no estado", "regenere o snapshot"))?;
-        self.pos += len;
+        self.pos = end;
         Ok(s)
     }
 
