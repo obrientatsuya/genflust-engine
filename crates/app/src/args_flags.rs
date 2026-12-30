@@ -1,8 +1,7 @@
 //! Flags, Raw e parser de argumentos do `engine` (docs/visao.md §5).
 //! Uso inválido nunca vira valor silencioso (R18): erro + exit 2.
 
-use std::path::PathBuf;
-use std::process::ExitCode;
+use std::{path::PathBuf, process::ExitCode};
 
 use core::DEFAULT_SEED;
 
@@ -140,7 +139,10 @@ pub(crate) fn parse_flag(
         | "diff" | "check" | "screenshot" | "test" | "cycle" | "new" | "snapshot" | "api"
         | "eval" | "dev" | "rewind" | "playtest" | "why" | "plugin" | "map" | "status"
         | "resume" | "docs" | "examples" | "search" | "telemetry" | "mcp" | "live" | "assets"
-        | "art" | "scaffold" | "edit" | "record" | "build" | "board" | "net" => {
+        | "art" | "scaffold" | "edit" | "record" | "build" | "board" | "net"
+            if command.is_none() =>
+        {
+            // Só o primeiro token vale: posicional nunca reclassifica o comando.
             *command = Some(arg)
         }
         "--window" => raw.window = true,
