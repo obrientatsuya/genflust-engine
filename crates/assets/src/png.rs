@@ -25,17 +25,21 @@ fn load_png_inner(path: &Path, palette: &Palette) -> Result<IndexedSprite, Engin
             "re-exporte o arquivo como PNG válido",
         )
     })?;
-    let mut buf = vec![0; reader.output_buffer_size().unwrap_or(1 << 26)];
-    let info = reader.next_frame(&mut buf).map_err(|e| {
-        EngineError::new(
+    // 16-bit nao e expandido para 8 bits: ler como 8 daria pixel garbled
+    // silencioso; o header ja diz a profundidade, entao rejeita com E100.
+    let header = (reader.info().bit_depth, reader.info().color_type);
+    if header.0 != png::BitDepth::Eight {
+        return Err(EngineError::new(
             "E100",
-            format!("PNG ilegível {}: {e}", path.display()),
-            "re-exporte o arquivo como PNG válido",
-        )
-    })?;
-    let raw = &buf[..info.buffer_size()];
-    let (w, h) = (info.width, info.height);
-    let bpp = match info.color_type {
+            format!(
+                "{}: profundidade {:?} não suportada",
+                path.display(),
+                header.0
+            ),
+            "use PNG 8-bit RGB ou RGBA",
+        ));
+    }
+    let bpp = match header.1 {
         png::ColorType::Rgba => 4,
         png::ColorType::Rgb => 3,
         other => {
@@ -46,6 +50,16 @@ fn load_png_inner(path: &Path, palette: &Palette) -> Result<IndexedSprite, Engin
             ));
         }
     };
+    let mut buf = vec![0; reader.output_buffer_size().unwrap_or(1 << 26)];
+    let info = reader.next_frame(&mut buf).map_err(|e| {
+        EngineError::new(
+            "E100",
+            format!("PNG ilegível {}: {e}", path.display()),
+            "re-exporte o arquivo como PNG válido",
+        )
+    })?;
+    let raw = &buf[..info.buffer_size()];
+    let (w, h) = (info.width, info.height);
     let mut pixels = Vec::with_capacity((w * h) as usize);
     for i in 0..(w * h) as usize {
         let o = i * bpp;
