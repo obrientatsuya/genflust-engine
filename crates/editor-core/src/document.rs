@@ -140,19 +140,14 @@ fn load_palette(root: &Path, config: &EngineConfig) -> Result<Palette, EngineErr
     let Some(rel) = &config.palette else {
         return Ok(Palette::default());
     };
-    let path = Path::new(rel);
-    if path.is_absolute()
-        || path
-            .components()
-            .any(|c| matches!(c, std::path::Component::ParentDir))
-    {
+    if !core::path::is_contained(rel) {
         return Err(EngineError::new(
             "E023",
             format!("palette outside project: {rel}"),
             "use a relative path inside the project in engine.toml palette",
         ));
     }
-    Palette::load(&root.join(path))
+    Palette::load(&core::path::contained_join(root, rel)?)
 }
 
 pub(crate) fn revision_of(png: &Path, sidecar: &Path) -> Result<String, EngineError> {

@@ -7,6 +7,7 @@
 mod clock;
 mod game_bus;
 pub mod math;
+pub mod path;
 pub mod presets;
 mod rng;
 mod scene;

@@ -157,17 +157,12 @@ impl Session {
 }
 
 fn validate_rel(path: &str) -> Result<PathBuf, EngineError> {
-    let p = Path::new(path);
-    if path.is_empty()
-        || p.is_absolute()
-        || p.components()
-            .any(|c| matches!(c, std::path::Component::ParentDir))
-    {
+    if !core::path::is_contained(path) {
         return Err(EngineError::new(
             "E023",
             format!("caminho fora do projeto: {path}"),
             "use caminho relativo dentro do projeto (ex.: out/snap.toml)",
         ));
     }
-    Ok(p.to_path_buf())
+    Ok(PathBuf::from(path))
 }

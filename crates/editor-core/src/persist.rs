@@ -107,19 +107,14 @@ impl EditSession {
         }
         let config = EngineConfig::load(&self.root)?;
         if let Some(rel) = config.palette {
-            let path = Path::new(&rel);
-            if path.is_absolute()
-                || path
-                    .components()
-                    .any(|c| matches!(c, std::path::Component::ParentDir))
-            {
+            if !core::path::is_contained(&rel) {
                 return Err(EngineError::new(
                     "E023",
                     format!("palette outside project: {rel}"),
                     "use a relative path inside project in engine.toml palette",
                 ));
             }
-            return Ok(self.root.join(path));
+            return Ok(self.root.join(rel));
         }
         // No palette file configured yet: enable palette.txt automatically so
         // the editor remains usable without hand-editing engine.toml.

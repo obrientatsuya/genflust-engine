@@ -114,17 +114,10 @@ fn install_project(lua: &Lua, root: PathBuf, allow: bool, plugin: &str) -> Resul
                     "E093: plugin sem permissão de arquivos (fs = none)",
                 ));
             }
-            let rel_path = Path::new(&rel);
-            if rel_path.is_absolute()
-                || rel_path
-                    .components()
-                    .any(|c| matches!(c, std::path::Component::ParentDir))
-            {
-                return Err(mlua::Error::external(
-                    "E023: caminho fora do projeto no plugin",
-                ));
-            }
-            let path = root.join(rel_path);
+            // Contenção canônica (core::path): pega `..`, absolutos, `\x`
+            // (RootDir) e `C:x` (Prefix) no Windows, além de symlink.
+            let path = core::path::contained_join(&root, &rel)
+                .map_err(|e| mlua::Error::external(format!("E023: {}", e.msg)))?;
             let text = std::fs::read_to_string(&path).map_err(|e| {
                 mlua::Error::external(format!("E091: plugin {pname} não leu {}: {e}", rel))
             })?;

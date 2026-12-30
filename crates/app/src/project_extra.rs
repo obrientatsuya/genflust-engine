@@ -11,19 +11,7 @@ use super::Project;
 /// Caminho de arquivo do projeto: relativo, sem escapar da raiz (ENG-01-05-S02).
 /// Absolutos e `..` são rejeitados com diagnóstico.
 pub fn project_path(root: &Path, rel: &str) -> Result<PathBuf, EngineError> {
-    let p = Path::new(rel);
-    let escapes = p.is_absolute()
-        || p.components()
-            .any(|c| matches!(c, std::path::Component::ParentDir));
-    if escapes {
-        return Err(EngineError::new(
-            "E023",
-            format!("caminho fora do projeto: {rel}"),
-            "use caminhos relativos dentro da pasta do projeto (sem .. nem absoluto)",
-        )
-        .at("engine.toml", 0));
-    }
-    Ok(root.join(p))
+    core::path::contained_join(root, rel).map_err(|e| e.at("engine.toml", 0))
 }
 
 impl Project {
@@ -173,5 +161,30 @@ impl Project {
         }
         out.sort_by(|a, b| a.0.cmp(&b.0));
         out
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn project_path_blocks_windows_root_and_drive_escapes() {
+        let root = std::env::temp_dir();
+        // No Windows `\x` e `C:x` nao sao `is_absolute()`; a regra canonica
+        // (core::path) recusa componentes RootDir/Prefix.
+        #[cfg(windows)]
+        {
+            assert_eq!(
+                project_path(&root, "\\Windows\\win.ini").unwrap_err().code,
+                "E023"
+            );
+            assert_eq!(project_path(&root, "C:foo").unwrap_err().code, "E023");
+        }
+        assert_eq!(
+            project_path(&root, "../escape.toml").unwrap_err().code,
+            "E023"
+        );
+        assert!(project_path(&root, "scenes/a.toml").is_ok());
     }
 }

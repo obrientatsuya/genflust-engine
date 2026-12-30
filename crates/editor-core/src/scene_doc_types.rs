@@ -218,12 +218,7 @@ pub(crate) fn scene_err(msg: impl Into<String>, fix: &str) -> EngineError {
 
 pub(crate) fn normalize_rel(rel: &str) -> Result<String, EngineError> {
     let p = std::path::Path::new(rel);
-    if rel.is_empty()
-        || p.is_absolute()
-        || p.components()
-            .any(|c| matches!(c, std::path::Component::ParentDir))
-        || p.extension().and_then(|e| e.to_str()) != Some("toml")
-    {
+    if !core::path::is_contained(rel) || p.extension().and_then(|e| e.to_str()) != Some("toml") {
         return Err(scene_err(
             format!("invalid scene path: {rel}"),
             "use a project-relative scenes/<name>.toml path",

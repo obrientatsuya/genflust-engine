@@ -66,17 +66,12 @@ pub(super) fn parse_frames(args: &Json) -> Vec<u64> {
 }
 
 pub(super) fn safe_rel(rel: &str) -> Result<std::path::PathBuf, EngineError> {
-    let p = std::path::Path::new(rel);
-    if rel.is_empty()
-        || p.is_absolute()
-        || p.components()
-            .any(|c| matches!(c, std::path::Component::ParentDir))
-    {
+    if !core::path::is_contained(rel) {
         return Err(EngineError::new(
             "E144",
             format!("caminho fora do projeto: {rel}"),
             "use caminho relativo dentro do projeto (ex.: out/snap.toml)",
         ));
     }
-    Ok(p.to_path_buf())
+    Ok(std::path::PathBuf::from(rel))
 }
