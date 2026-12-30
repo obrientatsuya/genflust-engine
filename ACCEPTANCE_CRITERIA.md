@@ -35,7 +35,7 @@
   `rpg-awesome.css`, `rpg-awesome-map.tsv` (496 linhas), `CREDITS.md`; `design_icons.rs` com enum `Icon`.
 - Quando: rodo `cargo test -p editor-gpui` e confiro o sha256 do TTF.
 - Entao: sha256 = `0e6bb47167ac866f369332fb505de076e600604509ddd48d911e714635bcde9a`, tamanho 148988;
-  todo `Icon` tem nome no TSV e glifo igual ao do TSV (>= 12 icones curados); `ICON_FONT_FAMILY == "RPGAwesome"`;
+  todo `Icon` tem nome no TSV e glifo igual ao do TSV (>= 12 icones curados); `ICON_FONT_FAMILY == "rpg-awesome"` (nameID 1 do TTF; teste le o name table);
   o TTF e registrado com `add_fonts` antes de abrir a janela (window.rs e live_open.rs), com erro explicito se falhar;
   icones aparecem em pelo menos: barra de programa, transporte/acoes, rail, estados vazios e erro.
   Licenca creditada em `docs/licencas.md` e em `assets/fonts/CREDITS.md` (RPG Awesome; Game Icons CC BY 3.0).

@@ -5,7 +5,11 @@
 //! `Icon` enum. The GPUI layer only registers `ICON_FONT_BYTES` with
 //! `text_system().add_fonts` and asks for `ICON_FONT_FAMILY`.
 
-pub const ICON_FONT_FAMILY: &str = "RPGAwesome";
+/// Familia registrada no name table do TTF (nameID 1). O CSS do pack usa o alias
+/// `RPGAwesome`, mas o GPUI resolve pelo nome interno do arquivo: `rpg-awesome`.
+/// `tests/ui_icons.rs::font_family_matches_the_family_registered_in_the_ttf_name_table`
+/// le o name table e falha se este const divergir do TTF.
+pub const ICON_FONT_FAMILY: &str = "rpg-awesome";
 pub const ICON_FONT_SHA256: &str =
     "0e6bb47167ac866f369332fb505de076e600604509ddd48d911e714635bcde9a";
 pub const ICON_FONT_BYTES: &[u8] = include_bytes!("../assets/fonts/rpgawesome-webfont.ttf");
@@ -162,7 +166,7 @@ impl Icon {
         }
     }
 
-    /// Private-use glyph in the RPGAwesome font. `?` is a visible fallback
+    /// Private-use glyph in the rpg-awesome font. `?` is a visible fallback
     /// only; `tests/ui_icons.rs` proves every `Icon` is in the TSV and in the
     /// TTF cmap, so the fallback is unreachable for the curated set.
     pub fn glyph(self) -> char {

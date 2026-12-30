@@ -35,7 +35,8 @@ fn ttf_family_name(bytes: &[u8]) -> String {
     }
     assert!(name_off > 0, "TTF sem tabela name");
     let count = u16::from_be_bytes([bytes[name_off + 2], bytes[name_off + 3]]) as usize;
-    let str_off = name_off + u16::from_be_bytes([bytes[name_off + 4], bytes[name_off + 5]]) as usize;
+    let str_off =
+        name_off + u16::from_be_bytes([bytes[name_off + 4], bytes[name_off + 5]]) as usize;
     let mut fallback = None;
     for i in 0..count {
         let r = name_off + 6 + i * 12;
@@ -49,8 +50,10 @@ fn ttf_family_name(bytes: &[u8]) -> String {
         let s = &bytes[str_off + off..str_off + off + len];
         let text = if pid == 3 || pid == 0 {
             let units: Vec<u16> = s
-                .chunks_exact(2)
-                .map(|c| u16::from_be_bytes([c[0], c[1]]))
+                .as_chunks::<2>()
+                .0
+                .iter()
+                .map(|c| u16::from_be_bytes(*c))
                 .collect();
             String::from_utf16_lossy(&units)
         } else {

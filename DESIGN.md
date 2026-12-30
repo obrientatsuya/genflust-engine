@@ -81,7 +81,7 @@ Layout constants are unchanged: `SIDEBAR_W` 212, `INSPECTOR_W` 286,
   text, labels, data and ASCII art share the scriptorium voice.
 - **Caps:** Bahnschrift / Avenir Next Condensed / DejaVu Sans via
   `font_display()` only for brand crumbs, section titles and short caps.
-- **Icons:** `RPGAwesome` (`font_icon()`), never a Unicode glyph or emoji.
+- **Icons:** RPG Awesome, family `rpg-awesome` (the TTF nameID 1; the CSS alias `RPGAwesome` does not exist inside the font) via `font_icon()`, never a Unicode glyph or emoji. `tests/ui_icons.rs` parses the TTF name table and fails if `ICON_FONT_FAMILY` drifts.
 
 ## ASCII art
 

@@ -11,7 +11,7 @@
 - **Preto e branco apenas**: todo token e acromatico (R == G == B). Zero cor cromatica na interface.
 - **Papel e tinta**: shell preto puro com tinta branca; superficie de trabalho branca (vellum) com tinta preta.
 - **ASCII art**: ornamento e estrutura em ASCII 7-bit imprimivel (0x20..=0x7E), monoespacado, sem box-drawing Unicode.
-- **Icones**: fonte de icones medieval `RPGAwesome` (RPG Awesome 0.0.2) carregada no GPUI via add_fonts.
+- **Icones**: fonte de icones medieval RPG Awesome 0.0.2 (familia interna do TTF `rpg-awesome`; o CSS do pack usa o alias `RPGAwesome`) carregada no GPUI via add_fonts.
 - **Texto affordance**: todo texto na interface luta pela propria existencia; estado/acao que so se explica
   com frase ganha affordance antes (forma, glifo, icone, atalho, inversao, posicao). Texto explicativo e ultimo recurso.
 - **Modo Operate (impeccable)**: o mundo visual so empresta tipo, paleta, densidade e UM gesto assinatura
@@ -100,7 +100,7 @@ Mesmos papeis por indice (contrato de temas/plugins), valores acromaticos:
   (sobrescrever com `master` ou tag `v0.0.2`). Tamanho 148988 bytes.
   **sha256: `0e6bb47167ac866f369332fb505de076e600604509ddd48d911e714635bcde9a`**
 - Destino: `crates/editor-gpui/assets/fonts/rpgawesome-webfont.ttf` (via `include_bytes!`).
-- Familia no GPUI: `RPGAwesome` (const `ICON_FONT_FAMILY`). Registro: `cx.text_system().add_fonts(vec![Cow::Borrowed(ICON_FONT_BYTES)])`
+- Familia no GPUI: `rpg-awesome`, que e o nameID 1 (family) do name table do TTF; o alias `RPGAwesome` do CSS nao existe no arquivo e pedir por ele cai no fallback (glifos PUA somem). Const `ICON_FONT_FAMILY = "rpg-awesome"`, com teste que le o name table do TTF e falha se divergir. Registro: `cx.text_system().add_fonts(vec![Cow::Borrowed(ICON_FONT_BYTES)])`
   uma vez antes de abrir a janela (em `window.rs` e `live_open.rs`). Falha de registro = erro explicito (R18), nunca silencioso.
 - Mapa de glifos: baixar `https://raw.githubusercontent.com/nagoshiashumari/Rpg-Awesome/master/css/rpg-awesome.css`
   para `crates/editor-gpui/assets/fonts/rpg-awesome.css` e gerar `assets/fonts/rpg-awesome-map.tsv`
