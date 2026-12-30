@@ -1,129 +1,116 @@
-REPROVADO em 2026-12-29. Revisor: QA / Independent Reviewer (agente independente).
+REPROVADO em 2026-12-29 (rodada 2). Revisor: QA / Independent Reviewer (agente independente).
 
-# QA_REPORT: Genflust Engine / SCRIPTORIUM (redesign da interface em P/B + ASCII + icones + texto-affordance)
+# QA_REPORT (rodada 2): Genflust Engine / SCRIPTORIUM, re-auditoria pos-REPROVADO
 
-Detalhe bruto de comandos e saidas: `evidence/reviewer-scriptorium.md`.
+Relatorio da rodada 1: commit `0419fd4`. Detalhe de comandos e saidas: `evidence/reviewer-scriptorium.md`
+(secoes 1-6 da rodada 1 e secao 7 da rodada 2).
 
 ## Escopo auditado
 
-- Tasks: `tasks/backend-task.md`, `tasks/frontend-task.md` (plano `IMPLEMENTATION_PLAN.md`).
-- Diff/commits: `895b011..ae14793` na branch local `eng/ui-tecno-medieval` (sem push/PR/release).
-  Plano `a4aaada`; Backend `d4e038a..f6cc8b2`; Frontend `adacdf0..ae14793`.
-- Criterios: `ACCEPTANCE_CRITERIA.md` (AC-1..AC-10, N-1..N-9, E-1..E-5, NF-1..NF-5); contrato
-  `contracts/ui-contracts.md`.
+- Branch local `eng/ui-tecno-medieval`, sem push/PR/release.
+- Commits novos auditados: `0419fd4..e2a2f92` (`ae569e8` RED, `66a57bb` GREEN, `e2a2f92` evidencias).
+- Criterios: `ACCEPTANCE_CRITERIA.md` (AC-1..AC-10), `contracts/ui-contracts.md`, `QA_REPORT.md` da
+  rodada 1 (correcoes obrigatorias 1-5 e recomendados 6-8).
 
-## Evidencias conferidas
+## Correcoes da rodada 1: conferencia item a item
 
-| Item | Fonte | Conferido? | Observacao |
+| # (rodada 1) | Correcao exigida | Status | Evidencia |
 |---|---|---|---|
-| RED existe e falhou pelo motivo certo (Backend) | `evidence/logs/backend-live-bw/log-red-ui_palette.txt`, `log-red-aa-threshold.txt` | sim | falhas de assercao reais (`indice 0 cromatico (#EDF2F5)`, `par accent 4.31:1`, `par text abaixo de 4.5:1 deveria avisar: []`) |
-| RED existe e falhou pelo motivo certo (Frontend) | `evidence/logs/frontend-ui-scriptorium/red-tests.txt` | sim (log), ordem git nao | `0x132A46 is chromatic`, `4.15:1`, 21 frases banidas em `src/`, `TEXTS got 0 entries`, TTF/TSV ausentes; mas testes e impl estao no mesmo commit `adacdf0` (Achado 6) |
-| Ordem teste -> implementacao no git | `git log --oneline --name-status 895b011..HEAD` | parcial | Backend: RED `d4e038a`/`bd66af3` antes de `f433aef`/`55d8696`. Frontend: commit unico `adacdf0` |
-| GREEN real (rodado de novo) | `cargo test --workspace` | sim | EXIT=0; 483 passed; 0 failed; 11 ignored |
-| Suites por crate | `cargo test -p editor-gpui` / `-p live` / `-p app --test ...` | sim | 27 / 19 / 15 passed; `--features editor` phase7+phase8: 11 passed |
-| GPUI compila e testa | `cargo check -p editor-gpui --features gpui`; `cargo test -p editor-gpui --features gpui` | sim | EXIT=0; 29 passed (lib 5 + contratos 24) |
-| Gates | `fmt --check`, `clippy --all-targets -- -D warnings`, `xtask arch-check`, `xtask token-budget`, `cargo tree -p app -e normal` | sim | todos EXIT=0; arch-check 434 arquivos/16 traits/50 API; budget ok; `gpui` ausente na arvore normal |
-| Sem dependencia nova | `git diff 895b011..HEAD -- Cargo.toml Cargo.lock` | sim | 0 linhas |
-| Fora de escopo intocado | `git diff --stat -- site` | sim | 0 arquivos; runtime/jogo e paleta de arte sem mudanca (`crates/live/src/palette.rs` e do escopo) |
-| Contrato frontend/backend | `contracts/ui-contracts.md` + `ui_tokens.rs`, `ui_palette.rs` | sim | 32 indices e 35 tokens batem com as tabelas; sem hex solto fora de `design_tokens.rs`/`design_icons.rs` |
-| Assets de icone | sha256 + parser CSS->TSV + cmap do TTF (independentes) | sim | sha256 `0e6bb471...bcde9a`, 148988 bytes; CSS 496 == TSV 496; TTF cmap contem os 496 codepoints; 22 `Icon` no TSV; `add_fonts` antes de `open_window` em `window.rs`/`live_open.rs` com erro explicito `E150` |
-| Mutation testing | 6 mutantes manuais em `design_tokens.rs`, `design_shell.rs`, `design_ascii.rs`, `palette.rs`, `theme.rs` | sim | 6/6 mortos (detalhe abaixo); porem bug semantico de token sobreviveu a suite (Achados 1 e 2) |
-| Documentacao (AC-9) | `DESIGN.md`, `docs/design-interfaces.md` secao 9, `.impeccable/surfaces/editor-gpui.md`, `docs/licencas.md`, `AGENTS.md` | sim, com ressalva | itens exigidos presentes; cabecalho/secoes 1-8 de `design-interfaces.md` ainda descrevem Exposure Sheet (Achado 5) |
-| Acessibilidade | contraste AA nos pares do contrato + inspecao de uso real | parcial | pares do contrato ok; uso real tem texto invisivel (Achados 1 e 2) |
-| Seguranca | revisao do diff | sim | sem rede/segredo; TTF/CSS de fonte com sha256 e licenca; `unsafe` pontual em `design_icons.rs` (Achado 7) |
-| Performance | revisao do diff | n/a | mudanca de UI/tokens e paleta; nenhum hot path de simulacao tocado |
+| 1 (ALTO) | `FieldOrigin::Preset` legivel sobre `SURFACE` | fechado no codigo; teste so no helper | `design_state.rs:68-75` mapeia `Explicit -> TEXT`, `Preset -> TEXT_MUTED`, `SchemaDefault -> TEXT_FAINT`; `scene_inspector_components.rs:118` chama `field_origin_color`; `ui_state::field_origin_labels_read_on_surface` passa (TEXT_MUTED em SURFACE >= 4.5:1). Mutacao do call site sobrevive (Achado R2-1) |
+| 2 (MEDIO) | borda do keyframe selecionado >= 3:1 | fechado no codigo; teste so no helper | `design_state.rs:77-79` `selection_border() = TEXT`; `vfx_inspector.rs:131` usa o helper; `ui_state::selected_keyframe_border_reads_on_elevated_and_surface` passa (TEXT em ELEVATED/SURFACE >= 3:1) |
+| 3 (MEDIO) | `[x]` nos cards de diagnostico, `[~]` no pending; teste de Tone/stamp | fechado no codigo; teste so nos helpers | `design_state.rs:82-89` `diagnostic_head` prefixa `STAMP_ERROR`, `pending_row_text` prefixa `STAMP_CHANGE`; `vfx_sidebar.rs:250` e `scene_pending.rs:73` usam os helpers; `ui_state` (6 testes) cobre pares AA, glifos unicos e prefixo. Mutacao do call site sobrevive (Achado R2-1) |
+| 4 (MEDIO) | copy centralizada em `design_copy.rs`, scanner de prosa, `DESIGN.md` corrigido | fechado | `design_copy.rs` (262 linhas) com macro `copy_texts!` gerando consts + `TEXTS`; telas migradas (`copy::*`); `ui_copy::screen_literals_with_prose_must_live_in_design_copy` falha em prosa literal em modulo de tela (mutante C morto); `DESIGN.md:147-159` corrigido e documenta exclusoes (`lib.rs`, `window.rs`, `live_open.rs`, `design_*`) |
+| 5 (BAIXO) | `docs/design-interfaces.md` sem contradicao | fechado | titulo e intro agora SCRIPTORIUM (2026-12-29), nota de supersessao no topo, secoes 2 e 8 marcadas "superseded by section 9", secao 1 alinhada ao shell preto/vellum |
+| 6 | commits RED/GREEN separados | fechado | `ae569e8` (testes + seam `design_state.rs` com comportamento antigo: `Preset => INFO`, `selection_border() = INFO`, sem glifos) antes de `66a57bb` (fixes). RED real no log: `origin Preset ink 0xFFFFFF on SURFACE = 1.12:1`, `selection border 0xFFFFFF on ELEVATED = 1.25:1`, `diagnostic head "E160: bad value" must start with "[x]"`, `pending row "1 -> 2" must start with "[~]"`, `UI prose literals outside design_copy.rs`, `8-digit hex literal not detected: []`. Unica alteracao de teste entre RED e GREEN: implementacao do scanner `colour_literals` em `ui_tokens.rs` (nada enfraquecido) |
+| 7a | scanner de hex 8 digitos e rgb/rgba numerico | fechado | `ui_tokens::scanner_catches_eight_digit_hex_and_numeric_rgb` + `colour_literals`; `no_hex_colour_literals_outside_design_tokens` usa o scanner novo; mutante D morto; grep manual: 0 hex/rgb fora dos tokens |
+| 7b | cmap do TTF no teste; sem `unsafe`/fallback `\0` | fechado | `ui_icons::every_mapped_glyph_exists_in_the_ttf_cmap` (parser format 4/12); `design_icons.rs` sem `unsafe` (`tsv_slice` com `str::from_utf8`), fallback `'?'` visivel. Verificacao independente (node): 496 nomes TSV, 494 codepoints distintos em U+E900..U+EAEE, 495 PUA no cmap, 0 glifos do TSV ausentes no cmap (2 pares compartilham codepoint: `sword`/`broadsword` U+E946, `broken-bottle`/`broken-heart` U+E948) |
+| 7c / 8 | comentarios "ink-blue"/"cel-paper" limpos | fechado | `grep -rn "ink-blue\|cel-paper" crates/editor-gpui/src` = 0 linhas |
 
-## Cobertura dos criterios
+## Evidencias reconferidas (rodada 2, HEAD `e2a2f92`)
 
-| Criterio | Teste que prova | Status | Observacao |
+| Item | Comando | Resultado real |
+|---|---|---|
+| Workspace | `cargo test --workspace` | EXIT=0; 493 passed; 0 failed; 11 ignored (127 blocos) |
+| Editor contrato | `cargo test -p editor-gpui` | EXIT=0; 3 + 6 + 6 + 7 + 6 + 9 = 37 passed |
+| Editor GPUI check | `cargo check -p editor-gpui --features gpui` | EXIT=0 |
+| Editor GPUI test | `cargo test -p editor-gpui --features gpui` | EXIT=0; 5 + 6 + 6 + 7 + 6 + 9 = 42 passed |
+| Live | `cargo test -p live` | EXIT=0; 3 + 3 + 8 + 5 = 19 passed |
+| App regressao | `cargo test -p app --test phase8 --test phase5_runtime --test phase6_extra` | EXIT=0; 9 + 3 + 3 = 15 passed |
+| fmt | `cargo fmt --check` | EXIT=0 |
+| clippy | `cargo clippy --all-targets -- -D warnings` | EXIT=0 |
+| arch-check | `cargo xtask arch-check` | EXIT=0; `ok (435 arquivos Rust, 16 traits, 50 funções API, 0 gerados excluídos)` |
+| token-budget | `cargo xtask token-budget` | EXIT=0; `ok` (llms 2264/3000; cycle 3/10 e 30/200; state 413/500; map 39/300; resume 82/400; error 42/150) |
+| tree sem GPUI | `cargo tree -p app -e normal` | EXIT=0; `grep -i gpui` = 0 linhas (68 pacotes) |
+| Escopo | `git diff 0419fd4..HEAD --stat -- crates/live site Cargo.toml Cargo.lock crates/app crates/gfx crates/editor-core kits examples` | vazio (nada fora de `crates/editor-gpui`, `DESIGN.md`, `docs/design-interfaces.md`, `evidence/`) |
+| R1 | `wc -l` nos arquivos novos/alterados | `design_copy.rs` 262, `design_state.rs` 89, `design_icons.rs` 171, `design_widgets.rs` 155, `ui_copy.rs` 251, `ui_icons.rs` 260, `ui_state.rs` 97, `ui_tokens.rs` 266; todos <= 300 |
+| Ordem teste -> codigo | `git log --name-status 0419fd4..HEAD` | `ae569e8` (testes) antes de `66a57bb` (fixes); `git diff ae569e8 66a57bb -- tests/` so mexe no scanner de `ui_tokens.rs` |
+| Asset de icones | sha256 + parser CSS->TSV + cmap (node) | sha256 `0e6bb471...bcde9a`, 148988 bytes; CSS 496 == TSV 496; 495 PUA no cmap; 0 ausentes |
+| Exploratorio headless | `engine live --frames 2 --out out/live.png` 2x no Bomberman | 640x360 RGB; sha256 identico `311b8f5f...e8e8e`; 6 cores, 0 pixels cromaticos, 0 fora da `LIVE_PALETTE` |
+
+## Cobertura dos criterios (rodada 2)
+
+| Criterio | Teste/verificacao | Status | Observacao |
 |---|---|---|---|
-| AC-1 | `ui_tokens.rs::every_token_matches_the_contract_hex_and_is_achromatic`, `design_tokens_file_has_only_achromatic_contract_hexes`, `no_hex_colour_literals_outside_design_tokens`; `ui_palette.rs::live_palette_has_32_achromatic_entries_matching_the_contract` | comprovado | mutantes A e E mortos; grep manual confirma 0 hex/rgb fora dos tokens |
-| AC-2 | `ui_tokens.rs::required_pairs_meet_wcag_contrast`, `ink_text_on_ink_reaches_five_point_five`; `ui_palette.rs::default_theme_has_no_contrast_warnings_and_aa_pairs`, `contrast_warnings_flag_pairs_below_aa` | comprovado para os pares exigidos; lacuna de uso | mutantes B e F mortos; nenhum teste cobre o par fg/bg efetivamente renderizado nas telas (Achados 1 e 2) |
-| AC-3 | `ui_ascii.rs` (6 testes) + uso nas 4 telas | comprovado | mutante D morto; 11 consts 7-bit sem espaco a direita; `EMPTY_*` nas 4 superficies, `BRAND_CARTOUCHE` na barra, reguas, `STAGE_CORNER`, keycap |
-| AC-4 | `ui_icons.rs` (6 testes) + verificacao independente de sha256/TSV/cmap | comprovado | 22 icones; registro unico antes da janela com `E150`; teste nao le o cmap do TTF (verificado por fora, 496/496) |
-| AC-5 | `ui_copy.rs` (4 testes) + inspecao | parcial | mutante C morto; lista de banidas exata, empty states com 1 acao, keycaps+verbo, fluxo `[1]..[4]` com passo atual invertido, regra em `AGENTS.md`/`DESIGN.md`; porem muitos textos seguem fora de `design_copy.rs` (Achado 4) |
-| AC-6 | `ui_tokens.rs::state_pairs_are_all_encoded_in_the_contrast_table` + inspecao | parcial | pares de estado ok, timeline 5x5 por glifo, `tag`/`badge`/`tone` com glifo; `vfx_sidebar.rs:242-256` pinta erro sem `[x]`, `scene_pending.rs:72` sem glifo/inversao; nao ha teste de widget para "estado nunca so por cor" (Achado 3) |
-| AC-7 | `cargo check/test -p editor-gpui --features gpui` + suites de estado + inspecao | parcial (regressao) | 4 superficies compilam e usam tokens; layout/constantes iguais; porem `FieldOrigin::Preset` fica branco sobre papel (Achado 1) e a borda de selecao de curva some (Achado 2) |
-| AC-8 | `ui_palette.rs` (5 testes incl. PNG headless) + `app` phase5/6/8 + `live --out` 2x | comprovado | 32 indices do contrato, builtins ok, warnings vazio, nenhum fixture depende da paleta; PNG 640x360 P/B deterministico |
-| AC-9 | grep documental + leitura | comprovado com ressalva | `DESIGN.md` com schema e tokens, secao 9 presente, brief com THESIS/OWN-WORLD/STORY/FIRST VIEWPORT/FORM/FINISH, licenca creditada, regra no `AGENTS.md`; cabecalho antigo em `docs/design-interfaces.md` (Achado 5) |
-| AC-10 | todos os comandos da tabela acima | comprovado | gates EXIT=0; evidencias presentes; este `QA_REPORT.md` |
+| AC-1 | `ui_tokens` (9), `ui_palette` (5); scanner hex 6/8 + rgb/rgba | comprovado | mutantes D e E mortos; 0 literais de cor fora dos tokens |
+| AC-2 | `ui_tokens::required_pairs_meet_wcag_contrast`, `ink_text_on_ink...`; `ui_palette` default/AA | comprovado para os pares exigidos | pares de uso real agora tambem cobertos por `ui_state` nos helpers (ver Achado R2-1 para wiring) |
+| AC-3 | `ui_ascii` (6) + uso nas telas | comprovado | inalterado desde a rodada 1; gates verdes |
+| AC-4 | `ui_icons` (7, inclui cmap do TTF) + verificacao independente | comprovado | `unsafe` removido; fallback visivel; cmap 495 PUA / 494 distintos |
+| AC-5 | `ui_copy` (6): banidas, limites de `TEXTS`, scanner de prosa em telas | comprovado | mutante C morto; telas usam `copy::*`; `DESIGN.md` atualizado; `design_copy.rs` 262 linhas |
+| AC-6 | `ui_state` (6): pares AA por Tone, glifos unicos, stamps `[x]`/`[~]`, campo/pending/borda; inspecao | parcial (lacuna de wiring) | helpers corretos e testados; mutar os call sites (`scene_inspector_components.rs:118`, `vfx_sidebar.rs:250`) sobrevive a suite (Achado R2-1); literais dos glifos do contrato nao fixados (Achado R2-2) |
+| AC-7 | `check/test --features gpui`, suites de estado, inspecao | parcial (lacuna de wiring) | compila e passa; telas usam os helpers corretos no codigo; mesma lacuna de teste de call site do Achado R2-1; janelas GPUI sao verificacao visual local do dono |
+| AC-8 | `ui_palette` (5), `app` phase5/6/8 (15), `live --out` 2x | comprovado | inalterado desde a rodada 1; PNG deterministico identico |
+| AC-9 | grep documental + leitura | comprovado | `DESIGN.md` corrigido; `docs/design-interfaces.md` com titulo SCRIPTORIUM e nota de supersessao; `.impeccable`, `docs/licencas.md`, `AGENTS.md` seguem ok |
+| AC-10 | gates acima | comprovado | todos EXIT=0; evidencias da rodada 2 em `evidence/frontend-ui-scriptorium.md` + logs versionados; RED/GREEN separados |
 
-## Mutation testing
+## Mutation testing (rodada 2)
 
-| # | Mutante | Teste | Resultado |
+| # | Mutante | Comando | Resultado |
 |---|---|---|---|
-| A | `INK_RAIL 0x0D0D0D -> 0x0D0D14` (cromatico) | `ui_tokens` | morto: `token INK_RAIL differs from contract` + `hex 0x0D0D14 is chromatic` |
-| B | `INK_FAINT 0x9E9E9E -> 0x7A7A7A` (contraste abaixo de 4.5) | `ui_tokens` | morto: `pair INK_FAINT on INK_HOVER = 3.84:1 < 4.5:1` |
-| C | frase banida em `design_shell.rs` | `ui_copy` | morto: `banned copy still present: [...]` |
-| D | `STAGE_CORNER` com U+2500 | `ui_ascii` | morto: `non 7-bit printable byte U+2500` |
-| E | indice 4 da `LIVE_PALETTE` para `0xBD,0xBD,0xBE` | `ui_palette` | morto: `indice 4 cromatico (#BDBDBE)` + `pixel cromatico #BDBDBE no PNG headless` |
-| F | `MIN_CONTRAST 4.5 -> 2.0` em `theme.rs` | `ui_palette` | morto: `par text abaixo de 4.5:1 deveria avisar: []` |
+| a1 | CALL SITE `scene_inspector_components.rs` volta a `design::INFO` sobre `SURFACE` | `cargo check -p editor-gpui --features gpui`; `cargo test -p editor-gpui` | **SOBREVIVEU**: CHECK_EXIT=0, TEST_EXIT=0, 37 passed (0 failed) |
+| a2 | HELPER `design_state.rs` `field_origin_color(Preset) -> INFO` | `cargo test -p editor-gpui --test ui_state` | morto: `origin Preset ink 0xFFFFFF on SURFACE = 1.12:1 < 4.5` |
+| b1 | HELPER `design_state.rs` `diagnostic_head` sem `STAMP_ERROR` | `cargo test -p editor-gpui --test ui_state` | morto: `diagnostic head "E160: bad value" must start with "[x]"` |
+| b2 | CALL SITE `vfx_sidebar.rs` sem `diagnostic_head` (format cru) | `cargo check -p editor-gpui --features gpui`; `cargo test -p editor-gpui` | **SOBREVIVEU**: CHECK_EXIT=0, TEST_EXIT=0, 37 passed |
+| c | prosa `"edit the file and save it"` inserida em `scene_chrome.rs` | `cargo test -p editor-gpui --test ui_copy` | morto: `UI prose literals outside design_copy.rs` |
+| d | hex de 8 digitos `0x132A46FF` inserido em `design_state.rs` | `cargo test -p editor-gpui --test ui_tokens` | morto: `hex colour literals outside design_tokens.rs` |
+| e | `LIVE_PALETTE[4] = (0xBD,0xBD,0xBE)` cromatico | `cargo test -p live --test ui_palette` | morto: `indice 4 cromatico (#BDBDBE)` + `pixel cromatico #BDBDBE no PNG headless` |
+| extra | `STAMP_ERROR` `"[x]"` -> `"✗"` (U+2717) | `cargo test -p editor-gpui` | **SOBREVIVEU**: TEST_EXIT=0, 37 passed (Achado R2-2) |
 
-Todos os arquivos foram restaurados com `git checkout --`; working tree limpo (so `?? evidence/logs/backend-live-bw/`).
-Mutante semantico nao injetado como codigo, mas real no HEAD: a troca de `INFO` (#1B5E9C -> #FFFFFF) sem migrar
-2 call sites atravessou a suite inteira (Achados 1 e 2). Isso e lacuna de teste, nao de contrato.
+Todos os mutantes foram revertidos com `git checkout --`; working tree final: so `?? evidence/logs/backend-live-bw/`.
 
-## Achados
+## Achados (rodada 2)
 
 | # | Severidade | Arquivo:linha | Achado | Como reproduzir | Dono |
 |---|---|---|---|---|---|
-| 1 | ALTO | `crates/editor-gpui/src/scene_inspector_components.rs:113` (card em `:44`) | `FieldOrigin::Preset` e pintado com `design::INFO` (#FFFFFF) como `text_color` sobre `SURFACE` (#F2F2F2): contraste 1.12:1, rotulo "preset" invisivel. Antes do swap o mesmo call site usava `#1B5E9C` (6.00:1). Regressao de legibilidade e estado por cor (craft floor, AC-6/AC-7, NF-4). | Abrir `edit scene` num projeto cujo componente tenha campo com origem preset (ex.: derivado de preset/controlador); ou calcular `contrast_ratio(0xFFFFFF, 0xF2F2F2) = 1.12`. | Frontend |
-| 2 | MEDIO | `crates/editor-gpui/src/vfx_inspector.rs:127` | Borda do keyframe selecionado usa `design::INFO` (#FFFFFF) sobre `ELEVATED` (#E6E6E6): 1.25:1, borda de selecao invisivel (resta so a diferenca sutil `ELEVATED` vs `SURFACE`, 1.16:1). Antes era azul escuro. | Abrir `edit vfx explosion`, selecionar um keyframe da curva; ou calcular `contrast_ratio(0xFFFFFF, 0xE6E6E6) = 1.25`. | Frontend |
-| 3 | MEDIO | `crates/editor-gpui/src/vfx_sidebar.rs:242-256`; `crates/editor-gpui/src/scene_pending.rs:72` | AC-6 ("toda funcao que pinta estado tambem emite glifo/stamp/inversao") nao cumprido nesses pontos: cards de diagnostico usam `ERR_BG`/`ERR` sem `[x]`; linha de pending usa `design::WARN` (que em P/B e `#000000`, igual a `TEXT`) sem glifo/inversao. Nenhum teste de widget cobre a regra; `ui_tokens` so verifica a tabela de pares. | Ler os dois trechos; em `edit vfx` com issue de validacao (E160) o card nao mostra `[x]`; em `edit scene` a linha de pending nao tem `[~]`. | Frontend |
-| 4 | MEDIO | `crates/editor-gpui/src/vfx_inspector.rs:103`, `sprite_guide.rs:34-40`, `sprite_setup.rs:110`, `sprite_palette.rs:157`, `vfx_inspector_extra.rs:140`; `DESIGN.md:147` | Centralizacao de copy parcial: dezenas de literais de UI seguem nas telas, alguns >28 chars ou explicativos (`"sample min ... (clip at extremes)"`, `"E153: invalid color | type 6 hex digits..."`, `"Save sprite + TOML"`). `ui_copy` so valida `TEXTS` e frases banidas, nao impede literal em tela; `DESIGN.md` afirma "All UI copy lives in design_copy.rs", o que e falso. | `grep -rnE '"[^"]{29,}"' crates/editor-gpui/src --include=*.rs` (ignorando design_*/tests). | Frontend |
-| 5 | BAIXO | `docs/design-interfaces.md:1-10, 83-156` | Documento continua titulado "Exposure Sheet workbench" e descreve o mundo antigo (`#132A46`, `#C84516`, `#EDF2F5`) nas secoes 1-8; a secao 9 (SCRIPTORIUM) foi so apendada, sem nota de supersessao no topo. AC-9 literalmente atendido, mas o doc se contradiz. | Abrir o inicio de `docs/design-interfaces.md` e comparar com a secao 9. | Frontend |
-| 6 | BAIXO | commit `adacdf0` (frontend) | TDD frontend nao isolado no git: testes de contrato e implementacao entraram no mesmo commit; o RED so existe em log commitado depois (`ae14793`). O log e coerente, mas a ordem nao e auditavel pelo historico. | `git log --oneline --name-status adacdf0`; `git log -- crates/editor-gpui/tests`. | Frontend (processo) |
-| 7 | BAIXO | `crates/editor-gpui/src/design_icons.rs:33-39,162`; `tests/ui_tokens.rs:165-183`; `tests/ui_icons.rs:22-48` | Lacunas de teste/regra: scanner de hex so pega `0x` com exatamente 6 digitos (8 digitos ou `rgb(a,b,c)` numerico escapam; hoje 0 ocorrencias por grep); `ui_icons` nao verifica o `cmap` do TTF (verificado por fora: 496/496); `Icon::glyph` cai em `'\0'` silencioso (R18, coberto so por teste); `unsafe from_utf8_unchecked` fora de fronteira de buffer/SIMD (convencao do repo). | Ler os trechos; injetar `0x132A46FF` em `.rs` fora dos tokens e rodar `ui_tokens` (passa). | Frontend |
-| 8 | BAIXO | `edit_frames.rs:1`, `live_field.rs:1`, `live_scene.rs:1`, `vfx_sidebar.rs:1`, `view.rs:1`, `workspace_view.rs:1` | Comentarios de modulo ainda dizem "ink-blue"/"cel-paper" (mundo antigo). | `grep -rn "ink-blue" crates/editor-gpui/src`. | Frontend |
+| R2-1 | ALTO (mutacao sobrevivente em caminho critico) | `crates/editor-gpui/tests/ui_state.rs:53-97`; call sites `scene_inspector_components.rs:118`, `vfx_inspector.rs:131`, `vfx_sidebar.rs:250`, `scene_pending.rs:73` | Os testes da rodada 2 cobrem so os helpers puros de `design_state.rs`; nenhum teste fixa que as telas chamam esses helpers. Mutar o call site do achado ALTO da rodada 1 (`FieldOrigin` de volta para `design::INFO` sobre `SURFACE`) ou remover `diagnostic_head` em `vfx_sidebar.rs` compila (`--features gpui`) e passa 37/37 testes default: a regressao de contraste/glifo que reprovou a rodada 1 pode voltar sem nenhum teste falhar (foi exatamente o que os mutantes a1 e b2 do pedido deviam pegar). | Reaplicar os mutantes a1/b2 (ver `evidence/reviewer-scriptorium.md` secao 7) e rodar `cargo test -p editor-gpui`: tudo verde | Frontend |
+| R2-2 | BAIXO | `crates/editor-gpui/src/design_copy.rs:38-45`; `crates/editor-gpui/tests/ui_state.rs:24-49`; `crates/editor-gpui/tests/ui_copy.rs:58-86` | `STAMP_*` ficaram fora de `TEXTS` (o macro `copy_texts!` nao os inclui) e nenhum teste afirma os literais do contrato secao 6 (`[+] [x] [!] [i] [~] [*] [>] [||]`): `ui_state` compara `tone_glyph` com as proprias constantes. Trocar `STAMP_ERROR` para `"✗"` (nao-ASCII) passa toda a suite (mutante extra sobreviveu). | Trocar `STAMP_ERROR` por `"✗"` e rodar `cargo test -p editor-gpui` (37 passed) | Frontend |
+| R2-3 | BAIXO (informativo) | `crates/editor-gpui/tests/ui_tokens.rs:215-266` | O scanner de cor e lexical: pega hex de 6/8 digitos e `rgb(`/`rgba(` numericos, mas nao hex de 3/4 digitos (ex.: `0xFFF`), `hsl(...)` ou nome de cor CSS. Hoje nao ha ocorrencia (grep). Documentado como limitacao no evidence. | `grep -rnE "0x[0-9A-Fa-f]{3,4}\b|hsl\(" crates/editor-gpui/src` (0 fora dos tokens/paleta) | Frontend |
 
-Sem achados no Backend: paleta, tema default, builtins, teste novo e evidencia conferem; a mudanca de
-`contrast_warnings` de 2.0 para 4.5:1 e justificada por AC-2 e coberta por teste; o reexport de `LIVE_PALETTE`
-e aditivo e nao quebra API (R16).
+## Teste exploratorio e limitacoes
 
-## Teste exploratorio
-
-- Charter 1: explorar o HUD headless `engine live --out` no Bomberman para descobrir nao-determinismo,
-  dimensao errada ou cor cromatica na paleta P/B.
-- Tempo: ~10 min. Passos e resultado em `evidence/reviewer-scriptorium.md` secao 5. Duas rodadas com
-  sha256 identico `311b8f5f...e8e8e`, PNG 640x360 RGB, 6 cores (todas da `LIVE_PALETTE`), 0 pixels cromaticos.
-- Charter 2: varrer call sites de token nas telas buscando contraste abaixo do AA.
-- Resultado: Achados 1 e 2 (INFO branco sobre papel em `scene_inspector_components.rs:113` e
-  `vfx_inspector.rs:127`), Achado 3 (`vfx_sidebar.rs:242-256`).
-- Convertido em teste? Nao (o Reviewer nao altera o codigo do dev). Correcao obrigatoria: teste de regressao
-  no Frontend (ver abaixo).
-- Janelas GPUI nao tem screenshot automatico em CI headless (limite ja conhecido): o dono deve abrir
-  `cargo run -p app --features editor -- live --window`, `... -- edit sprite tiles`, `... -- edit vfx explosion`,
-  `... -- edit scene level1`.
-
-## Lacunas e limitacoes conhecidas
-
-- Janelas GPUI nao foram abertas nesta auditoria (ambiente sem conferencia visual do dono); Achado 1 foi
-  confirmado por codigo e contraste calculado, nao por screenshot.
-- Testes de contrato cobrem tokens/tabela/arquivo, nao a aplicacao dos tokens nas telas (origem dos Achados 1-3).
-- Evidencia `evidence/logs/backend-live-bw/` ficou untracked por decisao desta auditoria: 146 KB de logs brutos
-  com caminhos absolutos e falhas intermediarias do WIP do Frontend que nao existem em HEAD. O resumo auditavel
-  esta em `evidence/backend-live-bw.md`; os gates foram re-executados em HEAD. Tratado como ruido, nao commitado.
+- Re-executado o charter headless da rodada 1 no HEAD da rodada 2: `engine live --frames 2 --out out/live.png`
+  no Bomberman (copia scratch) 2x: 640x360 RGB, sha256 identico `311b8f5f...e8e8e` (igual a rodada 1),
+  6 cores, 0 pixels cromaticos, 0 cores fora da `LIVE_PALETTE`. `crates/live` intocado.
+- Janelas GPUI continuam sem screenshot automatico em CI headless; o dono deve abrir localmente:
+  `cargo run -p app --features editor -- live --window`, `... -- edit sprite tiles`,
+  `... -- edit vfx explosion`, `... -- edit scene level1`. Foi por isso que os mutantes a1/b2 (codigo
+  `cfg(gpui)`) nao sao pegos por teste de runtime default.
+- `evidence/logs/backend-live-bw/` segue untracked por decisao da rodada 1 (ruido local; resumo auditavel em
+  `evidence/backend-live-bw.md`).
 
 ## Correcoes obrigatorias (REPROVADO)
 
-1. Frontend: corrigir `crates/editor-gpui/src/scene_inspector_components.rs:111-116`. Nao usar `design::INFO`
-   como texto sobre `SURFACE`; usar token de tinta legivel (ex.: `TEXT_MUTED`/`TEXT_FAINT`, >= 4.5:1 em
-   `SURFACE`) ou um `Tone` com glifo (`tag`/stamp). Adicionar teste de regressao que falhe com o valor atual
-   (ex.: funcao pura que mapeia `FieldOrigin` para token/contraste e assert do contraste >= 4.5 contra `SURFACE`).
-2. Frontend: corrigir `crates/editor-gpui/src/vfx_inspector.rs:126-130`. A borda de selecao deve ter >= 3:1
-   sobre `ELEVATED`/`SURFACE` (ex.: `TEXT`/`ACCENT`/`BORDER_STRONG`) ou a selecao deve usar prefixo `>` +
-   inversao; cobrir com teste puro do par escolhido.
-3. Frontend: fechar AC-6 em `crates/editor-gpui/src/vfx_sidebar.rs:242-256` (adicionar stamp/glifo `[x]` ou
-   `tag(..., Tone::Err)` nos cards de diagnostico) e em `crates/editor-gpui/src/scene_pending.rs:72` (glifo
-   `[~]`/inversao para a linha de pending); adicionar teste que prove "estado nunca so por cor" nos helpers de
-   `Tone`/stamp (hoje so a tabela de pares e testada).
-4. Frontend: completar a auditoria de copy do AC-5: mover os textos de UI restantes para `design_copy.rs`
-   (ou reduzir a literais de dado/rotulo curto) e corrigir `DESIGN.md:147`; estender `ui_copy` para falhar se
-   uma tela usar literal de copy fora de `design_copy.rs`, ou ajustar o texto do doc/contrato com o Planner.
-5. Frontend: atualizar `docs/design-interfaces.md` (titulo/intro e nota de supersessao apontando para a secao 9)
-   para nao contradizer o mundo SCRIPTORIUM.
-6. Recomendado (nao bloqueia sozinho): fechar as lacunas do Achado 7 (scanner de hex para 8 digitos/`rgb`
-   numerico; verificar `cmap` do TTF no teste ou remover `unsafe`/fallback `'\0'` de `design_icons.rs`; corrigir
-   comentarios "ink-blue" do Achado 8). No processo: separar commits RED/GREEN tambem no Frontend (Achado 6).
+1. Frontend: fixar o wiring das telas aos helpers de estado (fecha R2-1 e os mutantes a1/b2). Opcao alinhada ao
+   padrao do repo (como `ui_icons::font_is_registered_before_every_window_opens` e
+   `ui_ascii::ascii_art_is_used_in_the_screens`): teste em `ui_state.rs` que le os `.rs` de
+   `crates/editor-gpui/src` e exige que `scene_inspector_components.rs` use
+   `design_state::field_origin_color`, `vfx_inspector.rs` use `selection_border`, `vfx_sidebar.rs` use
+   `diagnostic_head`, `scene_pending.rs` use `pending_row_text`, e que nenhum modulo de tela use
+   `design::INFO` diretamente como tinta. Alternativa: testes de call site compilados com
+   `--features gpui`. Criterio de aceite: reaplicar a1 e b2 e ver os testes falharem (RED), depois GREEN.
+2. Frontend (recomendado, junto da correcao 1): fechar R2-2: afirmar em `ui_state`/`ui_copy` os literais exatos
+   da secao 6 (`[+]`, `[x]`, `[!]`, `[i]`, `[~]`, `[*]`, `[>]`, `[||]`) e reincluir `STAMP_*` nos limites de
+   texto (ASCII, <= 28, sem `.` final). R2-3 e limitacao documentada, nao bloqueia.
 
-Depois das correcoes 1-5, rodar os gates da tabela e pedir re-auditoria. O Backend nao tem correcoes pendentes.
+Todo o resto da entrega esta correto no HEAD: as 5 correcoes obrigatorias da rodada 1 e os recomendados 7-8
+foram de fato aplicados, os gates estao verdes e o escopo esta intacto. Reprovado apenas pela lacuna de teste
+de wiring (R2-1) apontada pela mutacao.

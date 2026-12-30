@@ -136,3 +136,61 @@ cargo, com caminhos absolutos da maquina e estados intermediarios do WIP do Fron
 erros em `editor-gpui`), alem de ANSI escapes. O resumo auditavel ja esta commitado em
 `evidence/backend-live-bw.md`; esta auditoria re-executou todos os gates em HEAD (secao 2) e confirmou os
 numeros, tornando os logs brutos redundantes e potencialmente enganosos.
+
+## 7. Re-auditoria (rodada 2, commits `0419fd4..e2a2f92`)
+
+Ordem no git: `ae569e8` (RED: testes + seam `design_state.rs` com comportamento antigo) -> `66a57bb`
+(GREEN: fixes + docs) -> `e2a2f92` (evidence). `git diff ae569e8 66a57bb -- crates/editor-gpui/tests/`
+so altera a implementacao do scanner `colour_literals` em `ui_tokens.rs` (nada enfraquecido).
+
+Gates em HEAD (`temp` logs `/tmp/qa2/`):
+
+```
+cargo test --workspace                         EXIT=0; 493 passed; 0 failed; 11 ignored (127 blocos)
+cargo test -p editor-gpui                      EXIT=0; 3+6+6+7+6+9 = 37 passed
+cargo check -p editor-gpui --features gpui     EXIT=0
+cargo test -p editor-gpui --features gpui      EXIT=0; 5+6+6+7+6+9 = 42 passed
+cargo test -p live                             EXIT=0; 3+3+8+5 = 19 passed
+cargo test -p app --test phase8 --test phase5_runtime --test phase6_extra   EXIT=0; 9+3+3 = 15 passed
+cargo fmt --check                              EXIT=0
+cargo clippy --all-targets -- -D warnings      EXIT=0
+cargo xtask arch-check                         EXIT=0; ok (435 arquivos Rust, 16 traits, 50 funções API, 0 gerados excluídos)
+cargo xtask token-budget                       EXIT=0; ok (llms 2264/3000; cycle 3/10 e 30/200; state 413/500; map 39/300; resume 82/400; error 42/150)
+cargo tree -p app -e normal                    EXIT=0; grep -i gpui = 0 linhas (68 pacotes)
+```
+
+Escopo: `git diff 0419fd4..HEAD --stat -- crates/live site Cargo.toml Cargo.lock crates/app crates/gfx crates/editor-core kits examples` = vazio.
+R1: `design_copy.rs` 262, `design_state.rs` 89, `design_icons.rs` 171, `design_widgets.rs` 155, `ui_copy.rs` 251, `ui_icons.rs` 260, `ui_state.rs` 97, `ui_tokens.rs` 266 (todos <= 300).
+Verificacao independente do pack (node): TSV 496 nomes / 494 codepoints distintos em U+E900..U+EAEE; cmap do TTF com 495 PUA no range; 0 glifos do TSV ausentes no cmap; pares compartilhando codepoint: `sword`/`broadsword` U+E946 e `broken-bottle`/`broken-heart` U+E948.
+Hex/rgb fora dos tokens: `grep -rnE "0x[0-9A-Fa-f]{4,8}|(rgb|rgba|hsla)\(\s*[0-9]" crates/editor-gpui/src` (menos `design_tokens.rs`/`design_icons.rs`) = 0 linhas. Comentarios `ink-blue`/`cel-paper` = 0 linhas. `unsafe` em `crates/editor-gpui/src` = 0 ocorrencias.
+
+### Mutation testing da rodada 2 (script `/tmp/qa2/mutate.sh`, revertido com `git checkout --`)
+
+```
+MUT-a1 CALL SITE scene_inspector_components.rs FieldOrigin -> design::INFO (over SURFACE)
+  CHECK_EXIT=0; TEST_EXIT=0 (37 passed, 0 failed)   -> SOBREVIVEU (achado R2-1)
+MUT-a2 HELPER design_state.rs field_origin_color Preset -> INFO
+  ui_state: field_origin_labels_read_on_surface FAILED
+  "origin Preset ink 0xFFFFFF on SURFACE = 1.12:1 < 4.5"  TEST_EXIT=101 -> morto
+MUT-b1 HELPER design_state.rs diagnostic_head sem STAMP_ERROR
+  ui_state: diagnostic_card_head_carries_error_glyph FAILED
+  "diagnostic head \"E160: bad value\" must start with \"[x]\""  TEST_EXIT=101 -> morto
+MUT-b2 CALL SITE vfx_sidebar.rs diagnostic_head -> format!("{{}}: {{}}", ...)
+  CHECK_EXIT=0; TEST_EXIT=0 (37 passed, 0 failed)   -> SOBREVIVEU (achado R2-1)
+MUT-c prosa "edit the file and save it" em scene_chrome.rs
+  ui_copy: screen_literals_with_prose_must_live_in_design_copy FAILED  TEST_EXIT=101 -> morto
+MUT-d 0x132A46FF (8 digitos) em design_state.rs
+  ui_tokens: no_hex_colour_literals_outside_design_tokens FAILED  TEST_EXIT=101 -> morto
+MUT-e LIVE_PALETTE[4] = (0xBD,0xBD,0xBE)
+  ui_palette: indice 4 cromatico (#BDBDBE) + pixel cromatico  TEST_EXIT=101 -> morto
+MUT-extra STAMP_ERROR "[x]" -> "✗" (U+2717) em design_copy.rs
+  cargo test -p editor-gpui: TEST_EXIT=0 (37 passed)  -> SOBREVIVEU (achado R2-2)
+git status --porcelain depois de tudo: ?? evidence/logs/backend-live-bw/
+```
+
+### Exploratorio da rodada 2
+
+`cargo build -p app` (BUILD_EXIT=0); copia scratch de `examples/bomberman`; `engine.exe live --frames 2 --out out/live1.png`
+e `out/live2.png` (EXIT=0 nas duas): sha256 identico `311b8f5f89472f6e899bb5225a688a087ba72ea40c0b940490a5a3770d9e8e8e`
+(igual a rodada 1), PNG 640x360 RGB, 6 cores `000000,3D3D3D,4D4D4D,595959,BDBDBD,FFFFFF`, 0 pixels cromaticos,
+0 cores fora da `LIVE_PALETTE`.
