@@ -86,7 +86,11 @@ fn lzw_encode(data: &[u8]) -> Result<Vec<u8>, EngineError> {
         if next_code < 4096 {
             dict.insert(key, next_code);
             next_code += 1;
-            if next_code == (1u16 << code_size) && code_size < 12 {
+            // O decoder so aceita o proximo codigo com o tamanho novo depois
+            // que o codigo criado (next_code - 1) ja nao cabe em code_size
+            // bits: next_code precisa PASSAR de 2^code_size. Com `==` o
+            // encoder crescia um codigo antes e o stream ficava invalido.
+            if next_code > (1u16 << code_size) && code_size < 12 {
                 code_size += 1;
             }
         } else {
