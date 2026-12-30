@@ -143,3 +143,75 @@ impl Raster {
         }
     }
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::IndexedSprite;
+
+    fn dot() -> IndexedSprite {
+        IndexedSprite {
+            width: 2,
+            height: 2,
+            pixels: vec![1, 1, 1, 1],
+        }
+    }
+
+    #[test]
+    fn extreme_coordinates_do_not_overflow_i32() {
+        let mut fb = Framebuffer::new();
+        let sprites = vec![dot()];
+        let mut r = Raster::new();
+        let cmds = vec![
+            Command::Cam { x: -1, y: 0 },
+            Command::Spr {
+                index: 0,
+                x: i32::MAX,
+                y: 0,
+                flipx: false,
+                flipy: false,
+                label: None,
+            },
+            Command::Cam { x: 0, y: 0 },
+            Command::Spr {
+                index: 0,
+                x: i32::MIN,
+                y: i32::MIN,
+                flipx: true,
+                flipy: true,
+                label: None,
+            },
+            Command::Spr {
+                index: 0,
+                x: i32::MIN,
+                y: 3,
+                flipx: false,
+                flipy: false,
+                label: Some("lbl".into()),
+            },
+            Command::Rect {
+                x: i32::MAX,
+                y: 0,
+                w: 2,
+                h: 2,
+                color: 3,
+            },
+            Command::RectB {
+                x: i32::MIN,
+                y: i32::MIN,
+                w: 2,
+                h: 2,
+                color: 3,
+            },
+            Command::Text {
+                s: "AB".into(),
+                x: i32::MAX,
+                y: 0,
+                color: 3,
+            },
+        ];
+        r.exec(&cmds, &sprites, &mut fb);
+        // Nada desses comandos extremos pode pintar dentro do framebuffer.
+        assert!(fb.pixels().iter().all(|&p| p == 0));
+    }
+}
