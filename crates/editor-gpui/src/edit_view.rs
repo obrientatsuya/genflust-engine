@@ -8,6 +8,7 @@ pub(super) use super::edit_frames::layers_panel;
 use super::design;
 use super::sprite_widgets::session_colors;
 use super::view::EditorView;
+use crate::design_copy as copy;
 
 /// Medieval glyph + shortcut key for each drawing tool.
 fn tool_icon(tool: Tool) -> design::Icon {
@@ -127,14 +128,14 @@ pub(super) fn edit_toolbar(shell: &ShellState, cx: &mut Context<EditorView>) -> 
                         .text_xs()
                         .font_family(design::font_mono())
                         .text_color(rgb(design::TEXT_MUTED))
-                        .child(format!("color {:02}", selected)),
+                        .child(format!("{} {:02}", copy::COLOR, selected)),
                 )
                 .child(
                     div()
                         .text_xs()
                         .font_family(design::font_mono())
                         .text_color(rgb(design::TEXT_FAINT))
-                        .child(format!("{} in palette", colors.len())),
+                        .child(format!("{} {}", colors.len(), copy::IN_PALETTE)),
                 ),
         )
 }

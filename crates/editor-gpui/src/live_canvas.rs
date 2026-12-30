@@ -64,7 +64,10 @@ pub(super) fn stage(view: &LiveView, cx: &mut Context<LiveView>) -> impl IntoEle
                         .font_family(design::font_mono())
                         .text_color(rgb(design::TEXT_FAINT))
                         .child(crate::design_ascii::STAGE_CORNER)
-                        .child(format!("{frame_w}x{frame_h} | nearest")),
+                        .child(format!(
+                            "{frame_w}x{frame_h} | {}",
+                            crate::design_copy::NEAREST
+                        )),
                 ),
         )
         .child(

@@ -5,6 +5,7 @@ use gpui::{Context, FontWeight, IntoElement, ParentElement, Styled, div, prelude
 
 use super::design;
 use super::scene_view::SceneView;
+use crate::design_copy as copy;
 
 pub(super) fn left_rail(view: &SceneView, cx: &mut Context<SceneView>) -> impl IntoElement {
     let entities = view.doc.search_entities(&view.search);
@@ -17,7 +18,7 @@ pub(super) fn left_rail(view: &SceneView, cx: &mut Context<SceneView>) -> impl I
         Some(format!("{}", view.doc.entities().len())),
     ));
     let search_text = if view.search.is_empty() {
-        "search key/tag/preset".to_string()
+        copy::SEARCH_HINT.to_string()
     } else {
         format!("{}_", view.search)
     };
@@ -148,7 +149,7 @@ pub(super) fn left_rail(view: &SceneView, cx: &mut Context<SceneView>) -> impl I
     rail = rail.child(rule());
     rail = rail.child(design::rail_header(
         design::Icon::RuneStone,
-        "Insert preset",
+        copy::INSERT_PRESET,
         None,
     ));
     let chips = SceneDoc::preset_names()

@@ -1,9 +1,10 @@
-//! Layers panel for the sprite editor (ink-blue rail, gold layer cell).
+//! Layers panel for the sprite editor (black rail, inverted selected cell).
 use editor_core::ShellState;
 use gpui::{Context, FontWeight, IntoElement, ParentElement, Styled, div, prelude::*, px, rgb};
 
 use super::design;
 use super::view::EditorView;
+use crate::design_copy as copy;
 
 pub(super) fn layers_panel(shell: &ShellState, cx: &mut Context<EditorView>) -> impl IntoElement {
     let layers = (0..shell.session.layer_count()).map(|index| {
@@ -71,7 +72,7 @@ pub(super) fn layers_panel(shell: &ShellState, cx: &mut Context<EditorView>) -> 
                     } else {
                         design::INK_MUTED
                     }))
-                    .child(format!("{name}{}", if visible { "" } else { " (hidden)" })),
+                    .child(format!("{name}{}", if visible { "" } else { copy::HIDDEN })),
             )
             .child(
                 design::button(
@@ -112,7 +113,7 @@ pub(super) fn layers_panel(shell: &ShellState, cx: &mut Context<EditorView>) -> 
                         )),
                 )
                 .child(
-                    design::button("add-layer", "+ layer", design::ButtonKind::OnDark)
+                    design::button("add-layer", copy::ADD_LAYER, design::ButtonKind::OnDark)
                         .h(px(22.))
                         .px_1()
                         .on_click(cx.listener(|this: &mut EditorView, _, _, cx| {

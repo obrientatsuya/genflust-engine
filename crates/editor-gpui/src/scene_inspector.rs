@@ -8,6 +8,7 @@ use super::design;
 use super::scene_inspector_components::{add_component_section, components_section};
 use super::scene_inspector_relations::{messages_section, references_section, relations_section};
 use super::scene_view::SceneView;
+use crate::design_copy as copy;
 pub(super) fn inspector(view: &SceneView, cx: &mut Context<SceneView>) -> impl IntoElement {
     let entity = view
         .selected
@@ -116,7 +117,9 @@ fn entity_header(entity: &SceneEntityView) -> impl IntoElement {
                 .font_family(design::font_mono())
                 .text_color(rgb(design::TEXT_FAINT))
                 .child(match &entity.preset {
-                    Some(preset) => format!("preset {preset} | {}", entity.tags.join(" ")),
+                    Some(preset) => {
+                        format!("{} {preset} | {}", copy::PRESET, entity.tags.join(" "))
+                    }
                     None => entity.tags.join(" "),
                 }),
         )

@@ -70,7 +70,12 @@ impl LiveView {
                             .font_family(design::font_mono())
                             .text_xs()
                             .text_color(rgb(design::INK_MUTED))
-                            .child(format!("tick {} | 60 Hz", self.frame.tick)),
+                            .child(format!(
+                                "{} {} | {}",
+                                copy::TICK,
+                                self.frame.tick,
+                                copy::HZ60
+                            )),
                     )
                     .child(
                         design::icon_button(

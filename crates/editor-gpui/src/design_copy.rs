@@ -2,7 +2,9 @@
 //!
 //! Contract: contracts/ui-contracts.md section 7. Pure module compiled
 //! without `gpui` so the copy tests run on the default build. State glyphs
-//! live here too: state is never carried by colour alone.
+//! live here too: state is never carried by colour alone. Every screen copy
+//! literal lives in `copy_texts!`; `tests/ui_copy.rs` fails on prose literals
+//! outside this file.
 
 /// Phrases that must not survive anywhere in `crates/editor-gpui/src`.
 pub const BANNED_COPY: &[&str] = &[
@@ -38,160 +40,223 @@ pub const STAMP_PAUSED: &str = "[||]";
 pub const SELECT_PREFIX: &str = ">";
 pub const RAIL_MARKER: &str = ">";
 
-// Brand and surface names.
-pub const GENFLUST: &str = "GENFLUST";
-pub const LIVE: &str = "LIVE";
-pub const PAUSED: &str = "PAUSED";
-pub const SPRITES: &str = "SPRITES";
-pub const VFX: &str = "VFX";
-pub const SCENES: &str = "SCENES";
+macro_rules! copy_texts {
+    ($($name:ident => $value:expr),* $(,)?) => {
+        $(pub const $name: &str = $value;)*
+        /// Every centralised UI text; each entry is tested for the copy limits.
+        pub const TEXTS: &[&str] = &[$($name),*];
+    };
+}
 
-// Transport and verb buttons.
-pub const PAUSE: &str = "Pause";
-pub const RESUME: &str = "Resume";
-pub const STEP: &str = "Step";
-pub const RESTART: &str = "Restart";
-pub const FIRE: &str = "Fire";
-pub const RESET: &str = "Reset";
-pub const SAVE: &str = "Save";
-pub const RELOAD: &str = "Reload";
-pub const UNDO: &str = "Undo";
-pub const REDO: &str = "Redo";
-pub const COMMANDS: &str = "Commands";
-pub const VALIDATE: &str = "Validate";
-pub const GUIDE: &str = "Guide";
-pub const NEW_IMPORT: &str = "New / Import";
-pub const CLOSE: &str = "Close";
-pub const CREATE_SPRITE: &str = "Create sprite";
-pub const IMPORT_FILE: &str = "Import file";
-pub const APPLY: &str = "Apply";
-pub const APPLY_RESOLUTION: &str = "Apply resolution";
-pub const FORCE_SAVE: &str = "Force save";
-pub const RELOAD_ASSET: &str = "Reload asset";
-
-// Section titles.
-pub const SCENE: &str = "Scene";
-pub const COMPONENTS: &str = "Components";
-pub const ENTITY: &str = "Entity";
-pub const ASSETS: &str = "Assets";
-pub const FILES: &str = "Files";
-pub const LAYERS: &str = "Layers";
-pub const OUTLINER: &str = "Outliner";
-pub const INSERT_PRESET: &str = "Insert preset";
-pub const MARKERS: &str = "Markers";
-pub const AGENT: &str = "Agent";
-pub const TIMELINE: &str = "Timeline";
-pub const STAGE: &str = "Stage";
-pub const SPRITE: &str = "Sprite";
-pub const FRAMES: &str = "Frames";
-pub const PALETTE: &str = "Palette";
-pub const ANIMATIONS: &str = "Animations";
-pub const QUICK_GUIDE: &str = "Quick guide";
-pub const NEW_SPRITE: &str = "New sprite";
-pub const IMPORT_PSD: &str = "Import PSD / PNG";
-pub const PROJECT_RES: &str = "Project resolution";
-pub const WORKBENCH: &str = "Workbench setup";
-pub const PENDING_CHANGES: &str = "Pending changes";
-pub const DIAGNOSTICS: &str = "Diagnostics";
-pub const EFFECTS: &str = "Effects";
-pub const COMPOSITION: &str = "Composition";
-pub const DEPENDENCIES: &str = "Dependencies";
-
-// Short state and affordance copy.
-pub const READY: &str = "Ready";
-pub const IN_SYNC: &str = "In sync";
-pub const NO_SCENE: &str = "No scene";
-pub const NO_ENTITY: &str = "No entity";
-pub const NO_MATCH: &str = "No match";
-pub const NO_TICK: &str = "No tick";
-pub const NO_DIAGNOSTICS: &str = "No diagnostics";
-pub const IDLE: &str = "Idle";
-pub const LIVE_PREVIEW: &str = "Live preview";
-pub const SELECT_FIRST: &str = "Select first";
-pub const ADD_PLAYER: &str = "Add player";
-pub const SELECT_ENTITY: &str = "Select entity";
-pub const SCALE_ONE: &str = "1:1";
-pub const DRAG_MOVE: &str = "Drag move";
-pub const DRAW: &str = "Draw";
-pub const PLAY: &str = "Play";
-
-/// Every centralised UI text; each entry is tested for the copy limits.
-pub const TEXTS: &[&str] = &[
-    GENFLUST,
-    LIVE,
-    PAUSED,
-    SPRITES,
-    VFX,
-    SCENES,
-    PAUSE,
-    RESUME,
-    STEP,
-    RESTART,
-    FIRE,
-    RESET,
-    SAVE,
-    RELOAD,
-    UNDO,
-    REDO,
-    COMMANDS,
-    VALIDATE,
-    GUIDE,
-    NEW_IMPORT,
-    CLOSE,
-    CREATE_SPRITE,
-    IMPORT_FILE,
-    APPLY,
-    APPLY_RESOLUTION,
-    FORCE_SAVE,
-    RELOAD_ASSET,
-    SCENE,
-    COMPONENTS,
-    ENTITY,
-    ASSETS,
-    FILES,
-    LAYERS,
-    OUTLINER,
-    INSERT_PRESET,
-    MARKERS,
-    AGENT,
-    TIMELINE,
-    STAGE,
-    SPRITE,
-    FRAMES,
-    PALETTE,
-    ANIMATIONS,
-    QUICK_GUIDE,
-    NEW_SPRITE,
-    IMPORT_PSD,
-    PROJECT_RES,
-    WORKBENCH,
-    PENDING_CHANGES,
-    DIAGNOSTICS,
-    EFFECTS,
-    COMPOSITION,
-    DEPENDENCIES,
-    READY,
-    IN_SYNC,
-    NO_SCENE,
-    NO_ENTITY,
-    NO_MATCH,
-    NO_TICK,
-    NO_DIAGNOSTICS,
-    IDLE,
-    LIVE_PREVIEW,
-    SELECT_FIRST,
-    ADD_PLAYER,
-    SELECT_ENTITY,
-    SCALE_ONE,
-    DRAG_MOVE,
-    DRAW,
-    PLAY,
-    STAMP_OK,
-    STAMP_ERROR,
-    STAMP_WARN,
-    STAMP_INFO,
-    STAMP_CHANGE,
-    STAMP_NEW,
-    STAMP_LIVE,
-    STAMP_PAUSED,
-];
+copy_texts! {
+    // Brand and surface names.
+    GENFLUST => "GENFLUST",
+    LIVE => "LIVE",
+    PAUSED => "PAUSED",
+    SPRITES => "SPRITES",
+    VFX => "VFX",
+    SCENES => "SCENES",
+    // Transport and verb buttons.
+    PAUSE => "Pause",
+    RESUME => "Resume",
+    STEP => "Step",
+    RESTART => "Restart",
+    FIRE => "Fire",
+    RESET => "Reset",
+    SAVE => "Save",
+    SAVED => "saved",
+    RELOAD => "Reload",
+    UNDO => "Undo",
+    REDO => "Redo",
+    COMMANDS => "Commands",
+    VALIDATE => "Validate",
+    GUIDE => "Guide",
+    NEW_IMPORT => "New / Import",
+    CLOSE => "Close",
+    CREATE_SPRITE => "Create sprite",
+    IMPORT_FILE => "Import file",
+    APPLY => "Apply",
+    APPLY_RESOLUTION => "Apply resolution",
+    FORCE_SAVE => "Force save",
+    RELOAD_ASSET => "Reload asset",
+    // Section titles and labels.
+    SCENE => "Scene",
+    COMPONENTS => "Components",
+    ENTITY => "Entity",
+    ASSETS => "Assets",
+    FILES => "Files",
+    LAYERS => "Layers",
+    OUTLINER => "Outliner",
+    INSERT_PRESET => "Insert preset",
+    MARKERS => "Markers",
+    AGENT => "Agent",
+    TIMELINE => "Timeline",
+    STAGE => "Stage",
+    SPRITE => "Sprite",
+    FRAMES => "Frames",
+    PALETTE => "Palette",
+    ANIMATIONS => "Animations",
+    QUICK_GUIDE => "Quick guide",
+    NEW_SPRITE => "New sprite",
+    IMPORT_PSD => "Import PSD / PNG",
+    PROJECT_RES => "Project resolution",
+    WORKBENCH => "Workbench setup",
+    PENDING_CHANGES => "Pending changes",
+    DIAGNOSTICS => "Diagnostics",
+    EFFECTS => "Effects",
+    COMPOSITION => "Composition",
+    DEPENDENCIES => "Dependencies",
+    // Short state and affordance copy.
+    READY => "Ready",
+    IN_SYNC => "In sync",
+    NO_SCENE => "No scene",
+    NO_ENTITY => "No entity",
+    NO_MATCH => "No match",
+    NO_TICK => "No tick",
+    NO_DIAGNOSTICS => "No diagnostics",
+    IDLE => "Idle",
+    LIVE_PREVIEW => "Live preview",
+    SELECT_FIRST => "Select first",
+    ADD_PLAYER => "Add player",
+    SELECT_ENTITY => "Select entity",
+    SCALE_ONE => "1:1",
+    DRAG_MOVE => "Drag move",
+    DRAW => "Draw",
+    PLAY => "Play",
+    // Shared data labels.
+    COLOR => "color",
+    IN_PALETTE => "in palette",
+    REV => "rev",
+    USED => "used",
+    FPS => "fps",
+    HITBOX_WH => "hitbox wh",
+    SOCKETS_SLICES => "sockets / slices",
+    NEAREST => "nearest",
+    TICK => "tick",
+    TICKS => "ticks",
+    HZ60 => "60 Hz",
+    DROP => "drop",
+    EVENTS => "events",
+    NOW => "now",
+    PRESET => "preset",
+    DRAG => "drag",
+    SCHEMA => "schema",
+    REQUIRED_LABEL => "requires",
+    REMOVED => "removed",
+    PARENT => "parent",
+    SOCKET => "socket",
+    UNSAVED => "unsaved",
+    SCENE_OPEN => "scene open",
+    FIX => "fix",
+    UNCHANGED => "unchanged on disk",
+    ENTITIES => "entities",
+    FRAME => "frame",
+    SELECTED => "selected",
+    OF => "of",
+    IN => "in",
+    MAX => "max",
+    MIN => "min",
+    RANGE => "range",
+    KEY => "key",
+    PROJECT => "project",
+    PX => "px",
+    WIDTH => "Width",
+    HEIGHT => "Height",
+    // Sprite editor copy.
+    HIDDEN => "(hidden)",
+    ADD_LAYER => "+ layer",
+    ALL_FRAMES_DEFAULT => "All frames (default)",
+    ALL_FRAMES_SHORT => "all frames",
+    ANIMATION_SELECTED => "animation selected",
+    LOOP => "loop",
+    NAMED => "named",
+    ADD_ANIMATION => "+ Add animation",
+    ANIMATION_ADDED => "animation added",
+    CTRL_K => "Ctrl K",
+    STOP_PREVIEW => "Stop preview",
+    PLAY_PREVIEW => "Play preview",
+    ADD_FRAME => "+ New frame",
+    NEW_FRAME => "new frame",
+    HOLD => "Hold",
+    ONION_SKIN => "Onion skin",
+    ON => "On",
+    OFF => "Off",
+    PREVIEW_PLAYING => "playing animation preview",
+    PREVIEW_STOPPED => "animation preview stopped",
+    PREVIEW_TIMING => "uses fps/ticks timing",
+    TOOL_KEYS => "B E I U C V",
+    FRAMES_ONION => "Frames | onion",
+    RUNTIME_TIMING => "Runtime timing",
+    ADD_COLOR => "+ Add color",
+    UP_TO_255 => "Up to 255",
+    SAVE_SPRITE => "Save sprite + TOML",
+    ERR_IMPORT_FILE => "E170: use .psd or .png",
+    FILE_READY => "file ready",
+    SELECTED_COLOR => "selected color",
+    ERR_INVALID_COLOR => "E153: invalid color #rrggbb",
+    NAME_HINT => "Name (lower_snake_case)",
+    PLACEHOLDER_IMPORT => "PSD/PNG path",
+    FILE_PATH => "File path",
+    SPLIT_FRAMES => "split into frames",
+    IMPORT_FORMATS => "PSD 8-bit | PNG",
+    WORKBENCH_META => "create | import | project",
+    ERR_NO_IMPORT => "E170: no import file",
+    // VFX editor copy.
+    KEYS_VFX => "Space | . | Ctrl+K",
+    CONTINUOUS => "continuous",
+    BURST => "burst",
+    SHAPE => "shape",
+    COUNT => "count",
+    RATE => "rate",
+    DUR => "dur",
+    DELAY => "delay",
+    GRAV => "grav",
+    LIFE => "life",
+    SPEED => "speed",
+    SPIN => "spin",
+    GRADIENT => "Gradient (palette)",
+    STEP_POLICY => "step policy",
+    EMITTER => "emitter",
+    LIFE_CURVES => "Life curves",
+    NORMALIZED => "0..1 normalized",
+    SCREEN_EFFECT => "Screen effect",
+    DOMAIN_META => "presentation vs simulation",
+    TYPE => "type",
+    AMP => "amp",
+    AMPLITUDE_DURATION => "amplitude / duration",
+    ADD_SCREEN => "+ add screen effect",
+    TWEEN_EASING => "Tween & easing",
+    VALIDATED => "validated",
+    PROPERTY => "property",
+    EASE => "ease",
+    TO => "to",
+    ALLOWED => "allowed",
+    TWEEN => "tween",
+    SOUND_SEED => "Sound & seed",
+    SEED => "seed",
+    SOUND => "sound",
+    SOUNDS => "sounds",
+    TEX => "tex",
+    PARTICLES => "particles",
+    EMITTERS => "emitters",
+    DROPPED => "dropped",
+    NO_DOMAIN => "no domain",
+    DOMAIN => "domain",
+    FIXED_SEED => "fixed seed",
+    CUES => "cues",
+    DELAY_ORDER => "delay order",
+    NO_COMPONENTS => "No components",
+    NOT_REQUIRED => "not required",
+    ALL_CHECKS => "All checks passed",
+    FILMSTRIP => "Deterministic filmstrip",
+    SAME_SEED => "same seed",
+    // Scene editor copy.
+    ADD_COMPONENT => "Add component",
+    SPATIAL_RELATION => "Spatial relation",
+    IF_REMOVED => "if removed",
+    LOGICAL_REFS => "Logical references",
+    ADD_ENTITY_FIRST => "add entity first",
+    SEARCH_HINT => "search key/tag/preset",
+    RELOADED => "reloaded from disk",
+    HISTORY_UPDATED => "history updated",
+}

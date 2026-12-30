@@ -6,6 +6,7 @@ use gpui::{Context, KeyDownEvent};
 
 use super::sprite_palette;
 use super::view::{EditorView, TextField};
+use crate::design_copy as copy;
 
 impl EditorView {
     pub(super) fn reset_anim_clock(&mut self) {
@@ -130,10 +131,7 @@ impl EditorView {
                 Some("psd" | "png")
             )
         }) else {
-            self.shell.last_error = Some(
-                "E170: dropped file must be .psd or .png | export 8-bit PSD/PNG and drop again"
-                    .into(),
-            );
+            self.shell.last_error = Some(copy::ERR_IMPORT_FILE.into());
             cx.notify();
             return;
         };
@@ -163,7 +161,7 @@ impl EditorView {
         self.new_name = clean;
         self.setup_open = true;
         self.text_focus = None;
-        self.shell.status = format!("file ready: {}", path.display());
+        self.shell.status = format!("{}: {}", copy::FILE_READY, path.display());
         self.shell.last_error = None;
         cx.notify();
     }

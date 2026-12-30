@@ -54,7 +54,12 @@ impl EditorView {
                             .font_family(design::font_mono())
                             .text_color(rgb(design::INK_FAINT))
                             .flex_shrink_0()
-                            .child(format!("{}x{} | rev {revision}", doc.width, doc.height)),
+                            .child(format!(
+                                "{}x{} | {} {revision}",
+                                doc.width,
+                                doc.height,
+                                copy::REV
+                            )),
                     ),
             )
             .child(
@@ -114,7 +119,7 @@ impl EditorView {
                             },
                         )),
                     )
-                    .child(design::keycap_dark("Ctrl K"))
+                    .child(design::keycap_dark(copy::CTRL_K))
                     .child(
                         design::icon_button(
                             "validate",
@@ -232,8 +237,9 @@ impl EditorView {
             (
                 design::Tone::Warn,
                 format!(
-                    "{} diagnostic(s): {}",
+                    "{} {}: {}",
                     self.shell.diagnostics.len(),
+                    copy::DIAGNOSTICS,
                     self.shell.diagnostics[0]
                 ),
             )

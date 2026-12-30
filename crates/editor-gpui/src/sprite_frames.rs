@@ -10,6 +10,7 @@ use super::sprite_preview::animation_preview;
 use super::sprite_widgets::{hint, label, session_colors};
 use super::view::EditorView;
 use crate::canvas_fit;
+use crate::design_copy as copy;
 
 pub(super) fn section(view: &EditorView, cx: &mut Context<EditorView>) -> Div {
     div()
@@ -62,9 +63,11 @@ fn frames_block(view: &EditorView, cx: &mut Context<EditorView>) -> Div {
                 } else {
                     this.shell.sync_from_session();
                     this.shell.status = format!(
-                        "frame {} / {} selected",
+                        "{} {} / {} {}",
+                        copy::FRAME,
                         index + 1,
-                        this.shell.session.frame_count()
+                        this.shell.session.frame_count(),
+                        copy::SELECTED
                     );
                 }
                 cx.notify();
@@ -97,9 +100,9 @@ fn frames_block(view: &EditorView, cx: &mut Context<EditorView>) -> Div {
     let onion_on = session.onion.enabled;
     let playing = view.anim_playing;
     let play_label = if playing {
-        "Stop preview"
+        copy::STOP_PREVIEW
     } else {
-        "Play preview"
+        copy::PLAY_PREVIEW
     };
     let mut block = div()
         .flex()
@@ -107,7 +110,7 @@ fn frames_block(view: &EditorView, cx: &mut Context<EditorView>) -> Div {
         .gap_2()
         .w_full()
         .child(design::section_header(
-            "Frames",
+            copy::FRAMES,
             Some(format!("{} / {}", active + 1, frame_count)),
         ))
         .child(
@@ -117,14 +120,15 @@ fn frames_block(view: &EditorView, cx: &mut Context<EditorView>) -> Div {
                 .flex_wrap()
                 .gap_1()
                 .child(
-                    design::button("frame-add", "+ New frame", design::ButtonKind::Secondary)
+                    design::button("frame-add", copy::ADD_FRAME, design::ButtonKind::Secondary)
                         .on_click(cx.listener(|this, _, _, cx| {
                             if let Err(err) = this.shell.session.add_frame() {
                                 this.shell.last_error = Some(format!("{}: {}", err.code, err.msg));
                             }
                             this.shell.sync_from_session();
                             this.shell.status = format!(
-                                "new frame {} / {}",
+                                "{} {} / {}",
+                                copy::NEW_FRAME,
                                 this.shell.session.active_frame + 1,
                                 this.shell.session.frame_count()
                             );
@@ -158,8 +162,11 @@ fn frames_block(view: &EditorView, cx: &mut Context<EditorView>) -> Div {
         )
         .child(div().flex().flex_row().flex_wrap().gap_2().children(thumbs))
         .child(label(format!(
-            "Hold: {ticks} ticks | {:.1} fps",
-            60.0 / ticks.max(1) as f32
+            "{}: {ticks} {} | {:.1} {}",
+            copy::HOLD,
+            copy::TICKS,
+            60.0 / ticks.max(1) as f32,
+            copy::FPS
         )))
         .child(
             div()
@@ -168,42 +175,47 @@ fn frames_block(view: &EditorView, cx: &mut Context<EditorView>) -> Div {
                 .items_center()
                 .gap_1()
                 .child(
-                    design::button("hold-minus", "-1 tick", design::ButtonKind::Ghost).on_click(
-                        cx.listener(|this, _, _, cx| {
-                            let frame = this.shell.session.active_frame;
-                            let current = this.shell.session.frame_duration(frame);
-                            let next = current.saturating_sub(1).max(1);
-                            if let Err(err) = this.shell.session.set_frame_duration(frame, next) {
-                                this.shell.last_error = Some(format!("{}: {}", err.code, err.msg));
-                            }
-                            this.shell.sync_from_session();
-                            cx.notify();
-                        }),
-                    ),
+                    design::button(
+                        "hold-minus",
+                        format!("-1 {}", copy::TICK),
+                        design::ButtonKind::Ghost,
+                    )
+                    .on_click(cx.listener(|this, _, _, cx| {
+                        let frame = this.shell.session.active_frame;
+                        let current = this.shell.session.frame_duration(frame);
+                        let next = current.saturating_sub(1).max(1);
+                        if let Err(err) = this.shell.session.set_frame_duration(frame, next) {
+                            this.shell.last_error = Some(format!("{}: {}", err.code, err.msg));
+                        }
+                        this.shell.sync_from_session();
+                        cx.notify();
+                    })),
                 )
                 .child(
-                    design::button("hold-plus", "+1 tick", design::ButtonKind::Ghost).on_click(
-                        cx.listener(|this, _, _, cx| {
-                            let frame = this.shell.session.active_frame;
-                            let current = this.shell.session.frame_duration(frame);
-                            if let Err(err) =
-                                this.shell.session.set_frame_duration(frame, current + 1)
-                            {
-                                this.shell.last_error = Some(format!("{}: {}", err.code, err.msg));
-                            }
-                            this.shell.sync_from_session();
-                            cx.notify();
-                        }),
-                    ),
+                    design::button(
+                        "hold-plus",
+                        format!("+1 {}", copy::TICK),
+                        design::ButtonKind::Ghost,
+                    )
+                    .on_click(cx.listener(|this, _, _, cx| {
+                        let frame = this.shell.session.active_frame;
+                        let current = this.shell.session.frame_duration(frame);
+                        if let Err(err) = this.shell.session.set_frame_duration(frame, current + 1)
+                        {
+                            this.shell.last_error = Some(format!("{}: {}", err.code, err.msg));
+                        }
+                        this.shell.sync_from_session();
+                        cx.notify();
+                    })),
                 )
                 .child(
                     design::button(
                         "onion-toggle",
-                        if onion_on {
-                            "Onion skin: On"
-                        } else {
-                            "Onion skin: Off"
-                        },
+                        format!(
+                            "{}: {}",
+                            copy::ONION_SKIN,
+                            if onion_on { copy::ON } else { copy::OFF }
+                        ),
                         if onion_on {
                             design::ButtonKind::Secondary
                         } else {
@@ -216,8 +228,11 @@ fn frames_block(view: &EditorView, cx: &mut Context<EditorView>) -> Div {
                             prev: 1,
                             next: 1,
                         });
-                        this.shell.status =
-                            format!("onion skin {}", if onion_on { "off" } else { "on" });
+                        this.shell.status = format!(
+                            "{} {}",
+                            copy::ONION_SKIN,
+                            if onion_on { copy::OFF } else { copy::ON }
+                        );
                         cx.notify();
                     })),
                 ),
@@ -243,14 +258,14 @@ fn frames_block(view: &EditorView, cx: &mut Context<EditorView>) -> Div {
                         if this.anim_playing {
                             this.anim_tick = 0;
                             this.reset_anim_clock();
-                            this.shell.status = "playing animation preview".into();
+                            this.shell.status = copy::PREVIEW_PLAYING.into();
                         } else {
-                            this.shell.status = "animation preview stopped".into();
+                            this.shell.status = copy::PREVIEW_STOPPED.into();
                         }
                         cx.notify();
                     })),
                 )
-                .child(hint("uses fps/ticks timing")),
+                .child(hint(copy::PREVIEW_TIMING)),
         );
     if playing {
         block = block.child(animation_preview(view));

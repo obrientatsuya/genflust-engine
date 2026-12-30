@@ -54,7 +54,12 @@ impl VfxView {
                             .font_family(design::font_mono())
                             .text_color(rgb(design::INK_FAINT))
                             .flex_shrink_0()
-                            .child(format!("schema {} | rev {revision}", session.doc.schema)),
+                            .child(format!(
+                                "{} {} | {} {revision}",
+                                copy::SCHEMA,
+                                session.doc.schema,
+                                copy::REV
+                            )),
                     ),
             )
             .child(
@@ -78,7 +83,7 @@ impl VfxView {
                             },
                         )),
                     )
-                    .child(design::keycap_dark("Ctrl K"))
+                    .child(design::keycap_dark(copy::CTRL_K))
                     .child(
                         design::icon_button(
                             "vfx-reload",
@@ -125,7 +130,7 @@ impl VfxView {
             .border_color(rgb(design::BORDER))
             .child(design::section_header(
                 copy::COMMANDS,
-                Some("Space | . | Ctrl+K".into()),
+                Some(copy::KEYS_VFX.into()),
             ))
             .child(
                 div()

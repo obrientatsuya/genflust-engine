@@ -1,4 +1,4 @@
-//! VFX rail: ink-blue effects index, delay-order composition plan,
+//! VFX rail: black effects index, delay-order composition plan,
 //! dependencies and diagnostics.
 use gpui::{Context, FontWeight, IntoElement, ParentElement, Styled, div, prelude::*, px, rgb};
 
@@ -118,7 +118,7 @@ pub(super) fn sidebar(view: &VfxView, cx: &mut Context<VfxView>) -> impl IntoEle
     panel = panel.child(design::rail_header(
         design::Icon::CrossedSwords,
         copy::COMPOSITION,
-        Some("delay order".into()),
+        Some(copy::DELAY_ORDER.into()),
     ));
     let plan = view.session.composition_plan();
     if plan.is_empty() {
@@ -126,7 +126,7 @@ pub(super) fn sidebar(view: &VfxView, cx: &mut Context<VfxView>) -> impl IntoEle
             div()
                 .text_xs()
                 .text_color(rgb(design::INK_MUTED))
-                .child(format!("{} No components", copy::STAMP_INFO)),
+                .child(format!("{} {}", copy::STAMP_INFO, copy::NO_COMPONENTS)),
         );
     } else {
         let rows = plan.into_iter().map(|step| {
@@ -186,9 +186,9 @@ pub(super) fn sidebar(view: &VfxView, cx: &mut Context<VfxView>) -> impl IntoEle
     panel = panel.child(dep_row(
         "audio",
         if deps.needs_audio {
-            format!("{} sound(s)", deps.sounds.len())
+            format!("{} {}", deps.sounds.len(), copy::SOUNDS)
         } else {
-            "not required".into()
+            copy::NOT_REQUIRED.into()
         },
         if deps.needs_audio {
             design::MARKER
@@ -228,7 +228,7 @@ pub(super) fn sidebar(view: &VfxView, cx: &mut Context<VfxView>) -> impl IntoEle
                     div()
                         .text_xs()
                         .text_color(rgb(design::INK_MUTED))
-                        .child("All checks passed"),
+                        .child(copy::ALL_CHECKS),
                 ),
         );
     } else {
@@ -247,14 +247,13 @@ pub(super) fn sidebar(view: &VfxView, cx: &mut Context<VfxView>) -> impl IntoEle
                         .text_xs()
                         .font_weight(FontWeight::SEMIBOLD)
                         .text_color(rgb(design::ERR))
-                        .child(format!("{}: {}", issue.code, issue.msg)),
+                        .child(crate::design_state::diagnostic_head(issue.code, &issue.msg)),
                 )
-                .child(
-                    div()
-                        .text_xs()
-                        .text_color(rgb(design::ERR))
-                        .child(format!("fix: {}", issue.fix)),
-                )
+                .child(div().text_xs().text_color(rgb(design::ERR)).child(format!(
+                    "{}: {}",
+                    copy::FIX,
+                    issue.fix
+                )))
         });
         panel = panel.child(div().flex().flex_col().children(issues));
     }

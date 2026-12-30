@@ -3,6 +3,7 @@
 use gpui::{Div, ParentElement, Styled, div, rgb};
 
 use super::design;
+use crate::design_copy as copy;
 
 /// Quick reference card: keycap + short verb per line, ASCII wordmark on top.
 pub(super) fn guide_panel() -> Div {
@@ -34,11 +35,11 @@ pub(super) fn guide_panel() -> Div {
             crate::design_copy::QUICK_GUIDE,
             None,
         ))
-        .child(line("B E I U C V", "Tools"))
+        .child(line(copy::TOOL_KEYS, "Tools"))
         .child(line("Wheel", "Zoom"))
         .child(line("Middle", "Pan"))
-        .child(line("F", "Frames | onion"))
-        .child(line("Play preview", "Runtime timing"))
-        .child(line("+ Add color", "Up to 255"))
-        .child(line("Ctrl+S", "Save sprite + TOML"))
+        .child(line("F", copy::FRAMES_ONION))
+        .child(line(copy::PLAY_PREVIEW, copy::RUNTIME_TIMING))
+        .child(line(copy::ADD_COLOR, copy::UP_TO_255))
+        .child(line("Ctrl+S", copy::SAVE_SPRITE))
 }

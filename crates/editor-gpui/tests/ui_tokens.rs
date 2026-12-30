@@ -94,7 +94,7 @@ fn no_hex_colour_literals_outside_design_tokens() {
             continue;
         }
         let text = std::fs::read_to_string(&file).unwrap_or_default();
-        for (_, raw) in hex_literals(&text) {
+        for raw in colour_literals(&text) {
             offenders.push(format!("{}: {raw}", file.display()));
         }
     }
@@ -221,23 +221,43 @@ fn hex_literals(source: &str) -> Vec<(u32, String)> {
 fn colour_literals(source: &str) -> Vec<String> {
     let bytes = source.as_bytes();
     let mut out = Vec::new();
+    let is_word = |byte: u8| byte.is_ascii_alphanumeric() || byte == b'_';
     let mut i = 0;
-    while i + 8 <= bytes.len() {
-        if bytes[i] == b'0' && (bytes[i + 1] == b'x' || bytes[i + 1] == b'X') {
-            let digits: String = source[i + 2..]
-                .chars()
-                .take_while(|c| c.is_ascii_hexdigit())
-                .collect();
-            if digits.len() == 6 {
-                let next = source[i + 8..].chars().next();
-                let before = source[..i].chars().next_back();
-                let is_word_before = before.is_some_and(|c| c.is_alphanumeric() || c == '_');
-                let is_word_after = next.is_some_and(|c| c.is_alphanumeric() || c == '_');
-                if !is_word_before && !is_word_after {
-                    out.push(format!("0x{digits}"));
+    'outer: while i < bytes.len() {
+        if bytes[i] == b'0' && i + 1 < bytes.len() && (bytes[i + 1] == b'x' || bytes[i + 1] == b'X')
+        {
+            let mut end = i + 2;
+            while end < bytes.len() && bytes[end].is_ascii_hexdigit() {
+                end += 1;
+            }
+            let len = end - (i + 2);
+            if len == 6 || len == 8 {
+                let before_word = i > 0 && is_word(bytes[i - 1]);
+                let after_word = end < bytes.len() && is_word(bytes[end]);
+                if !before_word && !after_word {
+                    out.push(source[i..end].to_string());
+                    i = end;
+                    continue;
                 }
-                i += 8;
-                continue;
+            }
+        }
+        for prefix in ["rgba(", "rgb("] {
+            let prefix = prefix.as_bytes();
+            if i + prefix.len() <= bytes.len() && &bytes[i..i + prefix.len()] == prefix {
+                let before_word = i > 0 && is_word(bytes[i - 1]);
+                let mut j = i + prefix.len();
+                while j < bytes.len() && (bytes[j] == b' ' || bytes[j] == b'\t') {
+                    j += 1;
+                }
+                if !before_word && j < bytes.len() && bytes[j].is_ascii_digit() {
+                    let limit = (j + 48).min(bytes.len());
+                    if let Some(offset) = bytes[j..limit].iter().position(|b| *b == b')') {
+                        let end = j + offset + 1;
+                        out.push(String::from_utf8_lossy(&bytes[i..end]).into_owned());
+                        i = end;
+                        continue 'outer;
+                    }
+                }
             }
         }
         i += 1;

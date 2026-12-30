@@ -35,7 +35,8 @@ pub(super) fn panel(view: &LiveView, cx: &mut Context<LiveView>) -> impl IntoEle
             .text_color(rgb(design::TEXT_MUTED))
             .truncate()
             .child(format!(
-                "tick {} | {} / {} | {}",
+                "{} {} | {} / {} | {}",
+                crate::design_copy::TICK,
                 action.tick,
                 action.verb(),
                 if action.target.is_empty() {
@@ -77,7 +78,11 @@ pub(super) fn panel(view: &LiveView, cx: &mut Context<LiveView>) -> impl IntoEle
                         .text_xs()
                         .font_family(design::font_mono())
                         .text_color(rgb(design::TEXT_FAINT))
-                        .child(format!("{n} events | drag")),
+                        .child(format!(
+                            "{n} {} | {}",
+                            crate::design_copy::EVENTS,
+                            crate::design_copy::DRAG
+                        )),
                 ),
         )
         .child(

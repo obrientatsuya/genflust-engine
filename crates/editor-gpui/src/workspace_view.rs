@@ -1,5 +1,5 @@
-//! Sprite workspace rail: ink-blue index of assets, layers and project files
-//! with gold selection cells and compact show/hide controls.
+//! Sprite workspace rail: black index of assets, layers and project files
+//! with inverted selection cells and compact show/hide controls.
 use editor_core::ShellState;
 use gpui::{Context, FontWeight, IntoElement, ParentElement, Styled, div, prelude::*, px, rgb};
 

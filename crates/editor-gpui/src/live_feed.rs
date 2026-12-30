@@ -25,7 +25,7 @@ pub(super) fn right_rail(view: &LiveView, cx: &mut Context<LiveView>) -> impl In
         .border_color(rgb(design::BORDER));
     rail = rail.child(design::section_header(
         copy::AGENT,
-        Some(format!("{} ev", view.actions.len())),
+        Some(format!("{} {}", view.actions.len(), copy::EVENTS)),
     ));
     rail = rail.child(now_block(view));
     rail = rail.child(design::divider());
@@ -116,7 +116,11 @@ fn now_block(view: &LiveView) -> Div {
                                 .font_family(design::font_mono())
                                 .font_weight(FontWeight::BOLD)
                                 .text_color(rgb(color))
-                                .child(format!("NOW / {}", action.verb().to_uppercase())),
+                                .child(format!(
+                                    "{} / {}",
+                                    crate::design_copy::NOW,
+                                    action.verb().to_uppercase()
+                                )),
                         )
                         .child(
                             div()
@@ -124,7 +128,8 @@ fn now_block(view: &LiveView) -> Div {
                                 .font_family(design::font_mono())
                                 .text_color(rgb(design::TEXT_FAINT))
                                 .child(format!(
-                                    "tick {}{}",
+                                    "{} {}{}",
+                                    crate::design_copy::TICK,
                                     action.tick,
                                     if action.window.is_empty() {
                                         String::new()

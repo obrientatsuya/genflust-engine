@@ -1,4 +1,4 @@
-//! Live View left rail: ink-blue scene index, component palette (drag onto an
+//! Live View left rail: black scene index, component palette (drag onto an
 //! entity) and the selected entity's numeric fields as editable sheet rows.
 use editor_core::{ADDABLE_COMPONENTS, SceneEntityView};
 use gpui::{Context, FontWeight, IntoElement, ParentElement, Styled, div, prelude::*, px, rgb};
@@ -7,6 +7,7 @@ use super::design;
 use super::live_edit::{ComponentDrag, DragGhost};
 use super::live_field::field_control;
 use super::live_view::LiveView;
+use crate::design_copy as copy;
 
 pub(super) fn left_rail(view: &LiveView, cx: &mut Context<LiveView>) -> impl IntoElement {
     let entities = view
@@ -222,7 +223,7 @@ fn inspector(entity: &SceneEntityView, cx: &mut Context<LiveView>) -> impl IntoE
                 .text_color(rgb(design::INK_FAINT))
                 .truncate()
                 .child(match &entity.preset {
-                    Some(p) => format!("preset {p} | {}", entity.tags.join(" ")),
+                    Some(p) => format!("{} {p} | {}", copy::PRESET, entity.tags.join(" ")),
                     None => entity.tags.join(" "),
                 }),
         );

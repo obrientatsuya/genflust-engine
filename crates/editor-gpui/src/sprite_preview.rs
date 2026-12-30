@@ -5,6 +5,7 @@ use super::design;
 use super::sprite_widgets::session_colors;
 use super::view::EditorView;
 use crate::canvas_fit;
+use crate::design_copy as copy;
 
 pub(super) fn animation_preview(view: &EditorView) -> Div {
     let session = &view.shell.session;
@@ -68,9 +69,11 @@ pub(super) fn animation_preview(view: &EditorView) -> Div {
                     .font_family(design::font_mono())
                     .text_color(rgb(design::TEXT))
                     .child(format!(
-                        "{} | frame {} | tick {}",
-                        anim_name.as_deref().unwrap_or("all frames"),
+                        "{} | {} {} | {} {}",
+                        anim_name.as_deref().unwrap_or(copy::ALL_FRAMES_SHORT),
+                        copy::FRAME,
                         frame + 1,
+                        copy::TICK,
                         view.anim_tick
                     )),
             ),

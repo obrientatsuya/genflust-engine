@@ -49,7 +49,11 @@ impl SceneView {
                             .font_family(design::font_mono())
                             .text_color(rgb(design::INK_FAINT))
                             .flex_shrink_0()
-                            .child(format!("{} | rev {revision}", self.doc.rel_path())),
+                            .child(format!(
+                                "{} | {} {revision}",
+                                self.doc.rel_path(),
+                                copy::REV
+                            )),
                     ),
             )
             .child(

@@ -7,6 +7,7 @@ use super::design;
 use super::sprite_frames;
 use super::sprite_palette;
 use super::view::EditorView;
+use crate::design_copy as copy;
 
 pub(super) fn inspector_panel(view: &EditorView, cx: &mut Context<EditorView>) -> impl IntoElement {
     let shell = &view.shell;
@@ -63,7 +64,8 @@ pub(super) fn inspector_panel(view: &EditorView, cx: &mut Context<EditorView>) -
                         .child(design::section_header(
                             "Sprite",
                             Some(format!(
-                                "rev {}",
+                                "{} {}",
+                                copy::REV,
                                 doc.revision.chars().take(8).collect::<String>()
                             )),
                         ))
@@ -88,22 +90,38 @@ pub(super) fn inspector_panel(view: &EditorView, cx: &mut Context<EditorView>) -
                                 ))
                                 .child(design::field_row(
                                     "colours",
-                                    format!("{} used / {} in palette", used.len(), palette_len),
+                                    format!(
+                                        "{} {} / {} {}",
+                                        used.len(),
+                                        copy::USED,
+                                        palette_len,
+                                        copy::IN_PALETTE
+                                    ),
                                     design::Tone::Neutral,
                                 ))
                                 .child(design::field_row(
                                     "history",
-                                    format!("{} undo", shell.session.history.undo_count()),
+                                    format!(
+                                        "{} {}",
+                                        shell.session.history.undo_count(),
+                                        copy::UNDO
+                                    ),
                                     design::Tone::Neutral,
                                 ))
                                 .child(design::field_row(
                                     "sidecar",
-                                    format!("frames {} / fps {}", meta.frames, meta.fps),
+                                    format!(
+                                        "{} {} / {} {}",
+                                        copy::FRAMES,
+                                        meta.frames,
+                                        copy::FPS,
+                                        meta.fps
+                                    ),
                                     design::Tone::Neutral,
                                 ))
                                 .child(design::field_row("pivot", pivot, design::Tone::Neutral))
                                 .child(design::field_row(
-                                    "hitbox wh",
+                                    copy::HITBOX_WH,
                                     hitbox,
                                     design::Tone::Neutral,
                                 ))
@@ -117,7 +135,7 @@ pub(super) fn inspector_panel(view: &EditorView, cx: &mut Context<EditorView>) -
                                     design::Tone::Neutral,
                                 ))
                                 .child(design::field_row(
-                                    "sockets / slices",
+                                    copy::SOCKETS_SLICES,
                                     format!("{} / {}", meta.sockets.len(), meta.slices.len()),
                                     design::Tone::Neutral,
                                 )),
@@ -233,7 +251,7 @@ fn diagnostics(view: &EditorView) -> Div {
         .p_3()
         .bg(rgb(design::WARN_BG))
         .child(design::tag(
-            format!("{} diagnostic(s)", shell.diagnostics.len()),
+            format!("{} {}", shell.diagnostics.len(), copy::DIAGNOSTICS),
             design::Tone::Warn,
         ))
         .children(shell.diagnostics.iter().take(4).map(|d| {

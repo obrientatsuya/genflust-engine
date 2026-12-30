@@ -1,13 +1,24 @@
-# Engine interface — Exposure Sheet workbench
+# Engine interface - Scriptorium workbench
 
-Status: **redesigned and verified on 2026-12-19**. This document is the plan
-and specification for the engine interface: Live View, Sprite editor and VFX
-editor. It replaces the 2026-12-15 warm-monochrome minimalist pass. The visual
-world is **Exposure Sheet** (an animation studio light table and dope sheet):
-ink-blue equipment shell, cool cel-paper work ground, white film cells,
-signal-orange active cells, pegbar-gold highlights and a monospaced frame rail.
+Status: **redesigned and verified on 2026-12-29 (SCRIPTORIUM)**. This document
+is the plan and specification for the engine interface: Live View, Sprite
+editor, VFX editor and Scene editor. The current visual world is
+**SCRIPTORIUM** (section 9): black shell, white vellum, ASCII art, RPG Awesome
+glyphs, achromatic tokens and the text-affordance copy rule.
+
 Implementation tokens and rules live in `DESIGN.md`; source of truth is
-`crates/editor-gpui/src/design.rs`, `design_shell.rs` and `design_widgets.rs`.
+`crates/editor-gpui/src/design_tokens.rs`, `design_ascii.rs`, `design_icons.rs`,
+`design_copy.rs`, `design_state.rs` and the GPUI wrappers `design.rs`,
+`design_shell.rs`, `design_widgets.rs`, `design_cells.rs`.
+
+> **Supersession note:** sections 1-8 are the historical record of earlier
+> passes, including the 2026-12-19 **Exposure Sheet** world. Wherever they
+> describe colour palettes, worlds or chrome (ink-blue shell `#132A46`,
+> cel-paper `#EDF2F5`, signal-orange `#C84516`, pegbar-gold, cel-cyan), they
+> are **superseded by section 9 (SCRIPTORIUM)**. Functional contracts in
+> sections 3-6 (agent trace, Bomberman acceptance, verification limits, DPI
+> fixes) remain valid; the visual language is defined only by section 9 and
+> `DESIGN.md`.
 
 ## 1. What the engine interface is for
 
@@ -24,8 +35,8 @@ The interface has three surfaces and one shared design system:
 `engine live` without `--window` stays headless (deterministic summary,
 `--out` PNG dashboard, `out/live-session.json`) so CLI/agent flows and tests
 never depend on a display. `engine live --window` requires `--features editor`
-and opens the GPUI Live View window. The scene editor uses the same Exposure
-Sheet shell (ink programme bar, blue outliner rail, cel-paper inspector and
+and opens the GPUI Live View window. The scene editor uses the same shared shell
+(section 9: black programme bar, black outliner rail, vellum inspector and
 pending-changes panel) and keeps every edit in `SceneDoc` until an explicit
 Ctrl+S/save; it requires `--features editor` (E150) and validates the scene
 before the window opens (E153).
@@ -80,7 +91,10 @@ across CLI invocations. That was a report card, not Live View.
 +------------------+-----------------------------------------+-----------------+
 ```
 
-## 2. Visual language (Exposure Sheet)
+## 2. Visual language (Exposure Sheet, 2026-12-19; superseded by section 9)
+
+> Historical: the palette, chrome and radii below were replaced by the
+> achromatic SCRIPTORIUM tokens, ASCII rules and glyph states of section 9.
 
 Single source for every editor and Live View surface: `design.rs` (tokens and
 `button`, `keycap`), `design_shell.rs` (`app_bar`, `footer_bar`, `rail_panel`,
@@ -282,7 +296,7 @@ Using `examples/bomberman` (copied to a scratch dir for edits):
   Play preview, and named animations with fps/loop controls. Guide and workflow
   hint explain Draw -> Frames -> Play -> Save.
 
-## 8. Exposure Sheet redesign (2026-12-19)
+## 8. Exposure Sheet redesign (2026-12-19; superseded by section 9)
 
 - Replaces the warm-monochrome editorial pass with the **Exposure Sheet**
   world: ink-blue programme bars and rails, cel-paper ground, white film
@@ -346,7 +360,7 @@ Using `examples/bomberman` (copied to a scratch dir for edits):
   all use black bars/rails, vellum work surfaces, glyph transport buttons and
   square corners; canvas, stage and preview content stay coloured.
 - **Verification:** contract suites `crates/editor-gpui/tests/ui_tokens.rs`,
-  `ui_ascii.rs`, `ui_icons.rs`, `ui_copy.rs` run on the default build
+  `ui_ascii.rs`, `ui_icons.rs`, `ui_copy.rs`, `ui_state.rs` run on the default build
   (`cargo test -p editor-gpui`); GPUI compile/tests with
   `cargo check -p editor-gpui --features gpui` and `cargo test -p
   editor-gpui --features gpui`; gates in `evidence/frontend-ui-scriptorium.md`.

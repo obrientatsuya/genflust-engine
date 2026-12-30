@@ -13,6 +13,16 @@ pub const ICON_FONT_BYTES: &[u8] = include_bytes!("../assets/fonts/rpgawesome-we
 const TSV: &str = include_str!("../assets/fonts/rpg-awesome-map.tsv");
 const MAP_LEN: usize = 496;
 
+/// Safe const subslice of the static TSV (no `unsafe`).
+const fn tsv_slice(bytes: &'static [u8], start: usize, end: usize) -> &'static str {
+    let (_, rest) = bytes.split_at(start);
+    let (mid, _) = rest.split_at(end - start);
+    match std::str::from_utf8(mid) {
+        Ok(name) => name,
+        Err(_) => "",
+    }
+}
+
 const fn parse_tsv() -> [(&'static str, char); MAP_LEN] {
     let bytes = TSV.as_bytes();
     let mut out = [("", '\0'); MAP_LEN];
@@ -23,14 +33,7 @@ const fn parse_tsv() -> [(&'static str, char); MAP_LEN] {
         while i < bytes.len() && bytes[i] != b'\t' {
             i += 1;
         }
-        // SAFETY: the TSV is a static ASCII file; `start..i` is a valid
-        // subslice of its bytes and is never mutated.
-        let name: &'static str = unsafe {
-            std::str::from_utf8_unchecked(std::slice::from_raw_parts(
-                bytes.as_ptr().add(start),
-                i - start,
-            ))
-        };
+        let name = tsv_slice(bytes, start, i);
         i += 3; // tab + "U+"
         let mut code = 0u32;
         let mut digits = 0usize;
@@ -159,8 +162,10 @@ impl Icon {
         }
     }
 
-    /// Private-use glyph in the RPGAwesome font.
+    /// Private-use glyph in the RPGAwesome font. `?` is a visible fallback
+    /// only; `tests/ui_icons.rs` proves every `Icon` is in the TSV and in the
+    /// TTF cmap, so the fallback is unreachable for the curated set.
     pub fn glyph(self) -> char {
-        glyph_for(self.name()).unwrap_or('\0')
+        glyph_for(self.name()).unwrap_or('?')
     }
 }

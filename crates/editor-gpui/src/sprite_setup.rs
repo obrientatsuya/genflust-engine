@@ -33,11 +33,21 @@ pub(super) fn panel(view: &EditorView, cx: &mut Context<EditorView>) -> Div {
         .border_color(rgb(design::BORDER))
         .bg(rgb(design::SURFACE))
         .child(design::section_header(copy::NEW_SPRITE, None))
-        .child(label("Name (lower_snake_case)"))
+        .child(label(copy::NAME_HINT))
         .child(name)
-        .child(label(format!("Width: {}px", view.new_width)))
+        .child(label(format!(
+            "{}: {}{}",
+            copy::WIDTH,
+            view.new_width,
+            copy::PX
+        )))
         .child(dim_row(view, cx, "width", view.new_width, DimAxis::Width))
-        .child(label(format!("Height: {}px", view.new_height)))
+        .child(label(format!(
+            "{}: {}{}",
+            copy::HEIGHT,
+            view.new_height,
+            copy::PX
+        )))
         .child(dim_row(
             view,
             cx,
@@ -54,7 +64,7 @@ pub(super) fn panel(view: &EditorView, cx: &mut Context<EditorView>) -> Div {
                 .child(preset_button("32x32", 32, 32, cx))
                 .child(preset_button("64x64", 64, 64, cx)),
         )
-        .child(label(format!("Frames: {}", view.new_frames)))
+        .child(label(format!("{}: {}", copy::FRAMES, view.new_frames)))
         .child(frame_stepper(
             "new-frames",
             view.new_frames,
@@ -77,7 +87,7 @@ pub(super) fn panel(view: &EditorView, cx: &mut Context<EditorView>) -> Div {
     let import_path = text_field(
         ("setup-path", 2),
         &view.import_path,
-        "PSD/PNG path",
+        copy::PLACEHOLDER_IMPORT,
         focus == Some(TextField::ImportPath),
         238.,
     )
@@ -94,10 +104,11 @@ pub(super) fn panel(view: &EditorView, cx: &mut Context<EditorView>) -> Div {
         .border_color(rgb(design::BORDER))
         .bg(rgb(design::SURFACE))
         .child(design::section_header(copy::IMPORT_PSD, None))
-        .child(label("File path"))
+        .child(label(copy::FILE_PATH))
         .child(import_path)
         .child(label(format!(
-            "Split horizontally into frames: {}",
+            "{}: {}",
+            copy::SPLIT_FRAMES,
             view.import_frames
         )))
         .child(frame_stepper(
@@ -107,7 +118,7 @@ pub(super) fn panel(view: &EditorView, cx: &mut Context<EditorView>) -> Div {
             |v, n| v.import_frames = n,
             cx,
         ))
-        .child(hint("PSD 8-bit | PNG | 255 colors max"))
+        .child(hint(copy::IMPORT_FORMATS))
         .child(
             design::icon_button(
                 "setup-import",
@@ -130,9 +141,19 @@ pub(super) fn panel(view: &EditorView, cx: &mut Context<EditorView>) -> Div {
         .border_color(rgb(design::BORDER))
         .bg(rgb(design::SURFACE))
         .child(design::section_header(copy::PROJECT_RES, None))
-        .child(label(format!("Width: {}px", view.project_w)))
+        .child(label(format!(
+            "{}: {}{}",
+            copy::WIDTH,
+            view.project_w,
+            copy::PX
+        )))
         .child(project_row(view, cx, true))
-        .child(label(format!("Height: {}px", view.project_h)))
+        .child(label(format!(
+            "{}: {}{}",
+            copy::HEIGHT,
+            view.project_h,
+            copy::PX
+        )))
         .child(project_row(view, cx, false))
         .child(
             div()
@@ -168,7 +189,7 @@ pub(super) fn panel(view: &EditorView, cx: &mut Context<EditorView>) -> Div {
                 .justify_between()
                 .child(design::section_header(
                     copy::WORKBENCH,
-                    Some("create | import | project".into()),
+                    Some(copy::WORKBENCH_META.into()),
                 ))
                 .child(
                     design::button("setup-close", copy::CLOSE, design::ButtonKind::Ghost).on_click(

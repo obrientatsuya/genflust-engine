@@ -3,6 +3,7 @@ use editor_core::VfxSession;
 use gpui::{IntoElement, ParentElement};
 
 use super::design::{self, Tone};
+use crate::design_copy as copy;
 pub(super) fn cost_kpis(session: &VfxSession) -> impl IntoElement {
     let cost = session.preview_cost();
     let deps = session.dependencies();
@@ -42,7 +43,7 @@ pub(super) fn cost_kpis(session: &VfxSession) -> impl IntoElement {
         .child(design::metric_cell(
             "Deps",
             format!("{}", deps.sounds.len()),
-            &format!("sounds | {} tex", deps.textures.len()),
+            &format!("{} | {} {}", copy::SOUNDS, deps.textures.len(), copy::TEX),
             Tone::Neutral,
         ))
 }

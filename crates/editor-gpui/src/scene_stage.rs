@@ -60,7 +60,10 @@ pub(super) fn stage(view: &SceneView, cx: &mut Context<SceneView>) -> impl IntoE
                         .font_family(design::font_mono())
                         .text_color(rgb(design::TEXT_FAINT))
                         .child(crate::design_ascii::STAGE_CORNER)
-                        .child(format!("{WORLD_W:.0}x{WORLD_H:.0} | drag")),
+                        .child(format!(
+                            "{WORLD_W:.0}x{WORLD_H:.0} | {}",
+                            crate::design_copy::DRAG
+                        )),
                 ),
         )
         .child(

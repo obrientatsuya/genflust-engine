@@ -1,4 +1,4 @@
-//! One editable scene field in the Live View ink-blue inspector.
+//! One editable scene field in the Live View black inspector.
 use editor_core::SceneFieldView;
 use gpui::{
     Context, IntoElement, MouseButton, MouseDownEvent, ParentElement, Styled, div, prelude::*, px,

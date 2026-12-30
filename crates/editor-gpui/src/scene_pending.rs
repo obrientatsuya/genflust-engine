@@ -29,7 +29,7 @@ pub(super) fn pending_panel(diff: &[SceneDiffEntry]) -> impl IntoElement {
                         .text_xs()
                         .font_family(design::font_mono())
                         .text_color(rgb(design::TEXT_FAINT))
-                        .child(format!("{} unsaved", diff.len())),
+                        .child(format!("{} {}", diff.len(), crate::design_copy::UNSAVED)),
                 ),
         );
     if diff.is_empty() {
@@ -70,7 +70,7 @@ pub(super) fn pending_panel(diff: &[SceneDiffEntry]) -> impl IntoElement {
                     .text_xs()
                     .font_family(design::font_mono())
                     .text_color(rgb(design::WARN))
-                    .child(format!("{old} -> {new}")),
+                    .child(crate::design_state::pending_row_text(&old, &new)),
             )
     });
     panel.child(div().flex().flex_col().children(rows))

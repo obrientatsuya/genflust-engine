@@ -6,8 +6,8 @@ use editor_core::FieldOrigin;
 
 use crate::design_copy::{STAMP_CHANGE, STAMP_ERROR, STAMP_INFO, STAMP_OK, STAMP_WARN};
 use crate::design_tokens::{
-    CHANGE, CHANGE_BG, ELEVATED, ERR, ERR_BG, INFO, INFO_BG, OK, OK_BG, TEXT_FAINT, TEXT_MUTED,
-    WARN, WARN_BG,
+    CHANGE, CHANGE_BG, ELEVATED, ERR, ERR_BG, INFO, INFO_BG, OK, OK_BG, TEXT, TEXT_FAINT,
+    TEXT_MUTED, WARN, WARN_BG,
 };
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -64,26 +64,26 @@ pub fn stamp(tone: Tone, label: &str) -> String {
     }
 }
 
-/// Ink for a field-origin label on `SURFACE`.
+/// Ink for a field-origin label on `SURFACE` (all pairs >= 4.5:1).
 pub fn field_origin_color(origin: FieldOrigin) -> u32 {
     match origin {
-        FieldOrigin::Explicit => WARN,
-        FieldOrigin::Preset => INFO,
+        FieldOrigin::Explicit => TEXT,
+        FieldOrigin::Preset => TEXT_MUTED,
         FieldOrigin::SchemaDefault => TEXT_FAINT,
     }
 }
 
-/// Border ink for a selected curve keyframe cell.
+/// Border ink for a selected curve keyframe cell (>= 3:1 on paper).
 pub fn selection_border() -> u32 {
-    INFO
+    TEXT
 }
 
-/// First line of a diagnostics card: error code and message.
+/// First line of a diagnostics card: error glyph, code and message.
 pub fn diagnostic_head(code: &str, msg: &str) -> String {
-    format!("{code}: {msg}")
+    format!("{} {code}: {msg}", STAMP_ERROR)
 }
 
-/// Pending-diff row value (`old -> new`).
+/// Pending-diff row value: change glyph plus `old -> new`.
 pub fn pending_row_text(old: &str, new: &str) -> String {
-    format!("{old} -> {new}")
+    format!("{} {old} -> {new}", STAMP_CHANGE)
 }

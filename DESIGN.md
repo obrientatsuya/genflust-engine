@@ -144,12 +144,21 @@ engine UI itself: **every text on screen fights for its existence**; a state
 or action that needs a sentence first gets an affordance (shape, glyph, icon,
 shortcut, inversion, position). Explanatory sentences are the last resort.
 
-- All UI copy lives in `crates/editor-gpui/src/design_copy.rs` (`TEXTS`):
-  <= 28 chars, no trailing period, ASCII, no `click` / `press` / `you` /
-  `your`.
+- All screen UI copy lives in `crates/editor-gpui/src/design_copy.rs`
+  (`TEXTS`, built by the `copy_texts!` macro): <= 28 chars, no trailing
+  period, ASCII, no `click` / `press` / `you` / `your`.
 - `BANNED_COPY` lists the retired sentences; the test scans every `.rs` under
   `crates/editor-gpui/src` (except `design_copy.rs`) with token-boundary
   matching.
+- `tests/ui_copy.rs` also fails on prose literals in screen modules (after
+  stripping `{...}` placeholders, a whitespace literal with a 2+ letter word
+  must come from `design_copy`); format skeletons, IDs/keys and single-token
+  labels pass. `lib.rs`, `window.rs`, `live_open.rs` and design-system
+  internals carry CLI/window errors outside the screen scanner.
+- Every state tone is defined once in `design_state.rs` (`Tone` -> glyph +
+  fg/bg pair); `tests/ui_state.rs` proves glyphs are unique, pairs meet AA,
+  the field-origin ink reads on `SURFACE`, the selected-keyframe border reads
+  on `ELEVATED`/`SURFACE`, and diagnostics/pending rows start with `[x]`/`[~]`.
 - Empty states are ASCII art + one primary action (RCD "never ship a blank
   dashboard"); shortcut hints are keycap + short verb (`[Ctrl+S] Save`); the
   sprite workflow is four numbered steps `[1]..[4]` with the current step
@@ -200,10 +209,11 @@ click ring life and removes non-essential headless motion. No pulsing chrome.
 
 ## Evidence
 
-- Contract tests: `crates/editor-gpui/tests/ui_{tokens,ascii,icons,copy}.rs`
-  (run with `cargo test -p editor-gpui`, no GPUI needed).
+- Contract tests: `crates/editor-gpui/tests/ui_{tokens,ascii,icons,copy,state}.rs`
+  (run with `cargo test -p editor-gpui`, no GPUI needed). The icon test also
+  parses the TTF `cmap` and proves every mapped glyph exists in the font.
 - Implementation: `crates/editor-gpui/src/{design_tokens,design_ascii,
-  design_icons,design_copy,design,design_cells,design_shell,design_widgets,
+  design_icons,design_copy,design_state,design,design_cells,design_shell,design_widgets,
   window,live_open,live_*,sprite_*,vfx_*,scene_*,inspector,edit_*,view}.rs`.
 - Evidence log: `evidence/frontend-ui-scriptorium.md` (RED, GREEN, REFACTOR,
   gates, limitations). Visual check of the four windows is local (GPUI has no

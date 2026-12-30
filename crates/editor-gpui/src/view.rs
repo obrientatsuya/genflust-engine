@@ -1,4 +1,4 @@
-//! Sprite editor window: ink-blue shell around a cel-paper workbench with
+//! Sprite editor window: black shell around a vellum workbench with
 //! the drawing canvas, frames/animation and palette inspector.
 use std::time::{Duration, Instant};
 
@@ -10,6 +10,7 @@ use gpui::{
 
 use super::frame_clock::StepClock;
 use super::{design, edit_view, inspector, sprite_setup, workspace_view};
+use crate::design_copy as copy;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub(super) enum TextField {
@@ -185,11 +186,14 @@ impl EditorView {
                                     .text_color(rgb(design::TEXT_MUTED))
                                     .truncate()
                                     .child(format!(
-                                        "{}x{} | {} layers | {} frames | project {}x{}",
+                                        "{}x{} | {} {} | {} {} | {} {}x{}",
                                         doc.width,
                                         doc.height,
+                                        copy::LAYERS,
                                         self.shell.session.layer_count(),
+                                        copy::FRAMES,
                                         self.shell.session.frame_count(),
+                                        copy::PROJECT,
                                         self.project_w,
                                         self.project_h
                                     )),

@@ -5,6 +5,7 @@ use gpui::{Context, Div, IntoElement, ParentElement, SharedString, Styled, div, 
 
 use super::design;
 use super::view::EditorView;
+use crate::design_copy as copy;
 
 #[derive(Clone, Copy)]
 pub(super) enum DimAxis {
@@ -227,9 +228,7 @@ impl EditorView {
     pub(super) fn import_from_panel(&mut self, cx: &mut Context<Self>) {
         self.text_focus = None;
         if self.import_path.trim().is_empty() {
-            self.shell.last_error = Some(
-                "E170: no import file | drag a .psd/.png onto the window or type its path".into(),
-            );
+            self.shell.last_error = Some(copy::ERR_NO_IMPORT.into());
             cx.notify();
             return;
         }

@@ -8,6 +8,7 @@ use gpui::{
 
 use super::design;
 use super::vfx_view::VfxView;
+use crate::design_copy as copy;
 
 pub(super) fn action_btn(
     id: impl Into<ElementId>,
@@ -33,11 +34,11 @@ pub(super) fn inspector(view: &VfxView, cx: &mut Context<VfxView>) -> impl IntoE
     // Emitters
     panel = panel.child(design::section_header(
         "Emitter",
-        Some(format!("{} of 4", session.doc.emitters.len())),
+        Some(format!("{} {} 4", session.doc.emitters.len(), copy::OF)),
     ));
     panel = panel.child(action_btn(
         "emitter-add",
-        "+ emitter",
+        format!("+ {}", copy::EMITTER),
         design::ButtonKind::Ghost,
         cx,
         |this| {
@@ -52,8 +53,8 @@ pub(super) fn inspector(view: &VfxView, cx: &mut Context<VfxView>) -> impl IntoE
     // Life curves
     panel = panel.child(design::divider());
     panel = panel.child(design::section_header(
-        "Life curves",
-        Some("0..1 normalized".into()),
+        copy::LIFE_CURVES,
+        Some(copy::NORMALIZED.into()),
     ));
     panel = panel.child(
         div().flex().flex_row().gap_1().children(
@@ -100,7 +101,10 @@ pub(super) fn inspector(view: &VfxView, cx: &mut Context<VfxView>) -> impl IntoE
                     .text_xs()
                     .text_color(rgb(design::TEXT_FAINT))
                     .child(format!(
-                        "sample min {min:.2} max {max:.2} | range {lo}..{hi} (clip at extremes)"
+                        "{} {min:.2} {} {max:.2} | {} {lo}..{hi}",
+                        copy::MIN,
+                        copy::MAX,
+                        copy::RANGE
                     ))
             }),
     );
@@ -124,7 +128,7 @@ pub(super) fn inspector(view: &VfxView, cx: &mut Context<VfxView>) -> impl IntoE
                 }))
                 .border_1()
                 .border_color(rgb(if selected {
-                    design::INFO
+                    crate::design_state::selection_border()
                 } else {
                     design::BORDER
                 }))
@@ -222,7 +226,7 @@ pub(super) fn inspector(view: &VfxView, cx: &mut Context<VfxView>) -> impl IntoE
     let mid_value = session.curve(prop).sample(0.5);
     panel = panel.child(action_btn(
         "curve-add",
-        "+ key at t=0.5",
+        format!("+ {} t=0.5", copy::KEY),
         design::ButtonKind::Ghost,
         cx,
         move |this| {
