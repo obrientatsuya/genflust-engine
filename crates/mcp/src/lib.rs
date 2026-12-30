@@ -14,7 +14,7 @@ pub use install::{
     remove_codex_config, remove_json_config, uninstall_plan,
 };
 pub use prompts::{prompt_text, prompts_json, validate_prompt_contract};
-pub use protocol::serve;
+pub use protocol::{MAX_LINE_BYTES, serve};
 pub use resources::{resources_json, resources_json_for};
 pub use tools::{
     BUILTIN_TOOLS, MAX_TOOLS, PROTOCOL_VERSION, PluginTool, plugin_tools_by_category, tools_json,

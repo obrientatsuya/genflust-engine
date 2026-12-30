@@ -2,6 +2,10 @@
 //! resources/*, prompts/*. Single JSON responses per line; logs only stderr.
 use std::io::{BufRead, Write};
 
+/// Teto de uma linha JSON-RPC: acima disso a linha e drenada e o servidor
+/// responde erro estruturado, sem alocar memoria sem limite.
+pub const MAX_LINE_BYTES: usize = 4 * 1024 * 1024;
+
 use api::{EngineError, Formatter, Value};
 use fmt_toon::Toon;
 use serde_json::{Value as Json, json};

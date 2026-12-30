@@ -187,3 +187,23 @@ fn stdio_serve_is_line_json_and_install_is_deterministic() {
     }
     assert_eq!(install_files("desconhecido").unwrap_err().code, "E144");
 }
+
+#[test]
+fn stdio_serve_rejects_overlong_line_and_keeps_serving() {
+    let mut backend = Fake { truncated: false };
+    let mut input = vec![b'x'; mcp::MAX_LINE_BYTES + 8];
+    input.push(b'\n');
+    input.extend_from_slice(rpc("ping", json!({})).as_bytes());
+    input.push(b'\n');
+    let mut out = Vec::new();
+    serve(&mut backend, Cursor::new(input), &mut out).unwrap();
+    let text = String::from_utf8(out).unwrap();
+    let lines: Vec<&str> = text.lines().collect();
+    assert_eq!(lines.len(), 2, "{text}");
+    assert!(
+        lines[0].contains("limite"),
+        "linha gigante deve virar erro de limite, veio: {}",
+        lines[0]
+    );
+    assert!(lines[1].contains("\"result\""), "{}", lines[1]);
+}
