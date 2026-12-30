@@ -1,4 +1,4 @@
-//! Input por tick (ENGINE_VISION2 §2.3/§3.6) e por jogador (ENG-12-04):
+//! Input por tick (docs/visao.md §2.3/§3.6) e por jogador (ENG-12-04):
 //! estado normalizado, transições `pressed`/`released` válidas só no frame da
 //! mudança e eixos -1/0/1. Jogador 0 é o local/legado (`input.down("x")`);
 //! consultas `*_for(player, ...)` atendem rollback/rede.

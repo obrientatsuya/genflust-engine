@@ -1,4 +1,4 @@
-//! Janela pixel-perfect (ENGINE_VISION2 §2.3/§3.1): escala inteira,
+//! Janela pixel-perfect (docs/visao.md §2.3/§3.1): escala inteira,
 //! letterbox e presentação do framebuffer indexado. A rasterização continua na
 //! CPU; este crate só calcula a geometria, o buffer RGBA e o input de janela.
 //!

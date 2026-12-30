@@ -1,4 +1,4 @@
-//! Ponte por buffers (ENGINE_VISION2 §3.6-A/ADR 0006, fase 6): estado SoA
+//! Ponte por buffers (docs/visao.md §3.6-A/ADR 0006, fase 6): estado SoA
 //! contíguo para leitura em lote pelo Luau/tooling. A API pública continua
 //! `ent.pos`; o buffer é invisível ao agente e reutilizado entre frames.
 

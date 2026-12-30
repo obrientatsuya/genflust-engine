@@ -1,4 +1,4 @@
-//! Componentes opcionais (dados) do ECS (ENGINE_VISION2 §3.7). Os acessos
+//! Componentes opcionais (dados) do ECS (docs/visao.md §3.7). Os acessos
 //! com validação ficam em `component_access`; nenhum ponteiro interno é exposto.
 //!
 //! Posição e velocidade usam Q16.16 (`Fixed`) para determinismo bit a bit

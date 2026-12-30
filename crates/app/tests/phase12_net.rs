@@ -485,7 +485,7 @@ fn p2p_runtime_falls_back_to_relay_when_direct_nat_is_unreachable() {
             std::thread::sleep(std::time::Duration::from_millis(1));
         }
     });
-    // Relay UDP: faz fallback expl?cito.
+    // Relay UDP: faz fallback explícito.
     let relay = RelayServer::bind("127.0.0.1:0".parse().unwrap()).unwrap();
     let relay_addr = relay.local_addr().unwrap();
     let stop_r = stop.clone();
@@ -496,7 +496,7 @@ fn p2p_runtime_falls_back_to_relay_when_direct_nat_is_unreachable() {
             std::thread::sleep(std::time::Duration::from_millis(1));
         }
     });
-    // STUN falso responde um mapped addr inalcan??vel (for?a NAT/relay).
+    // STUN falso responde um mapped addr inalcançável (força NAT/relay).
     let stun = std::net::UdpSocket::bind("127.0.0.1:0").unwrap();
     stun.set_nonblocking(true).unwrap();
     let stun_addr = stun.local_addr().unwrap();
@@ -639,7 +639,7 @@ fn p2p_runtime_falls_back_to_turn_with_long_term_auth() {
             std::thread::sleep(std::time::Duration::from_millis(1));
         }
     });
-    // STUN falso devolve mapped inalcan??vel; ICE direto falha e cai no TURN.
+    // STUN falso devolve mapped inalcançável; ICE direto falha e cai no TURN.
     let stun = std::net::UdpSocket::bind("127.0.0.1:0").unwrap();
     stun.set_nonblocking(true).unwrap();
     let stun_addr = stun.local_addr().unwrap();

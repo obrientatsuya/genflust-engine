@@ -1,4 +1,4 @@
-//! Contratos de fronteira (ENGINE_VISION2 §3.3): capacidades substituíveis
+//! Contratos de fronteira (docs/visao.md §3.3): capacidades substituíveis
 //! atrás de traits pequenas. Cada método descreve uma garantia observável;
 //! a suíte de contrato roda contra fakes e implementações reais (#21).
 

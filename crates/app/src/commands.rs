@@ -1,4 +1,4 @@
-//! Execução dos comandos (ENGINE_VISION2 §5): valida flags, monta o
+//! Execução dos comandos (docs/visao.md §5): valida flags, monta o
 //! Formatter com orçamento (`--budget`/`--full`/`--page`) e delega o dispatch.
 //! Silêncio no sucesso (R13) e erros estruturados.
 

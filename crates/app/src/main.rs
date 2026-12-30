@@ -1,4 +1,4 @@
-//! `engine` composition root (ENGINE_VISION2 §3.3): o único lugar que
+//! `engine` composition root (docs/visao.md §3.3): o único lugar que
 //! conhece impls concretas. Parseia flags e entrega ao CLI.
 
 mod args;

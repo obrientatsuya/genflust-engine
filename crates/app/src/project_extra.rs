@@ -131,7 +131,7 @@ impl Project {
         &self.plugins.loaded
     }
 
-    /// Plugins nativos ativos (ordem de ativa??o topol?gica).
+    /// Plugins nativos ativos (ordem de ativação topológica).
     pub fn active_native_plugins(&self) -> Vec<String> {
         self.plugins.native.active_names()
     }

@@ -1,4 +1,4 @@
-//! Opera??es TURN do cliente (Allocate/Refresh/Permission/Channel/Data).
+//! Operações TURN do cliente (Allocate/Refresh/Permission/Channel/Data).
 
 use super::*;
 use std::net::{SocketAddr, UdpSocket};

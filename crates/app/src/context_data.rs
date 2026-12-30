@@ -1,5 +1,5 @@
 //! Catálogo L2 (`engine examples`): exemplos executáveis e verificáveis por
-//! `engine test --expect` no CI (ENGINE_VISION2 §4.6/§4.15). Fonte única para
+//! `engine test --expect` no CI (docs/visao.md §4.6/§4.15). Fonte única para
 //! `examples`, `search` e a tool MCP `docs`.
 
 pub struct Example {

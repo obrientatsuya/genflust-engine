@@ -1,4 +1,4 @@
-//! `engine search "<intenção>"` (ENGINE_VISION2 §4.6): busca determinística
+//! `engine search "<intenção>"` (docs/visao.md §4.6): busca determinística
 //! no schema Rust (funções/componentes) e nos exemplos executáveis.
 
 use api::{Formatter, Value};

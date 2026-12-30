@@ -1,4 +1,4 @@
-//! Opera??es internas do n? DHT (ENG-12-08): registros, TTL, peers e envio.
+//! Operações internas do nó DHT (ENG-12-08): registros, TTL, peers e envio.
 
 use super::*;
 
@@ -87,7 +87,7 @@ impl DhtNode {
         self.announce_full(room, addr, player, ttl, ice_ufrag, ice_pwd, None)
     }
 
-    /// Anuncia sala com credenciais ICE e endere?o relay TURN opcional.
+    /// Anuncia sala com credenciais ICE e endereço relay TURN opcional.
     #[allow(clippy::too_many_arguments)]
     pub fn announce_full(
         &mut self,

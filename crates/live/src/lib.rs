@@ -1,4 +1,4 @@
-//! Agent Live View (ENGINE_VISION2 §7.2 / ENG-08): assina apenas o barramento
+//! Agent Live View (docs/visao.md §7.2 / ENG-08): assina apenas o barramento
 //! de observação, transforma eventos em feedback semântico (cor + ícone),
 //! mantém métricas/combos reais, timeline limitada, painéis/efeitos plugáveis
 //! e som opcional.

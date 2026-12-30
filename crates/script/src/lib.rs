@@ -1,4 +1,4 @@
-//! VM Luau (ENGINE_VISION2 §2.5/§4.9): sandbox, callbacks
+//! VM Luau (docs/visao.md §2.5/§4.9): sandbox, callbacks
 //! `load()/update(dt)/draw()`, controladores por entidade, mensagens/eventos
 //! com entrega no próximo tick e orçamento por interrupção.
 //!

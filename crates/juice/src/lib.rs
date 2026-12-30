@@ -1,4 +1,4 @@
-//! Juice opcional (ENGINE_VISION2 §7.1 / §6.2): shake, hitstop, slow-mo,
+//! Juice opcional (docs/visao.md §7.1 / §6.2): shake, hitstop, slow-mo,
 //! flash, tween, squash, partículas e efeitos VFX TOML em Rust (batch,
 //! determinístico). A API Luau continua simples (`juice.fx`, `juice.shake`).
 pub mod curve;

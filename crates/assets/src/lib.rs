@@ -1,4 +1,4 @@
-//! Assets (ENGINE_VISION2 §4.8): PNG → sprites indexados, registro por nome e
+//! Assets (docs/visao.md §4.8): PNG → sprites indexados, registro por nome e
 //! placeholders automáticos. Fonte da verdade: PNG + TOML; `.pak` é futuro.
 mod animation;
 pub mod atlas;

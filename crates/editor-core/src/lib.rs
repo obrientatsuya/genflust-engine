@@ -1,4 +1,4 @@
-//! Núcleo do editor opcional (ENGINE_VISION2 §6.4): shell, painéis, canvas e
+//! Núcleo do editor opcional (docs/visao.md §6.4): shell, painéis, canvas e
 //! sessão de edição de sprite independentes de UI e do runtime do jogo. A UI
 //! GPUI (`editor-gpui`) consome estes tipos; CLI/headless é a verdade.
 

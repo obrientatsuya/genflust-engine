@@ -1,6 +1,6 @@
 # ADR 0001 — Contratos determinísticos (tick, mutação, replay)
 
-**Status:** aceito · **Fontes:** [§3.2](../../ENGINE_VISION2.md#32-fluxo-de-um-frame), [§3.6](../../ENGINE_VISION2.md#36-performance-extremamente-veloz), [§3.9](../../ENGINE_VISION2.md#39-comunicação-mensagens-dirigidas-e-eventos), [§4.3](../../ENGINE_VISION2.md#43-verificação-provar-que-funciona), [R7/R8/R9/R11](../../AGENTS.md#1-regras-duras-violou--rejeitar-a-mudança)
+**Status:** aceito · **Fontes:** [§3.2](../visao.md#32-fluxo-de-um-frame), [§3.6](../visao.md#36-performance-extremamente-veloz), [§3.9](../visao.md#39-comunicação-mensagens-dirigidas-e-eventos), [§4.3](../visao.md#43-verificação-provar-que-funciona), [R7/R8/R9/R11](../../AGENTS.md#1-regras-duras-violou--rejeitar-a-mudança)
 
 ## Contexto
 
@@ -10,7 +10,7 @@ fronteira entre mutação e observação precisam ser parte do contrato.
 
 ## Decisão
 
-1. **Tick com ordem fixa** ([§3.2](../../ENGINE_VISION2.md#32-fluxo-de-um-frame)): barreira estrutural → mensagens do tick
+1. **Tick com ordem fixa** ([§3.2](../visao.md#32-fluxo-de-um-frame)): barreira estrutural → mensagens do tick
    anterior → input → `update(dt)` + controladores → systems Rust →
    eventos/estado observável → `draw()` → raster → framebuffer → PNG|hash.
 2. **Barreiras** ([R8](../../AGENTS.md#1-regras-duras-violou--rejeitar-a-mudança)): criar/remover entidade, trocar componente/controlador
@@ -20,7 +20,7 @@ fronteira entre mutação e observação precisam ser parte do contrato.
    é idêntico com observação ligada ou desligada.
 4. **Determinismo numérico**: timestep fixo (1/60), RNG semeado (xoshiro256**),
    sem relógio de parede na simulação, ordem de iteração estável (Vec/índice).
-5. **Condições de repetição de um replay** ([§3.9](../../ENGINE_VISION2.md#39-comunicação-mensagens-dirigidas-e-eventos)): mesma versão de código,
+5. **Condições de repetição de um replay** ([§3.9](../visao.md#39-comunicação-mensagens-dirigidas-e-eventos)): mesma versão de código,
    assets e configuração; mesma seed; inputs gravados. Replay que não reproduz
    = erro de contrato, não "quase igual".
 

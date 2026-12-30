@@ -1,4 +1,4 @@
-//! `engine.toml` (ENGINE_VISION2 §2.2: projeto mínimo). Fase 1: nome,
+//! `engine.toml` (docs/visao.md §2.2: projeto mínimo). Fase 1: nome,
 //! paleta e cena opcionais.
 
 use std::collections::BTreeMap;
@@ -179,7 +179,7 @@ impl EngineConfig {
         let text = std::fs::read_to_string(&path).map_err(|e| {
             EngineError::new(
                 "E020",
-                format!("n?o consegui ler {}: {e}", path.display()),
+                format!("não consegui ler {}: {e}", path.display()),
                 "rode engine new <nome> ou crie engine.toml com name = \"...\"",
             )
         })?;
@@ -191,7 +191,7 @@ impl EngineConfig {
         let cfg: EngineConfig = toml::from_str(text).map_err(|e| {
             EngineError::new(
                 "E021",
-                format!("engine.toml inv?lido: {e}"),
+                format!("engine.toml inválido: {e}"),
                 "confira o schema: name = \"...\", palette/scene opcionais",
             )
         })?;

@@ -1,4 +1,4 @@
-//! Componentes de dados da fase 3 (ENGINE_VISION2 §3.7/§3.8): collider,
+//! Componentes de dados da fase 3 (docs/visao.md §3.7/§3.8): collider,
 //! estado serializável do controlador, configuração e relações espaciais.
 //!
 //! Nenhum tipo aqui conhece Luau: são dados puros que entram no snapshot e

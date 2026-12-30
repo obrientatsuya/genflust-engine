@@ -2,7 +2,7 @@
 
 **Status:** aceito/implementado em 2026-12-20 (ENG-12 / P12-01..14).
 **Substitui:** ADR 0014 (networking fora do v1). **Relaciona:** ADRs 0005, 0006,
-0008, 0010, 0012, 0013, 0015, 0016; `ENGINE_VISION2.md` §3.5/§3.6/§13.2.
+0008, 0010, 0012, 0013, 0015, 0016; `../visao.md` §3.5/§3.6/§13.2.
 
 ## Contexto
 
@@ -29,16 +29,16 @@ Q16.16 (`i32`).
      re-predição após correção e erro explícito de horizonte;
    - DHT Kademlia-lite real sobre UDP (PING/PONG/STORE/FIND_VALUE/FIND_NODE/
      NODES/REVOKE, TTL, tabela limitada por XOR, bootstrap configurável);
-   - NAT/ICE/TURN: STUN Binding/XOR-MAPPED-ADDRESS, ICE full agent (pap?is
+   - NAT/ICE/TURN: STUN Binding/XOR-MAPPED-ADDRESS, ICE full agent (papéis
   controlling/controlled, credenciais ufrag/pwd assinadas no DHT,
   MESSAGE-INTEGRITY HMAC-SHA1, checklist/timers/retries, peer-reflexive,
-  USE-CANDIDATE/nomina??o regular), mesh multi-peer no mesmo socket, fallback
-  relay UDP expl?cito e TURN UDP subset (Allocate/Refresh/CreatePermission/
+  USE-CANDIDATE/nominação regular), mesh multi-peer no mesmo socket, fallback
+  relay UDP explícito e TURN UDP subset (Allocate/Refresh/CreatePermission/
   ChannelBind/ChannelData/Send-Data Indication com long-term auth);
   `relay_addr` TURN no registro DHT assinado;
    - RTP/RTCP subset: RTP V=2 fixo com CSRC/padding, RTCP SR/RR/BYE/APP em
      compound com report blocks e padding, mux RFC 5761 (`is_rtcp`/`demux`)
-     sobre o mesmo datagrama ICE/TURN; sem stack completa de m?dia
+     sobre o mesmo datagrama ICE/TURN; sem stack completa de mídia
      (codecs/jitter buffer/playout/SRTP/SDES/XR).
    - sessão P2P: eleição determinística coordenador/shadow, heartbeat,
      takeover token, checksum de tick assentado via histórico integral,
@@ -79,13 +79,13 @@ Q16.16 (`i32`).
 - P2P sem anti-cheat prometido: peers confiam na simulação/checksum; o modelo de
   autoridade é coordenador/shadow para resync/arbitragem, não segurança contra
   peer malicioso.
-- DHT/NAT/ICE/TURN t?m testes locais determin?sticos/loopback (bootstrap
+- DHT/NAT/ICE/TURN têm testes locais determinísticos/loopback (bootstrap
   local, STUN fake, NAT simulado via proxy sockets, TURN server local, mesh 3
-  peers); smoke WAN real (NAT sim?trico, internet) ? manual e n?o ? gate de CI.
-  ICE/TURN cobrem o data path do jogo (datagrama); RTP/RTCP ? subset de
-  codec/mux para m?dia opcional, sem stack completa de m?dia, ICE-TCP,
+  peers); smoke WAN real (NAT simétrico, internet) é manual e não é gate de CI.
+  ICE/TURN cobrem o data path do jogo (datagrama); RTP/RTCP → subset de
+  codec/mux para mídia opcional, sem stack completa de mídia, ICE-TCP,
   MESSAGE-INTEGRITY-SHA256/FINGERPRINT, TURN-TCP/TLS, relay IPv6 ou banco
-  multi-usu?rio/rota??o de nonce no servidor TURN.
+  multi-usuário/rotação de nonce no servidor TURN.
 - `engine net` é headless e sem integração de teclado/janela; o exemplo
   `examples/net_duel` é 100% Luau/TOML e os testes de integração usam
   `--features net`.

@@ -1,4 +1,4 @@
-//! RNG determinístico (ENGINE_VISION2 §4.3: seed fixa = mesma sequência em
+//! RNG determinístico (docs/visao.md §4.3: seed fixa = mesma sequência em
 //! qualquer SO). xoshiro256** — sem dependências, sem `HashMap` (ordem fixa).
 
 pub struct Rng {

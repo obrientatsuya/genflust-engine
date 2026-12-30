@@ -1,4 +1,4 @@
-//! Formatter JSON: interop para CI e ferramentas externas (ENGINE_VISION2
+//! Formatter JSON: interop para CI e ferramentas externas (docs/visao.md
 //! §4.12 — `--format json`). TOON continua sendo o padrão.
 
 use api::{Formatter, Value};

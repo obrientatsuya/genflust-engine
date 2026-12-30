@@ -1,5 +1,5 @@
 //! `cargo xtask perf-budget --machine <nome> [--report] [--out file]`
-//! (ENGINE_VISION2 §3.6/§9 fase 6): compares `engine bench` fps against the
+//! (docs/visao.md §3.6/§9 fase 6): compares `engine bench` fps against the
 //! declared baseline (95% floor) with warm-up/sampling fields, or prints a
 //! boot/binary/memory report against the 100ms/5MB/30MB targets.
 use std::fs;

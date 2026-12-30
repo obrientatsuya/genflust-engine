@@ -43,3 +43,15 @@
   quando útil, e transformar em task com aceite verificável por comando.
 - Ciclo: issue → teste que falha → implementação mínima → gates → PR com CI
   Linux+Windows verde; releases seguem checklist acima.
+
+## Publicação no GitHub (tags e releases)
+
+- A tag anotada `vMAJOR.MINOR.PATCH` (ex.: `v0.1.0`) é criada em `main` sobre o commit
+  do merge; o workflow `release.yml` roda também em `push` de tags `v*`.
+- O GitHub Release usa como notas a seção correspondente de
+  [`CHANGELOG.md`](../CHANGELOG.md) e anexa os pacotes gerados por
+  `cargo xtask release --verify` (`provenance.toon`, `checksums.sha256`).
+- Marcos históricos anteriores à 0.1.0 usam tags `fase-N` no commit em que a fase
+  entrou em `main`; elas não são releases e não têm binários.
+- Branches de fase são apagadas após o merge (o repositório tem
+  "Automatically delete head branches" ligado); o histórico fica em `main`.

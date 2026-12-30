@@ -7,7 +7,7 @@ Escopo: **somente estudos e decisões registradas**. Nenhuma implementação,
 API, flag, schema ou comportamento de produção foi adicionado ao v1; os
 protótipos são testes/benchmarks isolados (`#[ignore]` para medições) e as
 decisões mantêm os candidatos adiados ou explicitamente fora do escopo.
-Fontes: `ENGINE_VISION2.md` §3.4/3.5/3.6/3.7/3.8/6.1/6.3/13.2.
+Fontes: `visao.md` §3.4/3.5/3.6/3.7/3.8/6.1/6.3/13.2.
 
 ## Decisões por estudo
 
@@ -106,7 +106,7 @@ descritas em cada teste. Números locais não são baseline de CI (R19).
   a política de refs/escopo/overlay continua modelo de protótipo test-only.
 - Nenhuma promessa de GPU, WASM, networking, múltiplos controladores,
   streaming, editores adicionais, pincéis complexos/filtros/PSD em camadas
-  aparece na documentação de release; README/ENGINE_VISION2 continuam a fonte
+  aparece na documentação de release; README e docs/visao.md continuam a fonte
   do escopo v1.
 
 ## Aceite (§9 / issues #627/#628)
@@ -121,4 +121,4 @@ descritas em cada teste. Números locais não são baseline de CI (R19).
   `cargo xtask arch-check` (API 50/60 inalterada; 364 arquivos de produção) e
   `cargo xtask token-budget` verdes.
 
-> **Nota (fase 12, ADR 0017):** a decis?o de networking do ADR 0014 foi superseded; a v1 passou a incluir netcode modular opt-in (feature `net`), snapshot schema 2, input por jogador e math Q32 opcional ? ver `docs/fase12.md` e `docs/rede.md`.
+> **Nota (fase 12, ADR 0017):** a decisão de networking do ADR 0014 foi superseded; a v1 passou a incluir netcode modular opt-in (feature `net`), snapshot schema 2, input por jogador e math Q32 opcional — ver `docs/fase12.md` e `docs/rede.md`.

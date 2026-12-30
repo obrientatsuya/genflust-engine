@@ -1,4 +1,4 @@
-//! Formatter: contrato de saída estruturada (ENGINE_VISION2 §4.12).
+//! Formatter: contrato de saída estruturada (docs/visao.md §4.12).
 //!
 //! O core e o CLI montam um `Value` e o `Formatter` (impl em `fmt-toon` ou
 //! `fmt-json`) serializa. Nunca se monta TOON à mão (R12).

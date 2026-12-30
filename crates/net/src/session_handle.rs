@@ -1,4 +1,4 @@
-//! Processamento de mensagens da sess?o (ENG-12-10).
+//! Processamento de mensagens da sessão (ENG-12-10).
 
 use super::*;
 

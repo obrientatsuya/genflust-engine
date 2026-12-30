@@ -1,5 +1,5 @@
 //! Registry de módulos Rust e resolução de dependências versionadas
-//! (ENGINE_VISION2 §3.3/§3.5/ENG-04-09): requires com faixa, feature flags e
+//! (docs/visao.md §3.3/§3.5/ENG-04-09): requires com faixa, feature flags e
 //! ordem topológica estável; ausente/ciclo/incompatível = diagnóstico.
 
 use api::EngineError;

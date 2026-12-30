@@ -1,4 +1,4 @@
-//! Raster: executa comandos de desenho sobre o framebuffer (ENGINE_VISION2
+//! Raster: executa comandos de desenho sobre o framebuffer (docs/visao.md
 //! §3.2: command buffer → raster → framebuffer). Clipping antes de rasterizar;
 //! sprites opacos copiam linhas inteiras sem branch por pixel (ENG-06-17).
 use api::Command;

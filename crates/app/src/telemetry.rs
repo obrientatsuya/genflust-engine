@@ -1,4 +1,4 @@
-//! Telemetria local opt-in (ENGINE_VISION2 §4.13): `engine telemetry
+//! Telemetria local opt-in (docs/visao.md §4.13): `engine telemetry
 //! on|off|export`. Registra erros mais frequentes e ciclos por tarefa em
 //! arquivo local (`out/telemetry.jsonl`) e exporta TOON determinístico.
 //! Nada é enviado automaticamente; o export é manual.

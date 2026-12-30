@@ -102,7 +102,7 @@ pub fn collect(
     Ok(failures)
 }
 
-/// Total de testes do projeto: cen?rios em tests/*.luau ou 1 smoke.
+/// Total de testes do projeto: cenários em tests/*.luau ou 1 smoke.
 pub fn scenario_count(root: &Path) -> u64 {
     let count = crate::project::pak::test_names(root)
         .map(|names| names.len() as u64)
@@ -110,7 +110,7 @@ pub fn scenario_count(root: &Path) -> u64 {
     count.max(1)
 }
 
-/// Cen?rios `tests/*.luau`: cada arquivo roda em um projeto/sandbox novo.
+/// Cenários `tests/*.luau`: cada arquivo roda em um projeto/sandbox novo.
 fn scenarios(root: &Path, frames: u64, out: Option<&Path>) -> Result<Vec<Failure>, EngineError> {
     let names = crate::project::pak::test_names(root)?;
     if names.is_empty() {

@@ -1,0 +1,57 @@
+name: Feature request
+description: Propose a new capability or an improvement to an existing one.
+labels: ["enhancement"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Genflust optimizes for an agent that can use, verify and fix a feature with
+        text and few tokens. Describe the workflow first, then the API or command you
+        imagine. Check `docs/visao.md` (§2 pillars, §9 roadmap) before proposing.
+  - type: textarea
+    id: problem
+    attributes:
+      label: Problem
+      description: What are you trying to do, and what gets in the way today?
+    validations:
+      required: true
+  - type: textarea
+    id: proposal
+    attributes:
+      label: Proposal
+      description: The command, API, file format or behavior you propose.
+    validations:
+      required: true
+  - type: textarea
+    id: verification
+    attributes:
+      label: How an agent or test would verify it
+      description: A command, `--expect` expression or test that would prove it works.
+      render: shell
+    validations:
+      required: false
+  - type: dropdown
+    id: area
+    attributes:
+      label: Area
+      multiple: true
+      options:
+        - CLI / output format
+        - Core / ECS / scenes
+        - Luau scripting / typecheck
+        - Rendering / VFX / juice
+        - Input / window
+        - Assets / pak / distribution
+        - Editors / Live View
+        - MCP / agent context
+        - Netcode
+        - Docs
+    validations:
+      required: true
+  - type: textarea
+    id: alternatives
+    attributes:
+      label: Alternatives considered
+      description: Existing commands, plugins or workarounds you tried.
+    validations:
+      required: false

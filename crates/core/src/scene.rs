@@ -1,4 +1,4 @@
-//! Cena (ENGINE_VISION2 §3.7): TOML com `schema = 1` e `[[entities]]`.
+//! Cena (docs/visao.md §3.7): TOML com `schema = 1` e `[[entities]]`.
 //! A cena é dados: preset resolve defaults, overrides vêm do arquivo e a
 //! validação acontece ANTES de qualquer mutação do mundo.
 
@@ -142,8 +142,8 @@ impl Scene {
         let text = std::fs::read_to_string(path).map_err(|e| {
             EngineError::new(
                 "E030",
-                format!("n?o consegui ler a cena {}: {e}", path.display()),
-                "verifique o caminho e as permiss?es do arquivo",
+                format!("não consegui ler a cena {}: {e}", path.display()),
+                "verifique o caminho e as permissões do arquivo",
             )
         })?;
         Self::from_toml(&text, &path.display().to_string())
@@ -155,22 +155,22 @@ impl Scene {
         let mut scene: Scene = toml::from_str(text).map_err(|e| {
             EngineError::new(
                 "E031",
-                format!("cena {origin}: TOML inv?lido: {e}"),
+                format!("cena {origin}: TOML inválido: {e}"),
                 "confira o schema da cena (schema = 1, [[entities]])",
             )
         })?;
         if scene.schema != 1 {
             return Err(EngineError::new(
                 "E032",
-                format!("cena {origin}: schema {} n?o suportado", scene.schema),
+                format!("cena {origin}: schema {} não suportado", scene.schema),
                 "use schema = 1",
             ));
         }
         scene
             .resolve_presets()
             .map_err(|e| e.at(origin.to_string(), 0))?;
-        // Valida ANTES de qualquer muta??o: carga que falha n?o deixa a cena
-        // parcialmente constru?da (ENG-01-09-S04).
+        // Valida ANTES de qualquer mutação: carga que falha não deixa a cena
+        // parcialmente construída (ENG-01-09-S04).
         scene.validate().map_err(|e| {
             let mut e = e;
             e.file = origin.to_string();

@@ -1,4 +1,4 @@
-//! Contrato público único (ENGINE_VISION2 §3.7–3.9/§4.15, R14): schema Rust
+//! Contrato público único (docs/visao.md §3.7–3.9/§4.15, R14): schema Rust
 //! gera `.d.luau`, metadados de docs/editor, validação e `engine api`.
 //! Registry + versionamento de schema + proposta de migração determinística.
 
