@@ -4,46 +4,10 @@
 //! `design_cells.rs`.
 use gpui::{Div, FontWeight, ParentElement, Styled, div, px, rgb};
 
-use crate::design_copy::{STAMP_CHANGE, STAMP_ERROR, STAMP_INFO, STAMP_OK, STAMP_WARN};
 use crate::design_icons::Icon;
+pub use crate::design_state::{Tone, tone_colors, tone_glyph};
 
-use super::design::{
-    BORDER, CHANGE, CHANGE_BG, ELEVATED, ERR, ERR_BG, INFO, INFO_BG, OK, OK_BG, PANEL, TEXT_FAINT,
-    TEXT_MUTED, WARN, WARN_BG, font_display, font_mono, icon_glyph,
-};
-
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum Tone {
-    Neutral,
-    Ok,
-    Err,
-    Warn,
-    Info,
-    Change,
-}
-
-pub fn tone_colors(tone: Tone) -> (u32, u32) {
-    match tone {
-        Tone::Neutral => (ELEVATED, TEXT_MUTED),
-        Tone::Ok => (OK_BG, OK),
-        Tone::Err => (ERR_BG, ERR),
-        Tone::Warn => (WARN_BG, WARN),
-        Tone::Info => (INFO_BG, INFO),
-        Tone::Change => (CHANGE_BG, CHANGE),
-    }
-}
-
-/// Glyph that encodes the tone (state is never colour alone).
-pub fn tone_glyph(tone: Tone) -> &'static str {
-    match tone {
-        Tone::Neutral => "",
-        Tone::Ok => STAMP_OK,
-        Tone::Err => STAMP_ERROR,
-        Tone::Warn => STAMP_WARN,
-        Tone::Info => STAMP_INFO,
-        Tone::Change => STAMP_CHANGE,
-    }
-}
+use super::design::{BORDER, PANEL, TEXT_FAINT, TEXT_MUTED, font_display, font_mono, icon_glyph};
 
 fn stamp_prefix(glyph: &str, label: String) -> String {
     if glyph.is_empty() {

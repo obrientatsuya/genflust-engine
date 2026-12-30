@@ -6,6 +6,7 @@
 pub mod design_ascii;
 pub mod design_copy;
 pub mod design_icons;
+pub mod design_state;
 pub mod design_tokens;
 
 #[cfg(feature = "gpui")]

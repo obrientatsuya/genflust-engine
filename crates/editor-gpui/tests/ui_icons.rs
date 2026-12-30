@@ -110,6 +110,38 @@ fn curated_icon_set_is_between_12_and_40_and_every_icon_is_in_the_map() {
 }
 
 #[test]
+fn every_mapped_glyph_exists_in_the_ttf_cmap() {
+    let cmap = ttf_cmap(ICON_FONT_BYTES);
+    let pua: Vec<u32> = cmap
+        .iter()
+        .copied()
+        .filter(|cp| (0xE900..=0xEAEE).contains(cp))
+        .collect();
+    assert!(
+        pua.len() >= 494,
+        "TTF cmap has only {} PUA codepoints",
+        pua.len()
+    );
+    let mut glyphs: Vec<u32> = icon_map().iter().map(|(_, c)| *c as u32).collect();
+    glyphs.sort_unstable();
+    glyphs.dedup();
+    for glyph in glyphs {
+        assert!(
+            cmap.contains(&glyph),
+            "glyph U+{glyph:04X} is not in the TTF cmap"
+        );
+    }
+    for icon in Icon::ALL {
+        let cp = icon.glyph() as u32;
+        assert_ne!(cp, 0, "Icon::{icon:?} has no glyph");
+        assert!(
+            cmap.contains(&cp),
+            "Icon::{icon:?} U+{cp:04X} missing from TTF cmap"
+        );
+    }
+}
+
+#[test]
 fn font_is_registered_before_every_window_opens() {
     let src = Path::new(env!("CARGO_MANIFEST_DIR")).join("src");
     for file in ["window.rs", "live_open.rs"] {
@@ -136,6 +168,77 @@ fn font_is_registered_before_every_window_opens() {
         all.contains("ICON_FONT_FAMILY"),
         "icon family is never consumed by the design system"
     );
+}
+
+/// Minimal TrueType cmap reader: collects mapped Unicode codepoints from
+/// format 4 and format 12 subtables (enough to verify the pack).
+fn ttf_cmap(bytes: &[u8]) -> Vec<u32> {
+    let u16_at = |off: usize| -> u16 { u16::from_be_bytes([bytes[off], bytes[off + 1]]) };
+    let u32_at = |off: usize| -> u32 {
+        u32::from_be_bytes([bytes[off], bytes[off + 1], bytes[off + 2], bytes[off + 3]])
+    };
+    let tables = u16_at(4) as usize;
+    let mut cmap = None;
+    for index in 0..tables {
+        let rec = 12 + index * 16;
+        if &bytes[rec..rec + 4] == b"cmap" {
+            cmap = Some(u32_at(rec + 8) as usize);
+        }
+    }
+    let cmap = cmap.expect("cmap table");
+    let records = u16_at(cmap + 2) as usize;
+    let mut out = Vec::new();
+    for index in 0..records {
+        let rec = cmap + 4 + index * 8;
+        let sub = cmap + u32_at(rec + 4) as usize;
+        match u16_at(sub) {
+            4 => {
+                let seg_count = u16_at(sub + 6) as usize / 2;
+                let end_codes = sub + 14;
+                let start_codes = end_codes + seg_count * 2 + 2;
+                let deltas = start_codes + seg_count * 2;
+                let ranges = deltas + seg_count * 2;
+                for seg in 0..seg_count {
+                    let end = u16_at(end_codes + seg * 2) as u32;
+                    let start = u16_at(start_codes + seg * 2) as u32;
+                    let delta = u16_at(deltas + seg * 2) as i16 as i32;
+                    let range = u16_at(ranges + seg * 2) as usize;
+                    for code in start..=end.min(0xFFFE) {
+                        let glyph = if range == 0 {
+                            (code as i32 + delta) & 0xFFFF
+                        } else {
+                            let addr = ranges + seg * 2 + range + 2 * (code - start) as usize;
+                            if addr + 2 <= bytes.len() {
+                                let g = u16_at(addr) as i32;
+                                if g == 0 { 0 } else { (g + delta) & 0xFFFF }
+                            } else {
+                                0
+                            }
+                        };
+                        if glyph != 0 {
+                            out.push(code);
+                        }
+                    }
+                }
+            }
+            12 => {
+                let groups = u32_at(sub + 12) as usize;
+                for group in 0..groups {
+                    let rec = sub + 16 + group * 12;
+                    let start = u32_at(rec);
+                    let end = u32_at(rec + 4);
+                    let first_glyph = u32_at(rec + 8);
+                    for code in start..=end {
+                        if first_glyph + (code - start) != 0 {
+                            out.push(code);
+                        }
+                    }
+                }
+            }
+            _ => {}
+        }
+    }
+    out
 }
 
 fn collect_rs(dir: &Path, out: &mut String) {

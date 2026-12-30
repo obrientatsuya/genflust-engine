@@ -159,6 +159,25 @@ fn contrast_ratio_matches_known_reference_values() {
 }
 
 #[test]
+fn scanner_catches_eight_digit_hex_and_numeric_rgb() {
+    let source =
+        "const A: u32 = 0x132A46FF;\nlet c = rgb(19, 42, 70);\nlet d = rgba(19,42,70,255);";
+    let hits = colour_literals(source);
+    assert!(
+        hits.iter().any(|raw| raw == "0x132A46FF"),
+        "8-digit hex literal not detected: {hits:#?}"
+    );
+    assert!(
+        hits.iter().any(|raw| raw.starts_with("rgb(19")),
+        "numeric rgb(...) literal not detected: {hits:#?}"
+    );
+    assert!(
+        hits.iter().any(|raw| raw.starts_with("rgba(19")),
+        "numeric rgba(...) literal not detected: {hits:#?}"
+    );
+}
+
+#[test]
 fn layout_constants_are_unchanged() {
     assert_eq!(SIDEBAR_W, 212.0);
     assert_eq!(INSPECTOR_W, 286.0);
@@ -181,6 +200,25 @@ fn collect_rs(dir: &Path, out: &mut Vec<PathBuf>) {
 }
 
 fn hex_literals(source: &str) -> Vec<(u32, String)> {
+    colour_literals(source)
+        .into_iter()
+        .filter_map(|raw| {
+            let digits = raw.strip_prefix("0x")?;
+            if digits.len() == 8 {
+                return u32::from_str_radix(&digits[..6], 16)
+                    .ok()
+                    .map(|value| (value, raw));
+            }
+            u32::from_str_radix(digits, 16)
+                .ok()
+                .map(|value| (value, raw))
+        })
+        .collect()
+}
+
+/// Colour literals that must not appear outside `design_tokens.rs`: 6- or
+/// 8-digit hex and numeric `rgb(...)`/`rgba(...)` calls.
+fn colour_literals(source: &str) -> Vec<String> {
     let bytes = source.as_bytes();
     let mut out = Vec::new();
     let mut i = 0;
@@ -195,11 +233,8 @@ fn hex_literals(source: &str) -> Vec<(u32, String)> {
                 let before = source[..i].chars().next_back();
                 let is_word_before = before.is_some_and(|c| c.is_alphanumeric() || c == '_');
                 let is_word_after = next.is_some_and(|c| c.is_alphanumeric() || c == '_');
-                if !is_word_before
-                    && !is_word_after
-                    && let Ok(value) = u32::from_str_radix(&digits, 16)
-                {
-                    out.push((value, format!("0x{digits}")));
+                if !is_word_before && !is_word_after {
+                    out.push(format!("0x{digits}"));
                 }
                 i += 8;
                 continue;

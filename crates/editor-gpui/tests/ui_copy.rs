@@ -96,6 +96,129 @@ fn banned_phrases_are_detected_by_the_scanner() {
     assert!(!contains_phrase("preview_1x(doc)", "1x"));
 }
 
+#[test]
+fn prose_scanner_flags_screen_copy_and_allows_format_skeletons() {
+    assert!(literal_has_prose("Play preview"));
+    assert!(literal_has_prose("{} in palette"));
+    assert!(literal_has_prose("All checks passed"));
+    assert!(!literal_has_prose("{old} -> {new}"));
+    assert!(literal_has_prose("{}x{} | drag"));
+    assert!(!literal_has_prose("{frame_w}x{frame_h} | {}"));
+    assert!(!literal_has_prose("feed-row"));
+}
+
+#[test]
+fn screen_literals_with_prose_must_live_in_design_copy() {
+    let src = Path::new(env!("CARGO_MANIFEST_DIR")).join("src");
+    let mut files = Vec::new();
+    collect_rs(&src, &mut files);
+    let mut offenders = Vec::new();
+    for file in files {
+        let name = file.file_name().and_then(|n| n.to_str()).unwrap_or("");
+        if !is_screen_file(name) {
+            continue;
+        }
+        let text = std::fs::read_to_string(&file).unwrap_or_default();
+        for literal in string_literals(&text) {
+            if literal_has_prose(&literal) {
+                offenders.push(format!("{name}: {literal:?}"));
+            }
+        }
+    }
+    assert!(
+        offenders.is_empty(),
+        "UI prose literals outside design_copy.rs: {offenders:#?}"
+    );
+}
+
+/// Screen modules under copy audit. Design-system internals, tests and the
+/// window/CLI bootstrap errors in `lib.rs`/`window.rs`/`live_open.rs` are
+/// outside the screen copy surface (documented in DESIGN.md).
+fn is_screen_file(name: &str) -> bool {
+    !matches!(
+        name,
+        "lib.rs" | "tests.rs" | "window.rs" | "live_open.rs" | "live_backend.rs" | "frame_clock.rs"
+    ) && !name.starts_with("design_")
+        && name != "design.rs"
+}
+
+/// Extract plain string literals, skipping line and block comments.
+fn string_literals(source: &str) -> Vec<String> {
+    let chars: Vec<char> = source.chars().collect();
+    let mut out = Vec::new();
+    let mut i = 0;
+    while i < chars.len() {
+        if chars[i] == '/' && chars.get(i + 1) == Some(&'/') {
+            while i < chars.len() && chars[i] != '\n' {
+                i += 1;
+            }
+        } else if chars[i] == '/' && chars.get(i + 1) == Some(&'*') {
+            i += 2;
+            let mut depth = 1;
+            while i < chars.len() && depth > 0 {
+                if chars[i] == '/' && chars.get(i + 1) == Some(&'*') {
+                    depth += 1;
+                    i += 2;
+                } else if chars[i] == '*' && chars.get(i + 1) == Some(&'/') {
+                    depth -= 1;
+                    i += 2;
+                } else {
+                    i += 1;
+                }
+            }
+        } else if chars[i] == '"' {
+            i += 1;
+            let mut literal = String::new();
+            while i < chars.len() {
+                if chars[i] == '\\' {
+                    if let Some(next) = chars.get(i + 1) {
+                        literal.push('\\');
+                        literal.push(*next);
+                    }
+                    i += 2;
+                } else if chars[i] == '"' {
+                    i += 1;
+                    break;
+                } else {
+                    literal.push(chars[i]);
+                    i += 1;
+                }
+            }
+            out.push(literal);
+        } else {
+            i += 1;
+        }
+    }
+    out
+}
+
+/// A literal needs to be centralised when, after stripping `{...}` format
+/// placeholders, it still carries whitespace and an alphabetic word of two
+/// or more letters. IDs, keys and format skeletons pass.
+fn literal_has_prose(literal: &str) -> bool {
+    let stripped = strip_placeholders(literal);
+    if !stripped.chars().any(|c| c.is_ascii_whitespace()) {
+        return false;
+    }
+    stripped
+        .split(|c: char| !c.is_ascii_alphanumeric())
+        .any(|word| word.chars().filter(|c| c.is_ascii_alphabetic()).count() >= 2)
+}
+
+fn strip_placeholders(literal: &str) -> String {
+    let mut out = String::new();
+    let mut in_placeholder = false;
+    for ch in literal.chars() {
+        match ch {
+            '{' => in_placeholder = true,
+            '}' => in_placeholder = false,
+            _ if !in_placeholder => out.push(ch),
+            _ => {}
+        }
+    }
+    out
+}
+
 /// Phrase match on token boundaries: identifiers such as `preview_1x` are
 /// API names, not the banned UI label.
 fn contains_phrase(line: &str, needle: &str) -> bool {
