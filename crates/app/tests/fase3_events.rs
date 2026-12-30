@@ -152,3 +152,18 @@ fn event_scope_only_delivers_to_interested_controllers() {
     );
     std::fs::remove_dir_all(&dir).ok();
 }
+
+#[test]
+fn global_on_event_error_is_reported_instead_of_swallowed() {
+    let dir = scratch("global-on-event");
+    std::fs::write(
+        dir.join("main.luau"),
+        "function update(dt)\n  evt.emit(\"ping\", {})\nend\nfunction on_event(name, payload)\n  error(\"boom-global\")\nend\n",
+    )
+    .unwrap();
+    let mut project = Project::build(&dir, 42).unwrap();
+    let err = project.run_frames(3).unwrap_err();
+    assert_eq!(err.code, "E050", "{err}");
+    assert!(err.msg.contains("boom-global"), "{}", err.msg);
+    std::fs::remove_dir_all(&dir).ok();
+}
