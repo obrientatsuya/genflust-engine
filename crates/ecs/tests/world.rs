@@ -269,7 +269,10 @@ fn duplicate_name_is_rejected_without_corrupting_the_index() {
     w.barrier();
     w.set_name(a, "x").unwrap();
     w.set_name(b, "y").unwrap();
-    assert_eq!(w.set_name(b, "x"), Err(ComponentError::DuplicateKey("x".into())));
+    assert_eq!(
+        w.set_name(b, "x"),
+        Err(ComponentError::DuplicateKey("x".into()))
+    );
     // A rejeição não pode roubar o nome de `a` nem deixar `b` sem nome.
     assert_eq!(w.resolve("x").map(|e| e.index()), Some(a.index()));
     assert_eq!(w.resolve("y").map(|e| e.index()), Some(b.index()));
@@ -277,4 +280,50 @@ fn duplicate_name_is_rejected_without_corrupting_the_index() {
     // Renomear para o próprio nome é idempotente.
     w.set_name(a, "x").unwrap();
     assert_eq!(w.resolve("x").map(|e| e.index()), Some(a.index()));
+}
+
+#[test]
+fn snapshot_roundtrips_named_attach_relation() {
+    let mut w = World::new();
+    let p = w.spawn("p", Some(fx(10.0)), Some(fx(0.0)));
+    let c = w.spawn("c", Some(fx(12.0)), Some(fx(0.0)));
+    w.barrier();
+    w.set_name(p, "p").unwrap();
+    w.set_name(c, "c").unwrap();
+    w.attach(c, p, None, false).unwrap();
+    let snap = w.snapshot();
+    let back = ecs::Snapshot::restore(&snap).unwrap();
+    assert_eq!(
+        back.parent_of(back.resolve("c").unwrap()),
+        Some(back.resolve("p").unwrap())
+    );
+}
+
+#[test]
+fn snapshot_relation_with_keyless_parent_or_child_fails_explicitly() {
+    let mut w = World::new();
+    let p = w.spawn("p", Some(fx(0.0)), Some(fx(0.0)));
+    let c = w.spawn("c", Some(fx(2.0)), Some(fx(0.0)));
+    w.barrier();
+    w.set_name(c, "c").unwrap();
+    w.attach(c, p, None, false).unwrap(); // pai sem key
+    let snap = w.snapshot();
+    let err = match ecs::Snapshot::restore(&snap) {
+        Ok(_) => panic!("restore deveria falhar para relação com pai sem key"),
+        Err(e) => e,
+    };
+    assert!(err.contains("sem key") || err.contains("pai"), "{err}");
+
+    let mut w2 = World::new();
+    let p2 = w2.spawn("p2", Some(fx(0.0)), Some(fx(0.0)));
+    w2.barrier();
+    w2.set_name(p2, "p2").unwrap();
+    let c2 = w2.spawn("c2", Some(fx(1.0)), Some(fx(0.0)));
+    w2.barrier();
+    w2.attach(c2, p2, None, false).unwrap(); // filho sem key
+    let err2 = match ecs::Snapshot::restore(&w2.snapshot()) {
+        Ok(_) => panic!("restore deveria falhar para filho sem key"),
+        Err(e) => e,
+    };
+    assert!(err2.contains("sem key"), "{err2}");
 }
