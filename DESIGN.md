@@ -94,6 +94,16 @@ stage headers), `KEY_BRACKET_L` / `KEY_BRACKET_R` (`[` `]` keycaps).
 `design::ascii_art` renders a block line by line in the mono voice. ASCII
 never covers the game framebuffer or canvas pixels.
 
+## Brand icon and window titles
+
+- The window/exe icon is the owner-provided `icone_ascii.ico` (`crates/editor-gpui/assets/brand/`, 45,512 bytes,
+  sha256 `2f1dc3c5...d35a1`): embedded by `design_brand.rs`, materialised once in `%TEMP%`, applied to every
+  GPUI window with `WM_SETICON` (big and small) on Windows, and embedded into `engine.exe` as a Windows
+  resource via `crates/app/icon.rc` + `build.rs` (`embed-resource`). Other platforms: no-op (GPUI 0.2.2 has no
+  window icon API). Best-effort cosmetic; never blocks the window.
+- Native window titles: `Genflust: Live View`, `Genflust: Sprite editor`, `Genflust: VFX editor`,
+  `Genflust: Scene editor` (`TitlebarOptions.title`).
+
 ## Icons and license
 
 - Pack: **RPG Awesome 0.0.2** (Daniela Howe, Ivan Montiel), embedded with

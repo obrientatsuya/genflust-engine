@@ -195,3 +195,24 @@ affordance primeiro (forma, icone, atalho, inversao, posicao, glifo de estado); 
 - Backend: `crates/live/src/palette.rs`, testes em `crates/live/tests/**`, ajuste de testes/fixtures que dependem
   da paleta (`crates/app/tests/phase5_runtime.rs`, `phase6_extra.rs`, `phase8.rs` se necessario), nada em editor-gpui.
 - Ninguem mexe no que e do outro. Contrato divergente: para e avisa o Planner.
+
+## 9. Icone da marca e titulos de janela (asset do dono, 29/12/2026)
+
+- Asset: `crates/editor-gpui/assets/brand/icone_ascii.ico`, desenhado e fornecido pelo dono (arte ASCII P/B,
+  tecnico-medieval). 45.512 bytes, 7 imagens (16 a 256 px, 32 bpp), sha256
+  `2f1dc3c5cdf4a1a092dca8b47955415a93599b8f70bef9a6d6337590309d35a1`.
+- Modulo `crates/editor-gpui/src/design_brand.rs` (compilado sem gpui na parte pura): `BRAND_ICON_BYTES`
+  (`include_bytes!`), `BRAND_ICON_SHA256`, `BRAND_ICON_LEN`, `is_valid_ico`, `icon_file_path()` (grava o ICO
+  embutido uma vez em `%TEMP%/genflust-brand-<sha12>.ico`) e `apply_window_icon(&gpui::Window)`.
+- Janela (Windows): `apply_window_icon` pega o HWND via `raw_window_handle::HasWindowHandle`,
+  `LoadImageW(LR_LOADFROMFILE)` nos tamanhos `SM_CXICON/SM_CXSMALL` e envia `WM_SETICON` BIG e SMALL.
+  Fora do Windows e no-op (GPUI 0.2.2 nao expoe icone de janela). Semantica: best-effort cosmetico; falha nao
+  bloqueia a janela (o texto/icones do design system ja tem erro explicito proprio).
+- Titulos nativos (`TitlebarOptions.title`): `Genflust: Live View`, `Genflust: Sprite editor`,
+  `Genflust: VFX editor`, `Genflust: Scene editor`.
+- Exe: `crates/app/icon.rc` (`1 ICON ... icone_ascii.ico`) compilado por `crates/app/build.rs` com
+  `embed-resource` (so quando `CARGO_CFG_TARGET_OS=windows`; a crate ja estava no Cargo.lock como dependencia do
+  gpui). Da o icone do `engine.exe` no Explorer/taskbar. `raw-window-handle` 0.6 tambem ja estava no lock (dep do gpui).
+- Testes: `crates/editor-gpui/tests/ui_brand.rs` (ICO valido, materializacao idempotente, wiring de
+  `apply_window_icon` + `TitlebarOptions` em `window.rs`/`live_open.rs`, titulos por superficie, arquivos do
+  recurso do exe).
