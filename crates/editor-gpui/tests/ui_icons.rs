@@ -12,8 +12,65 @@ const EXPECTED_BYTES: usize = 148_988;
 
 #[test]
 fn font_family_and_sha_are_the_contract_values() {
-    assert_eq!(ICON_FONT_FAMILY, "RPGAwesome");
+    // A familia tem que ser a registrada no name table do TTF (nameID 1), senao o GPUI
+    // cai no fallback e os glifos PUA nao aparecem. O CSS do pack usa o alias 'RPGAwesome',
+    // mas o TTF se chama 'rpg-awesome'.
+    assert_eq!(ICON_FONT_FAMILY, "rpg-awesome");
     assert_eq!(ICON_FONT_SHA256, EXPECTED_SHA256);
+}
+
+fn ttf_family_name(bytes: &[u8]) -> String {
+    let num_tables = u16::from_be_bytes([bytes[4], bytes[5]]) as usize;
+    let mut name_off = 0usize;
+    for i in 0..num_tables {
+        let rec = 12 + i * 16;
+        if &bytes[rec..rec + 4] == b"name" {
+            name_off = u32::from_be_bytes([
+                bytes[rec + 8],
+                bytes[rec + 9],
+                bytes[rec + 10],
+                bytes[rec + 11],
+            ]) as usize;
+        }
+    }
+    assert!(name_off > 0, "TTF sem tabela name");
+    let count = u16::from_be_bytes([bytes[name_off + 2], bytes[name_off + 3]]) as usize;
+    let str_off = name_off + u16::from_be_bytes([bytes[name_off + 4], bytes[name_off + 5]]) as usize;
+    let mut fallback = None;
+    for i in 0..count {
+        let r = name_off + 6 + i * 12;
+        let pid = u16::from_be_bytes([bytes[r], bytes[r + 1]]);
+        let nid = u16::from_be_bytes([bytes[r + 6], bytes[r + 7]]);
+        let len = u16::from_be_bytes([bytes[r + 8], bytes[r + 9]]) as usize;
+        let off = u16::from_be_bytes([bytes[r + 10], bytes[r + 11]]) as usize;
+        if nid != 1 {
+            continue;
+        }
+        let s = &bytes[str_off + off..str_off + off + len];
+        let text = if pid == 3 || pid == 0 {
+            let units: Vec<u16> = s
+                .chunks_exact(2)
+                .map(|c| u16::from_be_bytes([c[0], c[1]]))
+                .collect();
+            String::from_utf16_lossy(&units)
+        } else {
+            s.iter().map(|&b| b as char).collect()
+        };
+        if pid == 3 {
+            return text;
+        }
+        fallback = Some(text);
+    }
+    fallback.expect("nameID 1 (family) no TTF")
+}
+
+#[test]
+fn font_family_matches_the_family_registered_in_the_ttf_name_table() {
+    let family = ttf_family_name(ICON_FONT_BYTES);
+    assert_eq!(
+        ICON_FONT_FAMILY, family,
+        "ICON_FONT_FAMILY tem que ser a familia real do TTF (nameID 1); request com familia errada cai no fallback e os glifos PUA nao aparecem"
+    );
 }
 
 #[test]
