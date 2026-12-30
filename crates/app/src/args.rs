@@ -5,13 +5,29 @@ use std::process::ExitCode;
 use crate::args_flags::{Raw, parse_flag, usage_error};
 
 /// Parseia `args` em `cli::Cli`; exit 2 em uso inválido.
-pub fn parse(mut iter: impl Iterator<Item = String>) -> Result<cli::Cli, ExitCode> {
+pub fn parse(iter: impl Iterator<Item = String>) -> Result<cli::Cli, ExitCode> {
+    // Help/banner sao comandos imediatos: stdout, exit 0, sem tocar no projeto.
+    let mut argv: Vec<String> = iter.collect();
+    match argv.first().map(String::as_str) {
+        Some("--help" | "-h" | "help") => {
+            crate::banner::print_help();
+            return Err(ExitCode::SUCCESS);
+        }
+        Some("banner") => {
+            crate::banner::print_banner();
+            return Err(ExitCode::SUCCESS);
+        }
+        _ => {}
+    }
+    let mut iter = argv.drain(..);
     let mut raw = Raw::new();
     let mut command: Option<String> = None;
     while let Some(arg) = iter.next() {
         parse_flag(&mut raw, arg, &mut command, &mut iter)?;
     }
     let Some(cmd) = command else {
+        // Sem comando: banner + erro de uso no stderr, stdout vazio, exit 2 (contrato inalterado).
+        eprintln!("{}", crate::banner::BANNER);
         return Err(usage_error("missing command"));
     };
     let mut name = None;

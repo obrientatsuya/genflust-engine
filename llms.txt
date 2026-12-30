@@ -31,6 +31,7 @@
 # MCP: engine mcp [install|uninstall <claude-code|cursor|codex>] | fluxo local: engine board [--out kanban.md] (Backlog.md/tasks ou BACKLOG.md)
 # LSP/tipos: engine new gera types/engine.d.luau, .luaurc e luau-lsp.json; engine plugin add projeta types/plugins/<nome>.d.luau
 # Saída: --format toon|json|text; TOON padrão. Determinismo: mesma seed = mesmo hash.
+# Ajuda: engine --help | engine help | engine -h (banner ASCII + uso em stdout, exit 0) | engine banner (so o banner)
 
 gfx.clear(c)                      limpa a tela com cor 0..31
 gfx.rect(x,y,w,h,c)               retângulo preenchido
