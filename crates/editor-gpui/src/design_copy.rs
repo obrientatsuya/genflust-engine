@@ -30,7 +30,7 @@ pub const BANNED_COPY: &[&str] = &[
 
 // State glyphs (contract section 6): the glyph is the state, colour is a hint.
 pub const STAMP_OK: &str = "[+]";
-pub const STAMP_ERROR: &str = "[x]";
+pub const STAMP_ERROR: &str = "✗";
 pub const STAMP_WARN: &str = "[!]";
 pub const STAMP_INFO: &str = "[i]";
 pub const STAMP_CHANGE: &str = "[~]";

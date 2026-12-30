@@ -86,6 +86,20 @@ fn ui_texts_are_centralised_and_obey_the_copy_limits() {
 }
 
 #[test]
+fn contract_stamp_glyphs_are_in_texts_and_within_limits() {
+    const CONTRACT_STAMPS: &[&str] = &["[+]", "[x]", "[!]", "[i]", "[~]", "[*]", "[>]", "[||]"];
+    for glyph in CONTRACT_STAMPS {
+        assert!(glyph.is_ascii(), "stamp not ASCII: {glyph:?}");
+        assert!(glyph.chars().count() <= 28);
+        assert!(!glyph.ends_with('.'));
+        assert!(
+            TEXTS.contains(glyph),
+            "contract stamp {glyph:?} missing from design_copy::TEXTS"
+        );
+    }
+}
+
+#[test]
 fn banned_phrases_are_detected_by_the_scanner() {
     assert!(contains_phrase("hint(\"1x\")", "1x"));
     assert!(contains_phrase(

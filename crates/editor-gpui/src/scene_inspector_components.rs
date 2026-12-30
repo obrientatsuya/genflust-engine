@@ -115,9 +115,11 @@ pub(super) fn components_section(
                             div()
                                 .text_xs()
                                 .font_family(design::font_mono())
-                                .text_color(rgb(crate::design_state::field_origin_color(
-                                    field.origin,
-                                )))
+                                .text_color(rgb(match field.origin {
+                                    FieldOrigin::Explicit => design::WARN,
+                                    FieldOrigin::Preset => design::INFO,
+                                    FieldOrigin::SchemaDefault => design::TEXT_FAINT,
+                                }))
                                 .child(field.origin.label()),
                         ),
                 );
