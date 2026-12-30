@@ -32,11 +32,16 @@ pub fn draw_text(fb: &mut Framebuffer, s: &str, x: i32, y: i32, color: u8) {
         for (col, bits) in cols.iter().enumerate() {
             for row in 0..7 {
                 if bits & (1 << row) != 0 {
-                    fb.set(cx + col as i32, y + row, color);
+                    // Coordenadas vem do Luau: saturating evita overflow de i32
+                    // numa borda (fb.set ja recorta fora do framebuffer).
+                    fb.set(cx.saturating_add(col as i32), y.saturating_add(row), color);
                 }
             }
         }
-        cx += 6;
+        cx = match cx.checked_add(6) {
+            Some(next) => next,
+            None => break,
+        };
     }
 }
 

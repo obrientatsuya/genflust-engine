@@ -37,10 +37,23 @@ impl Raster {
                     self.cam_y = *y;
                 }
                 Command::Rect { x, y, w, h, color } => {
-                    fb.fill_rect(x - self.cam_x, y - self.cam_y, *w, *h, *color);
+                    fb.fill_rect(
+                        x.saturating_sub(self.cam_x),
+                        y.saturating_sub(self.cam_y),
+                        *w,
+                        *h,
+                        *color,
+                    );
                 }
                 Command::RectB { x, y, w, h, color } => {
-                    self.rectb(fb, x - self.cam_x, y - self.cam_y, *w, *h, *color);
+                    self.rectb(
+                        fb,
+                        x.saturating_sub(self.cam_x),
+                        y.saturating_sub(self.cam_y),
+                        *w,
+                        *h,
+                        *color,
+                    );
                 }
                 Command::Spr {
                     index,
@@ -52,22 +65,28 @@ impl Raster {
                 } => {
                     if let Some(sprite) = sprites.get(*index as usize) {
                         let opaque = self.is_opaque(*index as usize, sprite);
-                        self.spr(
-                            fb,
-                            sprite,
-                            x - self.cam_x,
-                            y - self.cam_y,
-                            *flipx,
-                            *flipy,
-                            opaque,
-                        );
+                        let dx = x.saturating_sub(self.cam_x);
+                        let dy = y.saturating_sub(self.cam_y);
+                        self.spr(fb, sprite, dx, dy, *flipx, *flipy, opaque);
                         if let Some(name) = label {
-                            crate::draw_text(fb, name, x - self.cam_x + 2, y - self.cam_y + 2, 1);
+                            crate::draw_text(
+                                fb,
+                                name,
+                                dx.saturating_add(2),
+                                dy.saturating_add(2),
+                                1,
+                            );
                         }
                     }
                 }
                 Command::Text { s, x, y, color } => {
-                    crate::draw_text(fb, s, x - self.cam_x, y - self.cam_y, *color);
+                    crate::draw_text(
+                        fb,
+                        s,
+                        x.saturating_sub(self.cam_x),
+                        y.saturating_sub(self.cam_y),
+                        *color,
+                    );
                 }
             }
         }
@@ -93,9 +112,9 @@ impl Raster {
             return;
         }
         fb.fill_rect(x, y, w, 1, color);
-        fb.fill_rect(x, y + h - 1, w, 1, color);
+        fb.fill_rect(x, y.saturating_add(h - 1), w, 1, color);
         fb.fill_rect(x, y, 1, h, color);
-        fb.fill_rect(x + w - 1, y, 1, h, color);
+        fb.fill_rect(x.saturating_add(w - 1), y, 1, h, color);
     }
 
     #[allow(clippy::too_many_arguments)]
@@ -109,15 +128,21 @@ impl Raster {
         flipy: bool,
         opaque: bool,
     ) {
-        let sw = s.width as i32;
-        let sh = s.height as i32;
-        if sw <= 0 || sh <= 0 || x >= fb.width as i32 || y >= fb.height as i32 {
+        // Clip em i64: as coordenadas vem do Luau e podem ser i32::MIN/MAX;
+        // aritmetica em i32 estouraria (panic em debug, wrap em release).
+        let sw = i64::from(s.width);
+        let sh = i64::from(s.height);
+        let x = i64::from(x);
+        let y = i64::from(y);
+        let fw = fb.width as i64;
+        let fh = fb.height as i64;
+        if sw <= 0 || sh <= 0 || x >= fw || y >= fh || x + sw <= 0 || y + sh <= 0 {
             return;
         }
         let px0 = (-x).max(0);
         let py0 = (-y).max(0);
-        let px1 = (fb.width as i32 - x).min(sw);
-        let py1 = (fb.height as i32 - y).min(sh);
+        let px1 = (fw - x).min(sw);
+        let py1 = (fh - y).min(sh);
         if px0 >= px1 || py0 >= py1 {
             return;
         }
