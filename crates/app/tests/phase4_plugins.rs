@@ -248,3 +248,28 @@ fn plugin_cli_add_rm_list_info() {
     assert!(String::from_utf8_lossy(&missing.stderr).contains("E094"));
     std::fs::remove_dir_all(&dir).ok();
 }
+
+#[test]
+fn plugin_binding_error_keeps_structured_code() {
+    let dir = scratch("plugin-bind-code");
+    write(
+        &dir,
+        "engine.toml",
+        "name = \"pc\"\n[plugins]\nenabled = [\"bad\"]\n",
+    );
+    write(
+        &dir,
+        "main.luau",
+        "function load() end\nfunction update(dt) end\nfunction draw() gfx.clear(0) end\n",
+    );
+    write(&dir, "plugins/bad/plugin.toml", &manifest("bad", ""));
+    // 0/0 vira NaN e `ent.new` rejeita na borda com E020 (Shared::fail).
+    write(&dir, "plugins/bad/init.luau", "ent.new(\"a\", 0/0)\n");
+    let err = Project::build(&dir, 42).err().unwrap();
+    assert_eq!(
+        err.code, "E020",
+        "plugin deve preservar o code do binding: {}",
+        err.msg
+    );
+    std::fs::remove_dir_all(&dir).ok();
+}
