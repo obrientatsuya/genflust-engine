@@ -73,7 +73,7 @@ impl ScriptHost {
             );
             let payload = payload_lua(&self.lua, &event.payload)
                 .map_err(|e| self.take_error("controllers", e))?;
-            self.call_global("on_event", (event.name.clone(), payload.clone()));
+            self.call_global("on_event", (event.name.clone(), payload.clone()))?;
             let rows: Vec<(String, Table, u64)> = self
                 .instances
                 .borrow()
@@ -195,13 +195,16 @@ impl ScriptHost {
             .map_err(|e| self.take_error(&file, e))
     }
 
-    fn call_global<A: mlua::IntoLuaMulti>(&self, name: &str, args: A) {
+    /// `on_event(name, payload)` global do `main.luau`: erro do script vira
+    /// diagnóstico (E050) em vez de sumir em silêncio (R13/R18).
+    fn call_global<A: mlua::IntoLuaMulti>(&self, name: &str, args: A) -> Result<(), EngineError> {
         let Ok(value) = self.lua.globals().get::<mlua::Value>(name) else {
-            return;
+            return Ok(());
         };
         let Some(func) = value.as_function() else {
-            return;
+            return Ok(());
         };
-        let _ = func.call::<()>(args);
+        func.call::<()>(args)
+            .map_err(|e| self.take_error("main.luau", e))
     }
 }
