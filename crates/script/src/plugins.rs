@@ -7,8 +7,8 @@ use std::path::{Path, PathBuf};
 use api::EngineError;
 use mlua::{Lua, Value as LuaValue, VmState};
 use std::rc::Rc;
+use std::sync::Arc;
 use std::sync::atomic::{AtomicU64, Ordering};
-use std::sync::{Arc, Mutex};
 
 use crate::ScriptHost;
 
@@ -46,7 +46,18 @@ pub(crate) fn run_chunk(
     let lua = Lua::new();
     lua.sandbox(true)
         .map_err(|e| plugin_err(plugin_name, "E090", format!("sandbox: {e}")))?;
-    let last_error = Arc::new(Mutex::new(None));
+    // Plugin também tem teto de heap (mesmo limite do projeto, E171): sem
+    // isso um loop de alocação do plugin estouraria o host.
+    lua.set_memory_limit(host.memory_limit).map_err(|e| {
+        plugin_err(
+            plugin_name,
+            "E171",
+            format!("não consegui aplicar limite de memória do plugin: {e}"),
+        )
+    })?;
+    // Compartilha o last_error do host: erro estruturado de binding (E020,
+    // E016, ...) chega ao chamador com code/fix, não como E092 genérico.
+    let last_error = host.last_error.clone();
     let current = Rc::new(std::cell::Cell::new(None));
     let in_draw = Arc::new(std::sync::atomic::AtomicBool::new(false));
     crate::bindings::install(
@@ -91,6 +102,10 @@ pub(crate) fn run_chunk(
         .set_name(chunk_name.to_string())
         .exec()
         .map_err(|e| {
+            // Binding estruturado preenche last_error (code/fix reais).
+            if host.last_error.lock().expect("poisoned").is_some() {
+                return host.take_error(chunk_name, e);
+            }
             let msg = format!("{e}");
             let first = msg.lines().next().unwrap_or(&msg);
             plugin_err(

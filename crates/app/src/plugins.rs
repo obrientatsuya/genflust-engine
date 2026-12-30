@@ -77,6 +77,11 @@ impl PluginHost {
                         .push((name, format!("{}: {}", err.code, err.msg)));
                     continue;
                 }
+                if err.code != "E092" {
+                    // Binding estruturado do plugin (E020, E016, ...) preserva
+                    // o code/fix real; só o erro genérico de script vira E092.
+                    return Err(err);
+                }
                 return Err(EngineError::new(
                     "E092",
                     format!("plugin obrigatório {name} falhou: {}", err.msg),
